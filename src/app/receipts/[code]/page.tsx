@@ -196,13 +196,13 @@ export default async function OfficialReceiptPage({
           <div className="rounded-[10px] border border-[#DFD6C5] bg-[#F2ECE0]/70 p-3.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <span className="inline-flex items-center gap-1.5 font-semibold text-[#0E4A46]">
               <Lock className="h-3.5 w-3.5 text-[#B34E28]" aria-hidden="true" />
-              HMAC-SHA256 Watermark Seal
+              Digital Security Seal
             </span>
             <span className="font-mono font-bold text-[#1B2321]">{proof.shortDigest}</span>
           </div>
 
           <div className="flex items-center justify-between border-t border-[#F2ECE0] pt-3 text-[11px] text-[#4B5955]">
-            <span>Tewu Hospitality · Cryptographically watermarked official receipt</span>
+            <span>Tewu Hospitality · Official Verified Receipt</span>
             <span>Powered by Codey Dev</span>
           </div>
           </div>

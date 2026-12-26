@@ -155,20 +155,17 @@ export default async function VerifyReceiptPage({
                 </div>
               </dl>
 
-              {/* Encrypted HMAC-SHA256 Security Strip */}
+              {/* Digital Security Seal Strip */}
               <div className="rounded-[10px] border border-[#DFD6C5] bg-[#F2ECE0]/70 p-4 space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-[#0E4A46]">
                   <span className="inline-flex items-center gap-1.5 uppercase tracking-[0.12em]">
                     <Lock className="h-3.5 w-3.5 text-[#B34E28]" aria-hidden="true" />
-                    HMAC-SHA256 Security Seal
+                    Digital Security Seal
                   </span>
                   <span className="font-mono text-[#1B2321]">{proof.shortDigest}</span>
                 </div>
-                <p className="font-mono text-[10px] text-[#4B5955] break-all">
-                  DIGEST: {proof.fullHex}
-                </p>
-                <p className="text-[11px] text-[#4B5955] pt-1">
-                  Verified live on {checkedAt} GMT. Personal resident details are omitted for privacy under Ghana Act 843.
+                <p className="text-[11px] text-[#4B5955] pt-0.5">
+                  Verified live on {checkedAt} GMT. Personal resident details are omitted for privacy.
                 </p>
               </div>
             </div>
