@@ -81,7 +81,7 @@ export default function LandingPage() {
                 Kinshasha Avenue · Accra
               </p>
               <h1 className="font-heading text-[clamp(2.125rem,8vw,3.75rem)] font-extrabold tracking-[-0.03em] leading-[1.06]">
-                A better address for student life.
+                Your home away from home in Accra.
               </h1>
             </div>
 
