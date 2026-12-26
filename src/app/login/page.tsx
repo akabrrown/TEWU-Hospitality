@@ -108,8 +108,48 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-dvh grid lg:grid-cols-12 bg-[#FAF6EF] text-[#1B2321]">
-      {/* Left Visual Column */}
+    <div className="min-h-dvh flex flex-col lg:grid lg:grid-cols-12 bg-[#FAF6EF] text-[#1B2321]">
+      {/* Mobile & Tablet Residence Photo Banner (< lg) */}
+      <div className="relative lg:hidden h-[205px] sm:h-[240px] shrink-0 overflow-hidden bg-[#0E4A46] text-white">
+        <Image
+          src="https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=1200&q=85"
+          alt="Sunlit student bedroom at Tewu Hospitality"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover opacity-55"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0A2E2B]/65 via-[#0E4A46]/45 to-[#0E4A46]/95" />
+
+        <div className="relative z-10 flex h-full flex-col justify-between px-4 pt-[max(0.85rem,env(safe-area-inset-top))] pb-11 sm:px-6">
+          <div className="flex items-center justify-between gap-2">
+            <Link
+              href="/"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3.5 text-xs font-semibold text-white backdrop-blur-md hover:bg-white/25"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Home</span>
+            </Link>
+            <Link
+              href="/register"
+              className="inline-flex min-h-[36px] items-center rounded-full border border-white/30 bg-white/15 px-3.5 text-xs font-semibold text-white backdrop-blur-md hover:bg-white/25"
+            >
+              Create account →
+            </Link>
+          </div>
+
+          <div className="space-y-0.5">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#EBD2A4]">
+              TEWU HOSPITALITY · KINSHASHA AVE
+            </p>
+            <h2 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+              Welcome back.
+            </h2>
+          </div>
+        </div>
+      </div>
+
+      {/* Left Visual Column (Desktop lg+) */}
       <div className="relative hidden lg:flex lg:col-span-6 flex-col justify-between overflow-hidden bg-[#0E4A46] p-10 text-white">
         <Image
           src="https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=1400&q=85"
@@ -147,11 +187,12 @@ export default function LoginPage() {
       </div>
 
       {/* Right Form Column */}
-      <div className="lg:col-span-6 flex flex-col justify-between px-4 py-6 sm:px-10 lg:px-16">
-        <div className="flex items-center justify-between gap-2">
+      <div className="relative z-10 -mt-7 lg:mt-0 flex-1 lg:col-span-6 flex flex-col justify-between rounded-t-[28px] lg:rounded-none bg-white lg:bg-[#FAF6EF] px-5 pt-6 pb-6 sm:px-10 lg:px-16 shadow-[0_-12px_36px_rgba(14,74,70,0.14)] lg:shadow-none">
+        {/* Desktop Top Navigation Row */}
+        <div className="hidden lg:flex items-center justify-between gap-2">
           <Link
             href="/"
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[8px] border border-[#DFD6C5] bg-white px-3 py-1.5 text-xs font-semibold text-[#1B2321] hover:border-[#0E4A46] hover:text-[#0E4A46] transition-colors"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#DFD6C5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1B2321] hover:border-[#0E4A46] hover:text-[#0E4A46] transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back to home</span>
@@ -164,10 +205,12 @@ export default function LoginPage() {
           </Link>
         </div>
 
-        <main className="mx-auto w-full max-w-[420px] py-10 space-y-6">
-          <div className="space-y-1.5">
-            <h1 className="font-heading text-3xl font-bold text-[#0E4A46]">Sign in</h1>
-            <p className="text-sm text-[#4B5955]">
+        <main className="mx-auto w-full max-w-[420px] py-2 lg:py-10 space-y-5 sm:space-y-6">
+          <div className="space-y-1">
+            <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-[#0E4A46]">
+              Sign in
+            </h1>
+            <p className="text-xs sm:text-sm text-[#4B5955]">
               Use your registered email or 10-digit Ghana mobile number.
             </p>
           </div>
@@ -241,7 +284,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#0E4A46] px-5 py-3 text-sm font-semibold text-white hover:bg-[#0A3835] transition-colors disabled:opacity-60"
+              className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full bg-[#0E4A46] px-5 py-3 text-sm font-semibold text-white hover:bg-[#0A3835] transition-colors disabled:opacity-60"
             >
               {submitting ? (
                 <>
