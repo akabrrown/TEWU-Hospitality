@@ -2,15 +2,17 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 
 const LEFT_LINKS = [
-  { href: "#rooms", label: "Rooms" },
-  { href: "#about", label: "About Us" },
-  { href: "#gallery", label: "Gallery" },
+  { href: "/rooms", label: "Rooms" },
+  { href: "/about", label: "About Us" },
+  { href: "/gallery", label: "Gallery" },
 ];
 
 export function EditorialHeader() {
+  const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -28,9 +30,15 @@ export function EditorialHeader() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const pillClass = scrolled
-    ? "border border-[#D5CBB7] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-[#0E4A46] hover:text-[#0E4A46]"
-    : "border border-[#DFD6C5]/85 bg-white/80 hover:border-[#0E4A46] hover:bg-white hover:text-[#0E4A46]";
+  function getPillStyle(href: string) {
+    const isActive = pathname === href;
+    if (isActive) {
+      return "border border-[#0E4A46] bg-[#0E4A46]/10 text-[#0E4A46]";
+    }
+    return scrolled
+      ? "border border-[#D5CBB7] bg-white text-[#1B2321] shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-[#0E4A46] hover:text-[#0E4A46]"
+      : "border border-[#DFD6C5]/85 bg-white/80 text-[#1B2321] hover:border-[#0E4A46] hover:bg-white hover:text-[#0E4A46]";
+  }
 
   return (
     <>
@@ -59,7 +67,7 @@ export function EditorialHeader() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`inline-flex min-h-[36px] items-center rounded-full px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.11em] text-[#1B2321] whitespace-nowrap transition-all ${pillClass}`}
+                  className={`inline-flex min-h-[36px] items-center rounded-full px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.11em] whitespace-nowrap transition-all ${getPillStyle(item.href)}`}
                 >
                   {item.label}
                 </Link>
@@ -83,14 +91,14 @@ export function EditorialHeader() {
           {/* Right: Contact Us · Sign in · Reserve */}
           <div className="flex flex-1 items-center justify-end gap-2">
             <Link
-              href="#contact"
-              className={`hidden lg:inline-flex min-h-[36px] items-center rounded-full px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.11em] text-[#1B2321] whitespace-nowrap transition-all ${pillClass}`}
+              href="/contact"
+              className={`hidden lg:inline-flex min-h-[36px] items-center rounded-full px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.11em] whitespace-nowrap transition-all ${getPillStyle("/contact")}`}
             >
               Contact Us
             </Link>
             <Link
               href="/login"
-              className={`hidden sm:inline-flex min-h-[36px] items-center rounded-full px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.11em] text-[#1B2321] whitespace-nowrap transition-all ${pillClass}`}
+              className={`hidden sm:inline-flex min-h-[36px] items-center rounded-full px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.11em] whitespace-nowrap transition-all ${getPillStyle("/login")}`}
             >
               Sign in
             </Link>
@@ -113,9 +121,13 @@ export function EditorialHeader() {
           className="fixed inset-0 z-50 flex flex-col justify-between bg-[#0E4A46] p-6 text-white lg:hidden"
         >
           <div className="flex items-center justify-between">
-            <span className="font-heading text-lg font-bold tracking-[0.22em] uppercase">
+            <Link
+              href="/"
+              onClick={() => setMenuOpen(false)}
+              className="font-heading text-lg font-bold tracking-[0.22em] uppercase"
+            >
               TEWU
-            </span>
+            </Link>
             <button
               type="button"
               aria-label="Close navigation"
@@ -128,11 +140,11 @@ export function EditorialHeader() {
 
           <nav className="flex flex-col gap-5">
             {[
-              { href: "#rooms", label: "Rooms" },
-              { href: "#about", label: "About Us" },
-              { href: "#gallery", label: "Gallery" },
-              { href: "#contact", label: "Contact Us" },
-              { href: "/house-rules", label: "House Rules" },
+              { href: "/", label: "Home" },
+              { href: "/rooms", label: "Rooms" },
+              { href: "/about", label: "About Us" },
+              { href: "/gallery", label: "Gallery" },
+              { href: "/contact", label: "Contact Us" },
               { href: "/login", label: "Resident Sign In" },
             ].map((item) => (
               <Link

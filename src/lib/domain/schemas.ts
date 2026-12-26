@@ -123,3 +123,14 @@ export const createDataRequestSchema = z.object({
   requestType: z.enum(["access", "correction", "deletion", "objection"]),
   note: z.string().trim().max(400).optional(),
 });
+
+export const contactInquirySchema = z.object({
+  fullName: z.string().trim().min(2, "Enter your full name"),
+  email: z.string().trim().email("Enter a valid email address"),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^0\d{9}$|^\+233\d{9}$/, "Enter a valid 10-digit Ghana phone number (e.g. 0241234567)"),
+  topic: z.enum(["Book a Residence Tour", "Room Availability", "Payments & Billing", "General Inquiry"]),
+  message: z.string().trim().min(10, "Write at least 10 characters so our desk can help you"),
+});

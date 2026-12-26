@@ -175,7 +175,7 @@ export default function LandingPage() {
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
-                  href="#contact"
+                  href="/contact"
                   className="inline-flex min-h-[44px] items-center rounded-full border border-[#DFD6C5] bg-white px-5 py-2.5 text-sm font-semibold text-[#1B2321] hover:border-[#0E4A46] transition-colors"
                 >
                   Schedule a visit
@@ -197,10 +197,10 @@ export default function LandingPage() {
               </h2>
             </div>
             <Link
-              href="/register"
+              href="/gallery"
               className="text-xs font-semibold uppercase tracking-[0.12em] text-[#0E4A46] hover:text-[#B34E28]"
             >
-              Book your space →
+              View full gallery →
             </Link>
           </div>
 

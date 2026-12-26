@@ -5,6 +5,7 @@ import {
   createPaymentSchema,
   createVisitorSchema,
   decidePaymentSchema,
+  contactInquirySchema,
 } from "@/lib/domain/schemas";
 
 describe("Client & Server Shared Zod Field Validation", () => {
@@ -71,5 +72,23 @@ describe("Client & Server Shared Zod Field Validation", () => {
       hostStudentId: "stu-1",
     });
     expect(bad.success).toBe(false);
+  });
+
+  it("validates public contact inquiry fields strictly", () => {
+    const bad = contactInquirySchema.safeParse({
+      fullName: "A",
+      email: "bad-email",
+      phone: "123",
+      topic: "Book a Residence Tour",
+      message: "Hi",
+    });
+    expect(bad.success).toBe(false);
+    if (!bad.success) {
+      const errs = bad.error.flatten().fieldErrors;
+      expect(errs.fullName).toBeDefined();
+      expect(errs.email).toBeDefined();
+      expect(errs.phone?.[0]).toMatch(/Ghana phone/i);
+      expect(errs.message).toBeDefined();
+    }
   });
 });
