@@ -142,7 +142,7 @@ export default function AdminSettingsPage() {
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
             <div>
               <label htmlFor="acYear" className="block text-xs font-semibold mb-1">
                 Active academic year
@@ -167,59 +167,63 @@ export default function AdminSettingsPage() {
               />
               <FieldError id="acSem-err" message={fieldErrors.activeSemesterName} />
             </div>
-            <div>
-              <label htmlFor="holdH" className="block text-xs font-semibold mb-1">
-                Bed hold window (hours)
-              </label>
-              <input
-                id="holdH"
-                type="number"
-                min={1}
-                max={168}
-                value={form.bedHoldHours}
-                onChange={(e) => setForm((p) => ({ ...p, bedHoldHours: e.target.value }))}
-                className={fieldInputClass(Boolean(fieldErrors.bedHoldHours))}
-              />
-              <FieldError id="holdH-err" message={fieldErrors.bedHoldHours} />
+            <div className="grid grid-cols-2 gap-3 sm:col-span-2">
+              <div>
+                <label htmlFor="holdH" className="block text-xs font-semibold mb-1">
+                  Bed hold (hours)
+                </label>
+                <input
+                  id="holdH"
+                  type="number"
+                  min={1}
+                  max={168}
+                  value={form.bedHoldHours}
+                  onChange={(e) => setForm((p) => ({ ...p, bedHoldHours: e.target.value }))}
+                  className={fieldInputClass(Boolean(fieldErrors.bedHoldHours))}
+                />
+                <FieldError id="holdH-err" message={fieldErrors.bedHoldHours} />
+              </div>
+              <div>
+                <label htmlFor="minDep" className="block text-xs font-semibold mb-1">
+                  Min deposit (%)
+                </label>
+                <input
+                  id="minDep"
+                  type="number"
+                  min={10}
+                  max={100}
+                  value={form.minCheckinPercent}
+                  onChange={(e) => setForm((p) => ({ ...p, minCheckinPercent: e.target.value }))}
+                  className={fieldInputClass(Boolean(fieldErrors.minCheckinPercent))}
+                />
+                <FieldError id="minDep-err" message={fieldErrors.minCheckinPercent} />
+              </div>
             </div>
-            <div>
-              <label htmlFor="minDep" className="block text-xs font-semibold mb-1">
-                Minimum check-in deposit (%)
-              </label>
-              <input
-                id="minDep"
-                type="number"
-                min={10}
-                max={100}
-                value={form.minCheckinPercent}
-                onChange={(e) => setForm((p) => ({ ...p, minCheckinPercent: e.target.value }))}
-                className={fieldInputClass(Boolean(fieldErrors.minCheckinPercent))}
-              />
-              <FieldError id="minDep-err" message={fieldErrors.minCheckinPercent} />
-            </div>
-            <div>
-              <label htmlFor="visStart" className="block text-xs font-semibold mb-1">
-                Visiting hours start (GMT)
-              </label>
-              <input
-                id="visStart"
-                type="time"
-                value={form.visitingHoursStart}
-                onChange={(e) => setForm((p) => ({ ...p, visitingHoursStart: e.target.value }))}
-                className={fieldInputClass(Boolean(fieldErrors.visitingHoursStart))}
-              />
-            </div>
-            <div>
-              <label htmlFor="visEnd" className="block text-xs font-semibold mb-1">
-                Visiting curfew end (GMT)
-              </label>
-              <input
-                id="visEnd"
-                type="time"
-                value={form.visitingHoursEnd}
-                onChange={(e) => setForm((p) => ({ ...p, visitingHoursEnd: e.target.value }))}
-                className={fieldInputClass(Boolean(fieldErrors.visitingHoursEnd))}
-              />
+            <div className="grid grid-cols-2 gap-3 sm:col-span-2">
+              <div>
+                <label htmlFor="visStart" className="block text-xs font-semibold mb-1">
+                  Visiting start
+                </label>
+                <input
+                  id="visStart"
+                  type="time"
+                  value={form.visitingHoursStart}
+                  onChange={(e) => setForm((p) => ({ ...p, visitingHoursStart: e.target.value }))}
+                  className={fieldInputClass(Boolean(fieldErrors.visitingHoursStart))}
+                />
+              </div>
+              <div>
+                <label htmlFor="visEnd" className="block text-xs font-semibold mb-1">
+                  Curfew end
+                </label>
+                <input
+                  id="visEnd"
+                  type="time"
+                  value={form.visitingHoursEnd}
+                  onChange={(e) => setForm((p) => ({ ...p, visitingHoursEnd: e.target.value }))}
+                  className={fieldInputClass(Boolean(fieldErrors.visitingHoursEnd))}
+                />
+              </div>
             </div>
             <div>
               <label htmlFor="polVer" className="block text-xs font-semibold mb-1">

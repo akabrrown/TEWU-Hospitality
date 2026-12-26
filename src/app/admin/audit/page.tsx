@@ -86,7 +86,7 @@ export default async function AdminAuditTelemetryPage() {
                     </span>
                     <span className="font-mono text-[10px] text-[#4B5955]">{log.objectType}</span>
                   </div>
-                  <p className="text-xs text-[#4B5955] leading-relaxed">{log.summary}</p>
+                  <p className="text-xs text-[#4B5955] leading-relaxed break-words">{log.summary}</p>
                 </div>
                 <span className="shrink-0 text-[11px] text-[#4B5955] tabular-nums">
                   {formatAccraDateTime(log.createdAt)}
