@@ -159,35 +159,35 @@ export default function PorterCheckInPage() {
           <div
             role="tablist"
             aria-label="Check-in desk views"
-            className="inline-flex rounded-full border border-[#DFD6C5] bg-[#F2ECE0] p-1 self-start"
+            className="grid grid-cols-2 w-full sm:w-auto sm:inline-flex rounded-full border border-[#DFD6C5] bg-[#F2ECE0] p-1"
           >
             <button
               type="button"
               role="tab"
               aria-selected={tab === "checkin"}
               onClick={() => setTab("checkin")}
-              className={`min-h-[38px] rounded-full px-4 text-xs font-semibold transition-colors ${
+              className={`min-h-[40px] sm:min-h-[38px] rounded-full px-3 sm:px-4 text-xs font-semibold transition-colors ${
                 tab === "checkin" ? "bg-[#0E4A46] text-white" : "text-[#4B5955]"
               }`}
             >
-              Awaiting Check-In ({queue.length})
+              Check-In ({queue.length})
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={tab === "checkout"}
               onClick={() => setTab("checkout")}
-              className={`min-h-[38px] rounded-full px-4 text-xs font-semibold transition-colors ${
+              className={`min-h-[40px] sm:min-h-[38px] rounded-full px-3 sm:px-4 text-xs font-semibold transition-colors ${
                 tab === "checkout" ? "bg-[#0E4A46] text-white" : "text-[#4B5955]"
               }`}
             >
-              Active Stays ({activeStays.length})
+              Active ({activeStays.length})
             </button>
           </div>
         </div>
 
         {/* Search Bar */}
-        <div className="relative max-w-md">
+        <div className="relative w-full sm:max-w-md">
           <Search
             className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#4B5955]"
             aria-hidden="true"

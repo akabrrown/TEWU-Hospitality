@@ -155,12 +155,12 @@ export default function PorterDeskOverviewPage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 w-full sm:w-auto">
               {queuedCount > 0 && (
                 <button
                   type="button"
                   onClick={() => void flushOfflineQueue()}
-                  className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#8F5B0C] px-4 text-xs font-semibold text-white"
+                  className="col-span-2 sm:col-span-1 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#8F5B0C] px-4 text-xs font-semibold text-white"
                 >
                   <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Sync {queuedCount} offline</span>
@@ -168,16 +168,16 @@ export default function PorterDeskOverviewPage() {
               )}
               <Link
                 href="/porter/visitors"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#B34E28] px-5 text-xs font-semibold text-white hover:bg-[#963F1E] transition-colors"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#B34E28] px-4 sm:px-5 text-xs font-semibold text-white hover:bg-[#963F1E] transition-colors"
               >
-                <Users className="h-4 w-4" aria-hidden="true" />
+                <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>Log Visitor</span>
               </Link>
               <Link
                 href="/porter/check-in"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white/14 px-5 text-xs font-semibold text-white hover:bg-white/22 transition-colors"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-white/14 px-4 sm:px-5 text-xs font-semibold text-white hover:bg-white/22 transition-colors"
               >
-                <KeyRound className="h-4 w-4" aria-hidden="true" />
+                <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>Check-In Desk</span>
               </Link>
             </div>
@@ -301,7 +301,7 @@ export default function PorterDeskOverviewPage() {
             ) : (
               <ul className="divide-y divide-[#F2ECE0]">
                 {activeVisitors.slice(0, 5).map((v) => (
-                  <li key={v.id} className="py-3 flex items-center justify-between gap-3">
+                  <li key={v.id} className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-[#1B2321] truncate">{v.visitorName}</p>
                       <p className="text-xs text-[#4B5955] truncate">
@@ -315,7 +315,7 @@ export default function PorterDeskOverviewPage() {
                       type="button"
                       disabled={busyId === v.id}
                       onClick={() => void signOutVisitor(v.id)}
-                      className="shrink-0 inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#DFD6C5] bg-[#FAF6EF] px-3 text-xs font-semibold text-[#0E4A46] hover:border-[#0E4A46] disabled:opacity-50"
+                      className="w-full sm:w-auto shrink-0 inline-flex min-h-[40px] sm:min-h-[36px] items-center justify-center gap-1.5 rounded-full border border-[#DFD6C5] bg-[#FAF6EF] px-3.5 text-xs font-semibold text-[#0E4A46] hover:border-[#0E4A46] disabled:opacity-50"
                     >
                       <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Sign out</span>

@@ -97,7 +97,7 @@ export default function PorterResidentsDirectoryPage() {
 
         {/* Search + Floor Filter */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative flex-1 max-w-md">
+          <div className="relative w-full sm:flex-1 sm:max-w-md">
             <Search
               className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#4B5955]"
               aria-hidden="true"
@@ -196,24 +196,24 @@ export default function PorterResidentsDirectoryPage() {
                   </div>
                 </div>
 
-                <div className="border-t border-[#F2ECE0] pt-3 space-y-1.5 text-xs">
-                  <div className="flex items-center justify-between gap-2">
+                <div className="border-t border-[#F2ECE0] pt-3 space-y-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[#4B5955]">Resident phone</span>
                     <a
                       href={`tel:${r.phone}`}
-                      className="inline-flex items-center gap-1 font-semibold text-[#0E4A46] hover:underline tabular-nums"
+                      className="inline-flex min-h-[32px] items-center gap-1 font-semibold text-[#0E4A46] hover:underline tabular-nums"
                     >
                       <Phone className="h-3 w-3" aria-hidden="true" />
                       {r.phone}
                     </a>
                   </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#4B5955] truncate">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[#4B5955] min-w-0 truncate">
                       Emergency ({r.emergencyContactName})
                     </span>
                     <a
                       href={`tel:${r.emergencyContactPhone}`}
-                      className="shrink-0 font-semibold text-[#B34E28] hover:underline tabular-nums"
+                      className="inline-flex min-h-[32px] items-center shrink-0 font-semibold text-[#B34E28] hover:underline tabular-nums"
                     >
                       {r.emergencyContactPhone}
                     </a>

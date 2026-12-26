@@ -413,21 +413,21 @@ export default function PorterVisitorsPage() {
                   Fast-Track: Verify 6-Digit Visitor Pass
                 </h2>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-col xs:flex-row sm:flex-row gap-2">
                 <input
                   type="text"
                   inputMode="numeric"
                   maxLength={6}
                   value={passInput}
                   onChange={(e) => setPassInput(e.target.value.replace(/\D/g, ""))}
-                  placeholder="Enter 6-digit code (e.g. 482910)"
-                  className="flex-1 min-h-[42px] rounded-full border border-white/25 bg-white/12 px-4 text-sm font-mono tracking-[0.18em] text-white placeholder:text-white/55 placeholder:tracking-normal placeholder:font-sans outline-none focus:border-[#EBD2A4]"
+                  placeholder="6-digit code (482910)"
+                  className="min-w-0 flex-1 min-h-[44px] rounded-full border border-white/25 bg-white/12 px-4 text-sm font-mono tracking-[0.16em] text-white placeholder:text-white/55 placeholder:tracking-normal placeholder:font-sans outline-none focus:border-[#EBD2A4]"
                 />
                 <button
                   type="button"
                   disabled={verifyingPass}
                   onClick={() => void handleLookupPass()}
-                  className="shrink-0 min-h-[42px] rounded-full bg-[#B34E28] px-4 text-xs font-semibold text-white hover:bg-[#963F1E] disabled:opacity-50"
+                  className="shrink-0 min-h-[44px] rounded-full bg-[#B34E28] px-5 text-xs font-semibold text-white hover:bg-[#963F1E] disabled:opacity-50"
                 >
                   {verifyingPass ? "Checking…" : "Verify"}
                 </button>
@@ -615,13 +615,13 @@ export default function PorterVisitorsPage() {
                 {/* Selected Host Quick Call + Consent Confirmation */}
                 {selectedHost && (
                   <div className="rounded-[12px] border border-[#DFD6C5] bg-[#FAF6EF] p-3 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="font-semibold text-[#1B2321]">
                         Host: {selectedHost.fullName} (Rm {selectedHost.roomNumber})
                       </span>
                       <a
                         href={`tel:${selectedHost.phone}`}
-                        className="inline-flex items-center gap-1 rounded-full bg-white border border-[#DFD6C5] px-2.5 py-1 text-[11px] font-semibold text-[#0E4A46] hover:border-[#0E4A46]"
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-white border border-[#DFD6C5] px-3 py-1 text-[11px] font-semibold text-[#0E4A46] hover:border-[#0E4A46]"
                       >
                         <Phone className="h-3 w-3" aria-hidden="true" />
                         <span>Call {selectedHost.phone}</span>
@@ -646,8 +646,8 @@ export default function PorterVisitorsPage() {
               </div>
 
               {/* ID Verification + Physical Visitor Tag */}
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div className="col-span-2 sm:col-span-1">
                   <label htmlFor="vIdType" className="block text-xs font-semibold text-[#1B2321] mb-1">
                     ID type
                   </label>
@@ -730,14 +730,14 @@ export default function PorterVisitorsPage() {
               <div
                 role="tablist"
                 aria-label="Visitor register filter"
-                className="inline-flex rounded-full border border-[#DFD6C5] bg-[#F2ECE0] p-1 self-start"
+                className="grid grid-cols-2 w-full sm:w-auto sm:inline-flex rounded-full border border-[#DFD6C5] bg-[#F2ECE0] p-1"
               >
                 <button
                   type="button"
                   role="tab"
                   aria-selected={view === "onsite"}
                   onClick={() => setView("onsite")}
-                  className={`min-h-[36px] rounded-full px-4 text-xs font-semibold transition-colors ${
+                  className={`min-h-[38px] sm:min-h-[36px] rounded-full px-3 sm:px-4 text-xs font-semibold transition-colors ${
                     view === "onsite" ? "bg-[#0E4A46] text-white" : "text-[#4B5955]"
                   }`}
                 >
@@ -748,7 +748,7 @@ export default function PorterVisitorsPage() {
                   role="tab"
                   aria-selected={view === "history"}
                   onClick={() => setView("history")}
-                  className={`min-h-[36px] rounded-full px-4 text-xs font-semibold transition-colors ${
+                  className={`min-h-[38px] sm:min-h-[36px] rounded-full px-3 sm:px-4 text-xs font-semibold transition-colors ${
                     view === "history" ? "bg-[#0E4A46] text-white" : "text-[#4B5955]"
                   }`}
                 >
@@ -756,7 +756,7 @@ export default function PorterVisitorsPage() {
                 </button>
               </div>
 
-              <div className="relative flex-1 sm:max-w-[240px]">
+              <div className="relative w-full sm:max-w-[240px]">
                 <Search
                   className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#4B5955]"
                   aria-hidden="true"
@@ -815,12 +815,12 @@ export default function PorterVisitorsPage() {
                     </div>
 
                     {!v.timeOut && (
-                      <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
+                      <div className="flex w-full sm:w-auto shrink-0 items-center gap-2">
                         {v.hostPhone && (
                           <a
                             href={`tel:${v.hostPhone}`}
                             aria-label={`Call host ${v.hostStudentName}`}
-                            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#DFD6C5] bg-white text-[#0E4A46] hover:border-[#0E4A46]"
+                            className="flex h-10 w-10 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full border border-[#DFD6C5] bg-white text-[#0E4A46] hover:border-[#0E4A46]"
                           >
                             <Phone className="h-3.5 w-3.5" aria-hidden="true" />
                           </a>
@@ -829,7 +829,7 @@ export default function PorterVisitorsPage() {
                           type="button"
                           disabled={busyId === v.id}
                           onClick={() => void handleSignOut(v)}
-                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#DFD6C5] bg-[#FAF6EF] px-3.5 text-xs font-semibold text-[#0E4A46] hover:border-[#0E4A46] disabled:opacity-50"
+                          className="flex-1 sm:flex-initial inline-flex min-h-[40px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-[#DFD6C5] bg-[#FAF6EF] px-3.5 text-xs font-semibold text-[#0E4A46] hover:border-[#0E4A46] disabled:opacity-50"
                         >
                           <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>{v.tagNumber ? "Return Tag & Sign Out" : "Sign Out"}</span>

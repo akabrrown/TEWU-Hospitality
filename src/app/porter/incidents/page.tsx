@@ -207,7 +207,7 @@ export default function PorterIncidentsPage() {
           <div
             role="tablist"
             aria-label="Alerts view"
-            className="inline-flex rounded-full border border-[#DFD6C5] bg-[#F2ECE0] p-1 self-start"
+            className="grid grid-cols-2 w-full sm:w-auto sm:inline-flex rounded-full border border-[#DFD6C5] bg-[#F2ECE0] p-1"
           >
             <button
               type="button"
@@ -218,11 +218,11 @@ export default function PorterIncidentsPage() {
                 setFeedback(null);
                 setError(null);
               }}
-              className={`min-h-[38px] rounded-full px-4 text-xs font-semibold transition-colors ${
+              className={`min-h-[40px] sm:min-h-[38px] rounded-full px-3 sm:px-4 text-xs font-semibold transition-colors ${
                 tab === "incidents" ? "bg-[#0E4A46] text-white" : "text-[#4B5955]"
               }`}
             >
-              Security Incidents ({incidents.length})
+              Incidents ({incidents.length})
             </button>
             <button
               type="button"
@@ -233,11 +233,11 @@ export default function PorterIncidentsPage() {
                 setFeedback(null);
                 setError(null);
               }}
-              className={`min-h-[38px] rounded-full px-4 text-xs font-semibold transition-colors ${
+              className={`min-h-[40px] sm:min-h-[38px] rounded-full px-3 sm:px-4 text-xs font-semibold transition-colors ${
                 tab === "maintenance" ? "bg-[#0E4A46] text-white" : "text-[#4B5955]"
               }`}
             >
-              Maintenance Faults ({tickets.length})
+              Faults ({tickets.length})
             </button>
           </div>
         </div>
@@ -430,7 +430,7 @@ export default function PorterIncidentsPage() {
                             type="button"
                             disabled={busyId === inc.id}
                             onClick={() => void updateIncidentStatus(inc.id, "resolved")}
-                            className="inline-flex min-h-[34px] items-center rounded-full border border-[#DFD6C5] bg-[#FAF6EF] px-3 text-xs font-semibold text-[#0E4A46] hover:border-[#0E4A46]"
+                            className="w-full sm:w-auto inline-flex min-h-[38px] sm:min-h-[34px] items-center justify-center rounded-full border border-[#DFD6C5] bg-[#FAF6EF] px-3.5 text-xs font-semibold text-[#0E4A46] hover:border-[#0E4A46]"
                           >
                             Mark Resolved
                           </button>
