@@ -174,7 +174,7 @@ export default function LaundryBillingPage() {
 
             <div>
               <p className="block text-xs font-semibold mb-1.5">Service preset</p>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2">
                 {SERVICE_PRESETS.map((p) => (
                   <button
                     key={p.label}
@@ -183,13 +183,14 @@ export default function LaundryBillingPage() {
                       setService(p.label);
                       setAmountGhs(String(p.ghs));
                     }}
-                    className={`min-h-[34px] rounded-full border px-3 text-xs font-semibold transition-colors ${
+                    className={`min-h-[40px] sm:min-h-[36px] flex items-center justify-between sm:justify-center gap-2 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
                       service === p.label
                         ? "border-[#0E4A46] bg-[#0E4A46] text-white"
                         : "border-[#DFD6C5] bg-[#FAF6EF] text-[#1B2321]"
                     }`}
                   >
-                    {p.label} · GH₵ {p.ghs}
+                    <span>{p.label}</span>
+                    <span className="tabular-nums opacity-85">GH₵ {p.ghs}</span>
                   </button>
                 ))}
               </div>

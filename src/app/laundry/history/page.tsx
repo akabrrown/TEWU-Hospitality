@@ -34,21 +34,21 @@ export default async function LaundryHistoryPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-3">
-          <div className="rounded-[14px] border border-[#DFD6C5] bg-white p-4">
-            <p className="text-[10px] sm:text-xs uppercase text-[#4B5955]">Collected</p>
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+          <div className="rounded-[14px] border border-[#DFD6C5] bg-white p-3 sm:p-4">
+            <p className="text-[10px] sm:text-xs uppercase text-[#4B5955] truncate">Collected</p>
             <p className="mt-1 font-heading text-xl sm:text-2xl font-extrabold text-[#2F7D4F] tabular-nums">
               {collected.length}
             </p>
           </div>
-          <div className="rounded-[14px] border border-[#DFD6C5] bg-white p-4">
-            <p className="text-[10px] sm:text-xs uppercase text-[#4B5955]">Total Items</p>
+          <div className="rounded-[14px] border border-[#DFD6C5] bg-white p-3 sm:p-4">
+            <p className="text-[10px] sm:text-xs uppercase text-[#4B5955] truncate">Total Items</p>
             <p className="mt-1 font-heading text-xl sm:text-2xl font-extrabold text-[#0E4A46] tabular-nums">
               {totalGarments}
             </p>
           </div>
-          <div className="rounded-[14px] border border-[#DFD6C5] bg-white p-4">
-            <p className="text-[10px] sm:text-xs uppercase text-[#4B5955]">Count Alerts</p>
+          <div className="rounded-[14px] border border-[#DFD6C5] bg-white p-3 sm:p-4">
+            <p className="text-[10px] sm:text-xs uppercase text-[#4B5955] truncate">Count Alerts</p>
             <p className="mt-1 font-heading text-xl sm:text-2xl font-extrabold text-[#8F5B0C] tabular-nums">
               {discrepancies.length}
             </p>

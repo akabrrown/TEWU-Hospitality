@@ -226,7 +226,7 @@ export function LaundryBoard({ role }: { role: RoleName }) {
             type="button"
             disabled={busyId === card.id}
             onClick={() => void advance(card, col.next!)}
-            className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-full bg-[#0E4A46] px-3.5 text-xs font-semibold text-white hover:bg-[#0A3835] disabled:opacity-50"
+            className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-full bg-[#0E4A46] px-3.5 text-xs font-semibold text-white hover:bg-[#0A3835] disabled:opacity-50"
           >
             {busyId === card.id ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
