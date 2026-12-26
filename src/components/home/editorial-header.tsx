@@ -29,10 +29,10 @@ export function EditorialHeader() {
         }`}
       >
         <div
-          className={`mx-auto flex items-center justify-between transition-all duration-300 ${
+          className={`mx-auto flex items-center justify-between rounded-full border transition-all duration-300 backdrop-blur-md ${
             scrolled
-              ? "max-w-[1040px] rounded-full border border-[#DFD6C5]/90 bg-[#FAF6EF]/95 px-5 py-2.5 text-[#1B2321] shadow-[0_10px_30px_rgba(14,74,70,0.09)] backdrop-blur-md"
-              : "max-w-[1280px] rounded-none border border-transparent bg-transparent px-1 py-1 text-white"
+              ? "max-w-[1040px] border-[#DFD6C5] bg-[#FAF6EF]/96 px-5 py-2.5 text-[#1B2321] shadow-[0_10px_30px_rgba(14,74,70,0.1)]"
+              : "max-w-[1220px] border-white/18 bg-[#0E4A46]/82 px-5 py-2.5 text-white shadow-[0_10px_32px_rgba(0,0,0,0.24)]"
           }`}
         >
           {/* Left: Architectural Nav Links (Desktop) / Menu Trigger (Mobile) */}
