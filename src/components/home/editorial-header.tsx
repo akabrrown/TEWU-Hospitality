@@ -122,7 +122,7 @@ export function EditorialHeader() {
               TEWU
             </span>
             <span className="mt-0.5 text-[8px] sm:text-[9px] font-semibold uppercase tracking-[0.22em] text-[#4B5955] whitespace-nowrap">
-              Hospitality · Accra
+              Hospitality
             </span>
           </Link>
 
