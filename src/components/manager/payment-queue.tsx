@@ -146,8 +146,15 @@ export function PaymentQueue({ currentUserId }: { currentUserId: string }) {
                 <button
                   key={p.id}
                   type="button"
-                  onClick={() => setSelectedId(p.id)}
-                  className={`w-full rounded-[10px] border p-4 text-left transition-colors ${
+                  onClick={() => {
+                    setSelectedId(p.id);
+                    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+                      document
+                        .getElementById("payment-detail-panel")
+                        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }
+                  }}
+                  className={`w-full rounded-[14px] border p-4 text-left transition-colors ${
                     isSelected
                       ? "border-[#0E4A46] bg-[#E4F0EF]/40 ring-1 ring-[#0E4A46]"
                       : "border-[#DFD6C5] bg-white hover:border-[#0E4A46]/60"
@@ -192,19 +199,19 @@ export function PaymentQueue({ currentUserId }: { currentUserId: string }) {
         </div>
 
         {/* Right Detail Panel */}
-        <div className="lg:col-span-7">
+        <div id="payment-detail-panel" className="lg:col-span-7 scroll-mt-24">
           {selected ? (
-            <div className="rounded-[10px] border border-[#DFD6C5] bg-white p-6 space-y-5 sticky top-20">
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#F2ECE0] pb-4">
-                <div>
-                  <p className="text-xs uppercase tracking-wider text-[#4B5955]">
+            <div className="rounded-[16px] border border-[#DFD6C5] bg-white p-4 sm:p-6 space-y-5 lg:sticky lg:top-20">
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-[#F2ECE0] pb-4">
+                <div className="min-w-0">
+                  <p className="text-xs uppercase tracking-wider text-[#4B5955] truncate">
                     {selected.invoiceNo} · {selected.institutionName}
                   </p>
                   <h2 className="font-heading text-xl font-bold text-[#1B2321]">
                     {selected.studentName}
                   </h2>
                 </div>
-                <div className="text-right">
+                <div className="sm:text-right">
                   <p className="text-xs text-[#4B5955]">Submitted Amount</p>
                   <p className="font-heading text-2xl font-bold text-[#0E4A46] tabular-nums">
                     {formatGhs(selected.amountPesewas)}
@@ -212,26 +219,26 @@ export function PaymentQueue({ currentUserId }: { currentUserId: string }) {
                 </div>
               </div>
 
-              <dl className="grid gap-3 sm:grid-cols-2 text-sm">
-                <div className="rounded-[8px] bg-[#FAF6EF] p-3">
+              <dl className="grid gap-3 grid-cols-1 sm:grid-cols-2 text-sm">
+                <div className="rounded-[10px] bg-[#FAF6EF] p-3">
                   <dt className="text-xs text-[#4B5955]">Payment Channel &amp; Method</dt>
                   <dd className="font-semibold uppercase mt-0.5">
                     {selected.channel} · {selected.method}
                   </dd>
                 </div>
-                <div className="rounded-[8px] bg-[#FAF6EF] p-3">
+                <div className="rounded-[10px] bg-[#FAF6EF] p-3">
                   <dt className="text-xs text-[#4B5955]">Gateway Status</dt>
                   <dd className="font-semibold capitalize mt-0.5">
                     {selected.gatewayStatus.replace("_", " ")}
                   </dd>
                 </div>
-                <div className="rounded-[8px] bg-[#FAF6EF] p-3">
+                <div className="rounded-[10px] bg-[#FAF6EF] p-3">
                   <dt className="text-xs text-[#4B5955]">Reference / Proof</dt>
-                  <dd className="font-mono text-xs font-semibold mt-0.5">
+                  <dd className="font-mono text-xs font-semibold mt-0.5 break-all">
                     {selected.gatewayReference ?? selected.proofReference ?? "None provided"}
                   </dd>
                 </div>
-                <div className="rounded-[8px] bg-[#FAF6EF] p-3">
+                <div className="rounded-[10px] bg-[#FAF6EF] p-3">
                   <dt className="text-xs text-[#4B5955]">Current Invoice Balance</dt>
                   <dd className="font-semibold tabular-nums mt-0.5">
                     {formatGhs(selected.invoiceBalancePesewas)}
@@ -263,12 +270,12 @@ export function PaymentQueue({ currentUserId }: { currentUserId: string }) {
                         className="w-full min-h-[44px] rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-3.5 text-sm"
                       />
                     </div>
-                    <div className="flex flex-wrap gap-3">
+                    <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2.5">
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => decide("approved")}
-                        className="min-h-[44px] inline-flex items-center gap-2 rounded-[8px] bg-[#0E4A46] px-5 py-2 text-sm font-semibold text-white hover:bg-[#0A3835] disabled:opacity-60"
+                        className="min-h-[46px] w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#0E4A46] px-5 py-2 text-sm font-semibold text-white hover:bg-[#0A3835] disabled:opacity-60"
                       >
                         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
                         <span>Approve &amp; Issue QR Receipt</span>
@@ -277,7 +284,7 @@ export function PaymentQueue({ currentUserId }: { currentUserId: string }) {
                         type="button"
                         disabled={busy || note.trim().length < 3}
                         onClick={() => decide("rejected")}
-                        className="min-h-[44px] inline-flex items-center gap-2 rounded-[8px] border border-[#E8BDBD] bg-[#FBEAEA] px-5 py-2 text-sm font-semibold text-[#8B2323] hover:bg-[#A32D2D] hover:text-white transition-colors disabled:opacity-50"
+                        className="min-h-[46px] w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full border border-[#E8BDBD] bg-[#FBEAEA] px-5 py-2 text-sm font-semibold text-[#8B2323] hover:bg-[#A32D2D] hover:text-white transition-colors disabled:opacity-50"
                       >
                         <XCircle className="h-4 w-4" />
                         <span>Reject Payment</span>

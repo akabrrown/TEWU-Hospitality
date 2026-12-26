@@ -171,11 +171,11 @@ export function InteractiveFloorMap({ role }: { role: RoleName }) {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-2 w-full sm:w-auto sm:inline-flex items-center gap-2">
           <button
             type="button"
             onClick={() => setViewMode("map")}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[8px] border px-3 py-1.5 text-xs font-medium ${
+            className={`inline-flex min-h-[40px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
               viewMode === "map"
                 ? "border-[#0E4A46] bg-[#0E4A46] text-white"
                 : "border-[#DFD6C5] bg-white text-[#1B2321]"
@@ -187,7 +187,7 @@ export function InteractiveFloorMap({ role }: { role: RoleName }) {
           <button
             type="button"
             onClick={() => setViewMode("list")}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[8px] border px-3 py-1.5 text-xs font-medium ${
+            className={`inline-flex min-h-[40px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
               viewMode === "list"
                 ? "border-[#0E4A46] bg-[#0E4A46] text-white"
                 : "border-[#DFD6C5] bg-white text-[#1B2321]"
@@ -214,7 +214,7 @@ export function InteractiveFloorMap({ role }: { role: RoleName }) {
             aria-label="Select approved applicant to allocate"
             value={activeBookingId}
             onChange={(e) => setActiveBookingId(e.target.value)}
-            className="min-h-[40px] rounded-[8px] border border-[#DFD6C5] bg-white px-3 text-sm"
+            className="w-full sm:w-auto min-h-[42px] rounded-[10px] border border-[#DFD6C5] bg-white px-3 text-sm"
           >
             <option value="">Select approved applicant ({approvedBookings.length})…</option>
             {approvedBookings.map((b) => (
@@ -240,8 +240,8 @@ export function InteractiveFloorMap({ role }: { role: RoleName }) {
       )}
 
       {/* Filter & Legend Bar */}
-      <div className="rounded-[10px] border border-[#DFD6C5] bg-white p-4 space-y-3">
-        <div className="grid gap-3 sm:grid-cols-4">
+      <div className="rounded-[14px] border border-[#DFD6C5] bg-white p-4 space-y-3">
+        <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#4B5955]" aria-hidden="true" />
             <input

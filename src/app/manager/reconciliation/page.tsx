@@ -38,32 +38,32 @@ export default async function ReconciliationPage() {
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-[10px] border border-[#DFD6C5] bg-white p-5">
-            <p className="text-xs text-[#4B5955]">Paystack Confirmed Total</p>
-            <p className="mt-1 font-heading text-2xl font-bold text-[#0E4A46] tabular-nums">
+        <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+          <div className="rounded-[14px] border border-[#DFD6C5] bg-white p-4 sm:p-5">
+            <p className="text-[11px] sm:text-xs text-[#4B5955]">Paystack Confirmed</p>
+            <p className="mt-1 font-heading text-lg sm:text-2xl font-extrabold text-[#0E4A46] tabular-nums truncate">
               {formatGhs(summary.gatewayConfirmedPesewas)}
             </p>
           </div>
-          <div className="rounded-[10px] border border-[#DFD6C5] bg-white p-5">
-            <p className="text-xs text-[#4B5955]">Approved Online Total</p>
-            <p className="mt-1 font-heading text-2xl font-bold text-[#2F7D4F] tabular-nums">
+          <div className="rounded-[14px] border border-[#DFD6C5] bg-white p-4 sm:p-5">
+            <p className="text-[11px] sm:text-xs text-[#4B5955]">Approved Online</p>
+            <p className="mt-1 font-heading text-lg sm:text-2xl font-extrabold text-[#2F7D4F] tabular-nums truncate">
               {formatGhs(summary.approvedOnlinePesewas)}
             </p>
           </div>
-          <div className="rounded-[10px] border border-[#DFD6C5] bg-white p-5">
-            <p className="text-xs text-[#4B5955]">Unmatched Delta</p>
+          <div className="rounded-[14px] border border-[#DFD6C5] bg-white p-4 sm:p-5">
+            <p className="text-[11px] sm:text-xs text-[#4B5955]">Unmatched Delta</p>
             <p
-              className={`mt-1 font-heading text-2xl font-bold tabular-nums ${
+              className={`mt-1 font-heading text-lg sm:text-2xl font-extrabold tabular-nums truncate ${
                 summary.unmatchedPesewas === 0 ? "text-[#2F7D4F]" : "text-[#8F5B0C]"
               }`}
             >
               {formatGhs(summary.unmatchedPesewas)}
             </p>
           </div>
-          <div className="rounded-[10px] border border-[#DFD6C5] bg-white p-5">
-            <p className="text-xs text-[#4B5955]">Approved Offline (Cash/Bank)</p>
-            <p className="mt-1 font-heading text-2xl font-bold text-[#1B2321] tabular-nums">
+          <div className="rounded-[14px] border border-[#DFD6C5] bg-white p-4 sm:p-5">
+            <p className="text-[11px] sm:text-xs text-[#4B5955]">Approved Offline</p>
+            <p className="mt-1 font-heading text-lg sm:text-2xl font-extrabold text-[#1B2321] tabular-nums truncate">
               {formatGhs(summary.approvedOfflinePesewas)}
             </p>
           </div>
@@ -95,13 +95,13 @@ export default async function ReconciliationPage() {
               {summary.unmatchedPayments.map((p) => {
                 const stu = tewuEngine.students.find((s) => s.id === p.studentId);
                 return (
-                  <div key={p.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-start gap-2.5">
+                  <div key={p.id} className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                    <div className="flex items-start gap-2.5 min-w-0">
                       <AlertCircle className="mt-0.5 h-4 w-4 text-[#8F5B0C] shrink-0" />
-                      <div>
+                      <div className="min-w-0">
                         <p className="font-semibold text-[#1B2321]">
                           {stu?.fullName ?? "Student"} ·{" "}
-                          <span className="font-mono text-xs text-[#4B5955]">
+                          <span className="font-mono text-xs text-[#4B5955] break-all">
                             {p.gatewayReference ?? p.id}
                           </span>
                         </p>

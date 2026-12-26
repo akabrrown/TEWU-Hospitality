@@ -80,12 +80,12 @@ export function BookingReviewList({ bookings }: { bookings: BookingItem[] }) {
             </div>
 
             {b.status === "submitted" && (
-              <div className="flex flex-wrap items-center gap-2 border-t border-[#F2ECE0] pt-3">
+              <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 border-t border-[#F2ECE0] pt-3">
                 <button
                   type="button"
                   disabled={busyId === b.id}
                   onClick={() => decide(b.id, "approve")}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[8px] bg-[#0E4A46] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0A3835]"
+                  className="inline-flex min-h-[42px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-full bg-[#0E4A46] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0A3835]"
                 >
                   {busyId === b.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
                   <span>Approve &amp; Generate Invoice</span>
@@ -93,7 +93,7 @@ export function BookingReviewList({ bookings }: { bookings: BookingItem[] }) {
                 <button
                   type="button"
                   onClick={() => setRejectId(rejectId === b.id ? null : b.id)}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[8px] border border-[#E8BDBD] bg-[#FBEAEA] px-3.5 py-1.5 text-xs font-semibold text-[#8B2323]"
+                  className="inline-flex min-h-[42px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-full border border-[#E8BDBD] bg-[#FBEAEA] px-4 py-2 text-xs font-semibold text-[#8B2323]"
                 >
                   <XCircle className="h-3.5 w-3.5" />
                   <span>Reject</span>
@@ -102,18 +102,18 @@ export function BookingReviewList({ bookings }: { bookings: BookingItem[] }) {
             )}
 
             {rejectId === b.id && (
-              <div className="flex flex-wrap gap-2 pt-1">
+              <div className="flex flex-col sm:flex-row gap-2 pt-1">
                 <input
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="Enter rejection reason (required)"
-                  className="flex-1 min-h-[38px] rounded-[8px] border border-[#DFD6C5] bg-[#FAF6EF] px-3 text-xs"
+                  className="w-full sm:flex-1 min-h-[42px] rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-3 text-xs"
                 />
                 <button
                   type="button"
                   disabled={busyId === b.id || reason.trim().length < 3}
                   onClick={() => decide(b.id, "reject", reason)}
-                  className="rounded-[8px] bg-[#A32D2D] px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                  className="min-h-[42px] w-full sm:w-auto rounded-full bg-[#A32D2D] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
                 >
                   Confirm Rejection
                 </button>
