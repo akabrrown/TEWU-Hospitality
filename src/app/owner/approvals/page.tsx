@@ -116,7 +116,7 @@ export default function OwnerApprovalsPage() {
                 tab === "expenses" ? "bg-[#0E4A46] text-white" : "text-[#4B5955]"
               }`}
             >
-              Expenses ({pendingExp} pending)
+              Expenses ({pendingExp})
             </button>
             <button
               type="button"
@@ -127,7 +127,7 @@ export default function OwnerApprovalsPage() {
                 tab === "refunds" ? "bg-[#0E4A46] text-white" : "text-[#4B5955]"
               }`}
             >
-              Refunds ({pendingRef} pending)
+              Refunds ({pendingRef})
             </button>
           </div>
         </div>
@@ -168,7 +168,7 @@ export default function OwnerApprovalsPage() {
                   key={ex.id}
                   className="rounded-[16px] border border-[#DFD6C5] bg-white p-5 space-y-4"
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
                     <div className="min-w-0">
                       <p className="font-heading text-base font-bold text-[#1B2321] flex items-center gap-1.5">
                         <FileText className="h-4 w-4 text-[#0E4A46] shrink-0" aria-hidden="true" />
@@ -179,7 +179,7 @@ export default function OwnerApprovalsPage() {
                         Date incurred: {ex.incurredOn}
                       </p>
                     </div>
-                    <div className="text-right shrink-0 space-y-1">
+                    <div className="flex items-center justify-between sm:block sm:text-right shrink-0 sm:space-y-1">
                       <p className="font-heading text-base font-extrabold text-[#0E4A46] tabular-nums">
                         {formatGhs(ex.amountPesewas)}
                       </p>
@@ -236,7 +236,7 @@ export default function OwnerApprovalsPage() {
                 key={r.id}
                 className="rounded-[16px] border border-[#DFD6C5] bg-white p-5 space-y-4"
               >
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
                   <div className="min-w-0">
                     <p className="font-heading text-base font-bold text-[#1B2321] truncate">
                       {r.studentName}
@@ -246,7 +246,7 @@ export default function OwnerApprovalsPage() {
                       Requested {formatAccraDateTime(r.createdAt)}
                     </p>
                   </div>
-                  <div className="text-right shrink-0 space-y-1">
+                  <div className="flex items-center justify-between sm:block sm:text-right shrink-0 sm:space-y-1">
                     <p className="font-heading text-base font-extrabold text-[#B34E28] tabular-nums">
                       {formatGhs(r.amountPesewas)}
                     </p>

@@ -30,7 +30,7 @@ export default async function OwnerAuditTrailPage() {
         </div>
 
         <section className="rounded-[16px] border border-[#DFD6C5] bg-white p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-heading text-base font-bold text-[#0E4A46]">
               Recent Activity ({logs.length} entries)
             </h2>

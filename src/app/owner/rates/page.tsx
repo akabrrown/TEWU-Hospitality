@@ -122,11 +122,11 @@ export default function OwnerRatesPage() {
                 key={cat.id}
                 className="rounded-[16px] border border-[#DFD6C5] bg-white p-5 space-y-4"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                  <div className="min-w-0">
                     <h2 className="font-heading text-base font-bold text-[#1B2321] flex items-center gap-1.5">
-                      <CreditCard className="h-4 w-4 text-[#0E4A46]" aria-hidden="true" />
-                      <span>{cat.name}</span>
+                      <CreditCard className="h-4 w-4 text-[#0E4A46] shrink-0" aria-hidden="true" />
+                      <span className="leading-snug">{cat.name}</span>
                     </h2>
                     <p className="mt-0.5 text-xs text-[#4B5955]">
                       {cat.totalRooms} rooms · {cat.totalBeds} beds · {cat.hasKitchen ? "Private kitchen" : "Standard ensuite"}

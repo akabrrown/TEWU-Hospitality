@@ -156,9 +156,9 @@ export default async function OwnerDashboardPage() {
                 const pct = Math.round((used / cat.totalBeds) * 100);
                 return (
                   <div key={cat.id} className="space-y-1.5">
-                    <div className="flex flex-wrap justify-between gap-1 text-xs">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 text-xs">
                       <span className="font-semibold text-[#1B2321]">{cat.name}</span>
-                      <span className="text-[#4B5955] tabular-nums">
+                      <span className="text-[11px] sm:text-xs text-[#4B5955] tabular-nums">
                         {cat.occupiedBeds} occ · {cat.heldBeds} held / {cat.totalBeds} ({formatGhs(tewuEngine.getCategoryPricePesewas(cat.slug))})
                       </span>
                     </div>
@@ -186,7 +186,26 @@ export default async function OwnerDashboardPage() {
                 Full statement →
               </Link>
             </div>
-            <div className="overflow-x-auto">
+            {/* Mobile Stacked Cards */}
+            <ul className="space-y-2 sm:hidden">
+              {summary.arrearsByInstitution.map((row) => (
+                <li
+                  key={row.institution}
+                  className="rounded-[12px] bg-[#FAF6EF] p-3 flex items-center justify-between gap-2 text-xs"
+                >
+                  <div>
+                    <p className="font-semibold text-[#1B2321]">{row.institution}</p>
+                    <p className="text-[11px] text-[#4B5955] tabular-nums">{row.students} students</p>
+                  </div>
+                  <span className="font-heading text-sm font-extrabold text-[#0E4A46] tabular-nums">
+                    {formatGhs(row.arrearsPesewas)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            {/* Desktop Table */}
+            <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-[#DFD6C5] text-xs uppercase text-[#4B5955]">
                   <tr>
