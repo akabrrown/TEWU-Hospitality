@@ -169,6 +169,7 @@ export function AppShell({
   const [online, setOnline] = useState(true);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [chromeHidden, setChromeHidden] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [signingOut, setSigningOut] = useState(false);
@@ -211,6 +212,24 @@ export function AppShell({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // Hide mobile header & bottom tab nav while scrolling down; reveal on scroll up
+  useEffect(() => {
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y <= 32) {
+        setChromeHidden(false);
+      } else if (y - lastY > 6 && y > 48) {
+        setChromeHidden(true);
+      } else if (lastY - y > 6) {
+        setChromeHidden(false);
+      }
+      lastY = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   // Auto-hide the mobile More menu whenever the user scrolls
@@ -277,7 +296,13 @@ export function AppShell({
       )}
 
       {/* Floating Liquid-Glass Mobile Header */}
-      <header className="sticky top-0 z-30 md:hidden px-3.5 pt-[max(0.65rem,env(safe-area-inset-top))] pb-1">
+      <header
+        className={`sticky top-0 z-30 md:hidden px-3.5 pt-[max(0.65rem,env(safe-area-inset-top))] pb-1 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          chromeHidden && !mobileMenuOpen
+            ? "-translate-y-[140%] opacity-0 pointer-events-none"
+            : "translate-y-0 opacity-100"
+        }`}
+      >
         <div className="mx-auto flex w-full max-w-[420px] items-center justify-between gap-2 rounded-full border border-white/80 bg-[#FAF6EF]/68 p-1.5 pl-2 shadow-[0_10px_28px_rgba(14,74,70,0.10),inset_0_1px_1px_rgba(255,255,255,0.92)] ring-1 ring-[#0E4A46]/8 backdrop-blur-2xl backdrop-saturate-150">
           <Link
             href="/"
@@ -554,8 +579,18 @@ export function AppShell({
       </div>
 
       {/* Mobile Split Liquid-Glass Architectural Dock */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[max(0.85rem,env(safe-area-inset-bottom))] z-50 flex md:hidden justify-center px-3.5">
-        <div className="pointer-events-auto flex w-full max-w-[420px] items-center gap-2.5">
+      <div
+        className={`pointer-events-none fixed inset-x-0 bottom-[max(0.85rem,env(safe-area-inset-bottom))] z-50 flex md:hidden justify-center px-3.5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          chromeHidden && !mobileMenuOpen
+            ? "translate-y-[140%] opacity-0"
+            : "translate-y-0 opacity-100"
+        }`}
+      >
+        <div
+          className={`flex w-full max-w-[420px] items-center gap-2.5 ${
+            chromeHidden && !mobileMenuOpen ? "pointer-events-none" : "pointer-events-auto"
+          }`}
+        >
           {/* Primary Frosted Glass Capsule with Expanding Active Pill */}
           <nav
             aria-label="Mobile navigation"

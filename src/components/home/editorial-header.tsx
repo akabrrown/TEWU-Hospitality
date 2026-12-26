@@ -33,9 +33,15 @@ const MOBILE_LINKS = [
 export function EditorialHeader() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
+  const [headerHidden, setHeaderHidden] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
+    let lastY =
+      window.scrollY ||
+      document.documentElement.scrollTop ||
+      document.body.scrollTop ||
+      0;
     const onScroll = () => {
       const y =
         window.scrollY ||
@@ -43,6 +49,14 @@ export function EditorialHeader() {
         document.body.scrollTop ||
         0;
       setScrolled(y > 32);
+      if (y <= 32) {
+        setHeaderHidden(false);
+      } else if (y - lastY > 6 && y > 64) {
+        setHeaderHidden(true);
+      } else if (lastY - y > 6) {
+        setHeaderHidden(false);
+      }
+      lastY = y;
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -98,7 +112,13 @@ export function EditorialHeader() {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50 px-3 pt-[max(0.65rem,env(safe-area-inset-top))] sm:px-6 sm:pt-4">
+      <header
+        className={`fixed inset-x-0 top-0 z-50 px-3 pt-[max(0.65rem,env(safe-area-inset-top))] sm:px-6 sm:pt-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          headerHidden && !menuOpen
+            ? "-translate-y-[140%] opacity-0 pointer-events-none"
+            : "translate-y-0 opacity-100"
+        }`}
+      >
         <div
           className={`mx-auto flex items-center justify-between gap-2 rounded-full border border-white/80 bg-[#FAF6EF]/84 ring-1 ring-[#0E4A46]/10 backdrop-blur-2xl backdrop-saturate-150 transition-all duration-300 ${
             scrolled
