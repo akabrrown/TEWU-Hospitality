@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth, jsonOk, handleApiError } from "@/lib/api-helpers";
 import { decidePaymentSchema } from "@/lib/domain/schemas";
 import { tewuEngine } from "@/lib/domain/engine";
+import { dbEnsurePublicReceipt, dbRecordAuditEvent } from "@/lib/db/repository";
 import { createProblem } from "@/lib/format";
 import { withInFlightLock } from "@/lib/rate-limit";
 
@@ -33,6 +34,23 @@ export async function POST(
         parsed.data.note
       )
     );
+
+    if (result.receipt) {
+      await dbEnsurePublicReceipt({
+        receiptNo: result.receipt.receiptNo,
+        publicCode: result.receipt.publicCode,
+        amountPesewas: result.receipt.amountPesewas,
+        studentEmail: result.payment.studentId,
+      });
+    } else {
+      await dbRecordAuditEvent({
+        actorRole: auth.session.role,
+        action: `payment.${parsed.data.decision}`,
+        objectType: "payment",
+        objectId: id,
+        summary: `${parsed.data.decision} payment ${id}`,
+      });
+    }
 
     return jsonOk(result, "/api/v1/payments/[id]/decide", startedAt);
   } catch (err) {

@@ -294,13 +294,21 @@ export function PaymentQueue({ currentUserId }: { currentUserId: string }) {
                     <p className="text-xs text-[#4B5955]">Note: {selected.decisionNote}</p>
                   )}
                   {selected.receipt && (
-                    <Link
-                      href={`/receipts/verify/${selected.receipt.publicCode}`}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0E4A46] underline"
-                    >
-                      <QrCode className="h-3.5 w-3.5" />
-                      <span>Verify Receipt {selected.receipt.receiptNo}</span>
-                    </Link>
+                    <div className="flex flex-wrap gap-3 pt-1">
+                      <Link
+                        href={`/receipts/${selected.receipt.publicCode}`}
+                        className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#0E4A46] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0A3835]"
+                      >
+                        <QrCode className="h-3.5 w-3.5" />
+                        <span>Print Official Receipt ({selected.receipt.receiptNo})</span>
+                      </Link>
+                      <Link
+                        href={`/receipts/verify/${selected.receipt.publicCode}`}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0E4A46] underline"
+                      >
+                        <span>Public Verify</span>
+                      </Link>
+                    </div>
                   )}
                 </div>
               )}

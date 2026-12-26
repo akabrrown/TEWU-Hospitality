@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Building2, CheckCircle2, XCircle } from "lucide-react";
 import { tewuEngine } from "@/lib/domain/engine";
+import { dbVerifyReceiptByCode } from "@/lib/db/repository";
 import { formatAccraDateTime, formatGhs } from "@/lib/format";
 import { SiteFooter } from "@/components/ui/footer";
 
@@ -10,7 +11,8 @@ export default async function VerifyReceiptPage({
   params: Promise<{ code: string }>;
 }) {
   const { code } = await params;
-  const result = tewuEngine.verifyReceiptByCode(code);
+  const liveResult = await dbVerifyReceiptByCode(code);
+  const result = liveResult ?? tewuEngine.verifyReceiptByCode(code);
 
   return (
     <div className="min-h-dvh flex flex-col bg-[#FAF6EF] text-[#1B2321]">

@@ -365,13 +365,21 @@ export function PaymentHub({
                         {p.receipt.publicCode}
                       </code>
                     </div>
-                    <Link
-                      href={`/receipts/verify/${p.receipt.publicCode}`}
-                      className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#0E4A46] px-3 py-1.5 text-xs font-semibold text-[#0E4A46] hover:bg-[#0E4A46] hover:text-white transition-colors"
-                    >
-                      <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Open QR Verification</span>
-                    </Link>
+                    <div className="flex flex-wrap gap-2">
+                      <Link
+                        href={`/receipts/${p.receipt.publicCode}`}
+                        className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#0E4A46] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0A3835] transition-colors"
+                      >
+                        <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Print QR Receipt</span>
+                      </Link>
+                      <Link
+                        href={`/receipts/verify/${p.receipt.publicCode}`}
+                        className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#0E4A46] px-3 py-1.5 text-xs font-semibold text-[#0E4A46] hover:bg-[#0E4A46] hover:text-white transition-colors"
+                      >
+                        <span>Public Verify</span>
+                      </Link>
+                    </div>
                   </div>
                 )}
               </article>

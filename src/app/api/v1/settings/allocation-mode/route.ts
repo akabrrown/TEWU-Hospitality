@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth, jsonOk, handleApiError } from "@/lib/api-helpers";
 import { updateAllocationModeSchema } from "@/lib/domain/schemas";
 import { tewuEngine } from "@/lib/domain/engine";
+import { dbSetAllocationMode } from "@/lib/db/repository";
 import { createProblem } from "@/lib/format";
 
 export async function PATCH(req: NextRequest) {
@@ -31,6 +32,11 @@ export async function PATCH(req: NextRequest) {
       );
     }
     const settings = tewuEngine.updateAllocationMode(
+      parsed.data.allocationMode,
+      auth.session.userId,
+      auth.session.role
+    );
+    await dbSetAllocationMode(
       parsed.data.allocationMode,
       auth.session.userId,
       auth.session.role

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { registerStudentSchema } from "@/lib/domain/schemas";
 import { tewuEngine } from "@/lib/domain/engine";
+import { dbPersistStudentRegistration } from "@/lib/db/repository";
 import { SESSION_COOKIE_NAME, signSessionToken } from "@/lib/auth/session";
 import { createProblem } from "@/lib/format";
 import { handleApiError, getClientIp } from "@/lib/api-helpers";
@@ -27,6 +28,18 @@ export async function POST(req: NextRequest) {
     }
 
     const { user, student } = tewuEngine.registerStudent(parsed.data);
+    await dbPersistStudentRegistration({
+      fullName: student.fullName,
+      email: user.email,
+      phone: user.phone,
+      passwordHash: user.passwordHash,
+      institutionShortOrName: student.institutionName,
+      studentNumber: student.studentNumber,
+      dateOfBirth: student.dateOfBirth,
+      emergencyContactName: student.emergencyContactName,
+      emergencyContactPhone: student.emergencyContactPhone,
+      policyVersion: tewuEngine.settings.policyVersion,
+    });
     const token = signSessionToken({
       userId: user.id,
       role: user.role,
