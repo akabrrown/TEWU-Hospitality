@@ -197,7 +197,7 @@ export default function LandingPage() {
                   Location · Accra
                 </p>
                 <h2 className="font-heading text-3xl font-bold leading-tight">
-                  Minutes from Legon, UPSA, GIMPA &amp; GCTU.
+                  Find us in Accra.
                 </h2>
                 <div className="flex flex-wrap gap-5 pt-1 text-xs text-white/85">
                   <span className="inline-flex items-center gap-1.5">
