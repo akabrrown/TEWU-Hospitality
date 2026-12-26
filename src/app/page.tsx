@@ -81,7 +81,7 @@ export default function LandingPage() {
                 Kinshasha Avenue · Accra
               </p>
               <h1 className="font-heading text-4xl font-bold tracking-[-0.03em] sm:text-6xl leading-[1.04]">
-                Quiet rooms built for focused semesters.
+                A better address for student life.
               </h1>
             </div>
 
