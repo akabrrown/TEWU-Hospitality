@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, Building2, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Building2, CheckCircle2, Lock } from "lucide-react";
 import { getServerSession } from "@/lib/auth/session";
 import { tewuEngine } from "@/lib/domain/engine";
 import { formatAccraDateTime, formatGhs } from "@/lib/format";
 import { generateReceiptQrDataUrl, getReceiptVerifyUrl } from "@/lib/qr";
+import { computeReceiptSecurityProof } from "@/lib/receipt-security";
+import { EncryptedWatermarkLayer } from "@/components/ui/receipt-watermark";
 import { PrintReceiptButton } from "@/components/ui/print-receipt-button";
 
 export default async function OfficialReceiptPage({
@@ -64,14 +66,20 @@ export default async function OfficialReceiptPage({
 
   const qrDataUrl = await generateReceiptQrDataUrl(receipt.publicCode);
   const verifyUrl = getReceiptVerifyUrl(receipt.publicCode);
+  const proof = computeReceiptSecurityProof({
+    receiptNo: receipt.receiptNo,
+    publicCode: receipt.publicCode,
+    amountPesewas: receipt.amountPesewas,
+    issuedAt: receipt.issuedAt,
+  });
 
   return (
     <div className="min-h-dvh bg-[#FAF6EF] py-8 px-4 print:bg-white print:p-0">
-      <div className="mx-auto max-w-[680px] space-y-4">
+      <div className="mx-auto max-w-[700px] space-y-4">
         <div className="flex items-center justify-between print:hidden">
           <Link
             href={session.role === "student" ? "/student/pay" : "/manager/payments"}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-[#DFD6C5] bg-white px-3.5 text-xs font-semibold text-[#1B2321] hover:border-[#0E4A46]"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#DFD6C5] bg-white px-4 text-xs font-semibold text-[#1B2321] hover:border-[#0E4A46]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back to payments</span>
@@ -79,32 +87,38 @@ export default async function OfficialReceiptPage({
           <PrintReceiptButton />
         </div>
 
-        <article className="rounded-[12px] border border-[#DFD6C5] bg-white p-6 sm:p-8 space-y-6 print:border-0 print:rounded-none">
-          {/* Header */}
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#DFD6C5] pb-5">
+        <article className="relative overflow-hidden rounded-[16px] border-2 border-[#0E4A46]/25 bg-white shadow-[0_18px_50px_rgba(14,74,70,0.1)] print:border print:shadow-none print:rounded-none">
+          <EncryptedWatermarkLayer
+            watermarkText={proof.watermarkToken}
+            digestHex={proof.fullHex}
+          />
+
+          <div className="relative z-10 bg-[#0E4A46] px-6 py-5 sm:px-8 text-white border-b-2 border-[#C8A252] flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-[#0E4A46] text-white">
+              <span className="flex h-11 w-11 items-center justify-center rounded-[10px] border border-[#C8A252]/60 bg-white/10 text-[#EBD2A4]">
                 <Building2 className="h-6 w-6" aria-hidden="true" />
               </span>
               <div>
-                <h1 className="font-heading text-xl font-bold text-[#0E4A46]">
+                <h1 className="font-heading text-xl font-bold tracking-[0.06em] uppercase">
                   Tewu Hospitality
                 </h1>
-                <p className="text-xs text-[#4B5955]">
+                <p className="text-xs text-white/80">
                   Official Accommodation Payment Receipt · Kinshasha Avenue, Accra
                 </p>
               </div>
             </div>
             <div className="text-left sm:text-right">
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F3EB] px-2.5 py-0.5 text-xs font-semibold text-[#1E5936]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#8CD9A8]/40 bg-[#2F7D4F]/30 px-2.5 py-0.5 text-xs font-semibold text-[#D6F5E1]">
                 <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                 Management Approved
               </span>
-              <p className="mt-1 font-heading text-sm font-bold text-[#1B2321] tabular-nums">
+              <p className="mt-1 font-heading text-sm font-bold text-[#EBD2A4] tabular-nums">
                 {receipt.receiptNo}
               </p>
             </div>
           </div>
+
+          <div className="relative z-10 p-6 sm:p-8 space-y-6">
 
           {/* Amount Callout */}
           <div className="rounded-[10px] bg-[#FAF6EF] border border-[#DFD6C5] p-5 flex flex-wrap items-center justify-between gap-4">
@@ -179,9 +193,18 @@ export default async function OfficialReceiptPage({
             </div>
           </div>
 
+          <div className="rounded-[10px] border border-[#DFD6C5] bg-[#F2ECE0]/70 p-3.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#0E4A46]">
+              <Lock className="h-3.5 w-3.5 text-[#B34E28]" aria-hidden="true" />
+              HMAC-SHA256 Watermark Seal
+            </span>
+            <span className="font-mono font-bold text-[#1B2321]">{proof.shortDigest}</span>
+          </div>
+
           <div className="flex items-center justify-between border-t border-[#F2ECE0] pt-3 text-[11px] text-[#4B5955]">
-            <span>Tewu Hospitality HMS · Computer-generated official receipt</span>
+            <span>Tewu Hospitality · Cryptographically watermarked official receipt</span>
             <span>Powered by Codey Dev</span>
+          </div>
           </div>
         </article>
       </div>
