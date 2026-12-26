@@ -21,26 +21,29 @@ export function SiteFooter() {
               </a>
             </p>
           </div>
-          <nav aria-label="Legal and policies" className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
-            <Link href="/terms" className="hover:text-[#0E4A46] hover:underline">
+          <nav
+            aria-label="Legal and policies"
+            className="grid grid-cols-2 gap-x-4 gap-y-1 sm:flex sm:flex-wrap sm:gap-x-5 sm:gap-y-2 text-xs w-full sm:w-auto"
+          >
+            <Link href="/terms" className="min-h-[34px] inline-flex items-center hover:text-[#0E4A46] hover:underline">
               Accommodation Terms
             </Link>
-            <Link href="/privacy" className="hover:text-[#0E4A46] hover:underline">
+            <Link href="/privacy" className="min-h-[34px] inline-flex items-center hover:text-[#0E4A46] hover:underline">
               Privacy Notice
             </Link>
-            <Link href="/house-rules" className="hover:text-[#0E4A46] hover:underline">
+            <Link href="/house-rules" className="min-h-[34px] inline-flex items-center hover:text-[#0E4A46] hover:underline">
               House Rules
             </Link>
-            <Link href="/refund-policy" className="hover:text-[#0E4A46] hover:underline">
+            <Link href="/refund-policy" className="min-h-[34px] inline-flex items-center hover:text-[#0E4A46] hover:underline">
               Refund Policy
             </Link>
-            <Link href="/cookies" className="hover:text-[#0E4A46] hover:underline">
+            <Link href="/cookies" className="min-h-[34px] inline-flex items-center hover:text-[#0E4A46] hover:underline">
               Cookies
             </Link>
-            <Link href="/accessibility" className="hover:text-[#0E4A46] hover:underline">
+            <Link href="/accessibility" className="min-h-[34px] inline-flex items-center hover:text-[#0E4A46] hover:underline">
               Accessibility
             </Link>
-            <Link href="/receipts/verify/TEWU-VRF-8841A" className="hover:text-[#0E4A46] hover:underline">
+            <Link href="/receipts/verify/TEWU-VRF-8841A" className="min-h-[34px] inline-flex items-center hover:text-[#0E4A46] hover:underline">
               Verify Receipt
             </Link>
           </nav>

@@ -111,32 +111,34 @@ export function PhotoGallery() {
   const activePhoto = activeIndex !== null ? visible[activeIndex] : null;
 
   return (
-    <div className="space-y-8">
-      <div
-        role="tablist"
-        aria-label="Filter gallery"
-        className="inline-flex flex-wrap gap-1.5 rounded-[10px] border border-[#DFD6C5] bg-[#F2ECE0]/70 p-1"
-      >
-        {TABS.map((t) => {
-          const selected = tab === t.key;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              onClick={() => {
-                setTab(t.key);
-                setActiveIndex(null);
-              }}
-              className={`min-h-[38px] rounded-[7px] px-4 py-1.5 text-xs font-semibold transition-colors ${
-                selected ? "bg-[#0E4A46] text-white" : "text-[#4B5955] hover:text-[#1B2321]"
-              }`}
-            >
-              {t.label}
-            </button>
-          );
-        })}
+    <div className="space-y-7 sm:space-y-8">
+      <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar">
+        <div
+          role="tablist"
+          aria-label="Filter gallery"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD6C5] bg-[#F2ECE0]/80 p-1 whitespace-nowrap"
+        >
+          {TABS.map((t) => {
+            const selected = tab === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => {
+                  setTab(t.key);
+                  setActiveIndex(null);
+                }}
+                className={`min-h-[38px] shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                  selected ? "bg-[#0E4A46] text-white shadow-xs" : "text-[#4B5955] hover:text-[#1B2321]"
+                }`}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

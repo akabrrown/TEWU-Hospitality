@@ -73,12 +73,12 @@ export default function RoomsPage() {
     <div className="min-h-dvh flex flex-col bg-[#FAF6EF] text-[#1B2321]">
       <EditorialHeader />
 
-      <main className="flex-1 pt-28 sm:pt-32">
+      <main className="flex-1 pt-24 sm:pt-32">
         <section className="mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B34E28]">
             Kinshasha Avenue · 2026/2027 Rates
           </p>
-          <h1 className="mt-2 font-heading text-4xl sm:text-5xl font-bold text-[#1B2321] max-w-2xl leading-[1.08]">
+          <h1 className="mt-2 font-heading text-[clamp(1.875rem,6.5vw,3rem)] font-extrabold text-[#1B2321] max-w-2xl leading-[1.08]">
             79 ensuite rooms across six quiet floors.
           </h1>
         </section>
@@ -86,12 +86,36 @@ export default function RoomsPage() {
         <RoomShowcase categories={showcaseCategories} />
 
         {/* Clean Rate & Floor Overview */}
-        <section className="mx-auto max-w-[1240px] px-4 pb-16 sm:px-6 lg:px-8 grid gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-7 rounded-[14px] border border-[#DFD6C5] bg-white p-6">
+        <section className="mx-auto max-w-[1240px] px-4 pb-16 sm:px-6 lg:px-8 grid gap-6 sm:gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-7 rounded-[16px] border border-[#DFD6C5] bg-white p-5 sm:p-6">
             <h2 className="font-heading text-lg font-bold text-[#0E4A46] mb-4">
               Rate Comparison
             </h2>
-            <div className="overflow-x-auto">
+
+            {/* Mobile Stacked Rate Cards */}
+            <ul className="space-y-2.5 sm:hidden">
+              {rawCategories.map((c) => (
+                <li
+                  key={c.id}
+                  className="rounded-[12px] border border-[#DFD6C5]/80 bg-[#FAF6EF]/70 p-3.5 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="font-heading text-sm font-bold text-[#1B2321] leading-snug">
+                      {c.name}
+                    </p>
+                    <p className="mt-0.5 text-xs text-[#4B5955]">
+                      {c.hasKitchen ? "Private kitchenette" : "Standard"} · {c.totalRooms} rooms
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-heading text-sm font-extrabold text-[#0E4A46] tabular-nums">
+                    {formatGhs(c.pricePesewas)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            {/* Desktop & Tablet Comparison Table */}
+            <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-[#DFD6C5] text-xs uppercase text-[#4B5955]">
                   <tr>

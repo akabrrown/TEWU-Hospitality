@@ -3,13 +3,31 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import {
+  ArrowRight,
+  BedDouble,
+  Building2,
+  Home,
+  Images,
+  LogIn,
+  Menu,
+  Phone,
+  X,
+} from "lucide-react";
 
 const LEFT_LINKS = [
   { href: "/", label: "Home" },
   { href: "/rooms", label: "Rooms" },
   { href: "/about", label: "About Us" },
   { href: "/gallery", label: "Gallery" },
+];
+
+const MOBILE_LINKS = [
+  { href: "/", label: "Home", hint: "Overview", icon: Home },
+  { href: "/rooms", label: "Rooms", hint: "5 categories", icon: BedDouble },
+  { href: "/about", label: "About Us", hint: "Our residence", icon: Building2 },
+  { href: "/gallery", label: "Gallery", hint: "Photo tour", icon: Images },
+  { href: "/contact", label: "Contact Us", hint: "Kinshasha Ave", icon: Phone },
 ];
 
 export function EditorialHeader() {
@@ -31,6 +49,20 @@ export function EditorialHeader() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
   function getPillStyle(href: string) {
     const isActive = pathname === href;
     if (isActive) {
@@ -38,29 +70,33 @@ export function EditorialHeader() {
     }
     return scrolled
       ? "border border-[#D5CBB7] bg-white text-[#1B2321] shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-[#0E4A46] hover:text-[#0E4A46]"
-      : "border border-[#DFD6C5]/85 bg-white/80 text-[#1B2321] hover:border-[#0E4A46] hover:bg-white hover:text-[#0E4A46]";
+      : "border border-[#DFD6C5]/85 bg-white/85 text-[#1B2321] hover:border-[#0E4A46] hover:bg-white hover:text-[#0E4A46]";
   }
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
+      <header className="fixed inset-x-0 top-0 z-50 px-3 pt-[max(0.65rem,env(safe-area-inset-top))] sm:px-6 sm:pt-4">
         <div
-          className={`mx-auto flex items-center justify-between rounded-full border border-[#DFD6C5] bg-[#FAF6EF]/96 backdrop-blur-md transition-all duration-300 ${
+          className={`mx-auto flex items-center justify-between gap-2 rounded-full border border-white/80 bg-[#FAF6EF]/84 ring-1 ring-[#0E4A46]/10 backdrop-blur-2xl backdrop-saturate-150 transition-all duration-300 ${
             scrolled
-              ? "max-w-[1140px] px-4 py-2 shadow-[0_12px_32px_rgba(14,74,70,0.14)]"
-              : "max-w-[1260px] px-5 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.16)]"
+              ? "max-w-[1140px] px-2.5 py-1.5 sm:px-4 sm:py-2 shadow-[0_12px_32px_rgba(14,74,70,0.16),inset_0_1px_1px_rgba(255,255,255,0.92)]"
+              : "max-w-[1260px] px-2.5 py-1.5 sm:px-5 sm:py-2.5 shadow-[0_10px_28px_rgba(0,0,0,0.14),inset_0_1px_1px_rgba(255,255,255,0.92)]"
           }`}
         >
-          {/* Left: Rooms · About Us · Gallery */}
-          <div className="flex flex-1 items-center gap-2">
+          {/* Left: Mobile Menu Orb / Desktop Nav Pills */}
+          <div className="flex flex-1 items-center gap-2 min-w-0">
             <button
               type="button"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((v) => !v)}
-              className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#DFD6C5] bg-white text-[#1B2321] hover:border-[#0E4A46] transition-colors"
+              className={`lg:hidden inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all active:scale-95 ${
+                menuOpen
+                  ? "border-[#0E4A46] bg-[#0E4A46] text-[#FAF6EF] shadow-[0_6px_16px_rgba(14,74,70,0.28)]"
+                  : "border-[#DFD6C5] bg-white/90 text-[#0E4A46] hover:border-[#0E4A46]"
+              }`}
             >
-              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
 
             <nav aria-label="Primary" className="hidden lg:flex items-center gap-2">
@@ -79,18 +115,19 @@ export function EditorialHeader() {
           {/* Center: Boutique Residence Wordmark */}
           <Link
             href="/"
-            className="flex flex-col items-center text-center leading-none shrink-0 px-3"
+            onClick={() => setMenuOpen(false)}
+            className="flex flex-col items-center text-center leading-none shrink-0 px-1.5 sm:px-3"
           >
-            <span className="font-heading text-lg sm:text-xl font-bold tracking-[0.22em] uppercase text-[#0E4A46]">
+            <span className="font-heading text-base sm:text-xl font-extrabold tracking-[0.22em] uppercase text-[#0E4A46]">
               TEWU
             </span>
-            <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.24em] text-[#4B5955]">
+            <span className="mt-0.5 text-[8px] sm:text-[9px] font-semibold uppercase tracking-[0.22em] text-[#4B5955] whitespace-nowrap">
               Hospitality · Accra
             </span>
           </Link>
 
           {/* Right: Contact Us · Sign in · Reserve */}
-          <div className="flex flex-1 items-center justify-end gap-2">
+          <div className="flex flex-1 items-center justify-end gap-2 min-w-0">
             <Link
               href="/contact"
               className={`hidden lg:inline-flex min-h-[36px] items-center rounded-full px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.11em] whitespace-nowrap transition-all ${getPillStyle("/contact")}`}
@@ -105,7 +142,8 @@ export function EditorialHeader() {
             </Link>
             <Link
               href="/register"
-              className="inline-flex min-h-[38px] items-center rounded-full border border-[#0E4A46] bg-[#0E4A46] px-4 sm:px-5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.11em] text-white whitespace-nowrap hover:bg-[#0A3835] transition-colors"
+              onClick={() => setMenuOpen(false)}
+              className="inline-flex min-h-[38px] items-center rounded-full border border-[#0E4A46] bg-[#0E4A46] px-3.5 sm:px-5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-white whitespace-nowrap hover:bg-[#0A3835] transition-colors active:scale-95"
             >
               Reserve
             </Link>
@@ -113,60 +151,95 @@ export function EditorialHeader() {
         </div>
       </header>
 
-      {/* Mobile & Tablet Full-Screen Editorial Drawer */}
+      {/* Mobile & Tablet Floating Liquid-Glass Navigation Sheet */}
       {menuOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Mobile navigation"
-          className="fixed inset-0 z-50 flex flex-col justify-between bg-[#0E4A46] p-6 text-white lg:hidden"
+          onClick={() => setMenuOpen(false)}
+          className="fixed inset-0 z-40 flex items-start justify-center bg-[#0A2E2B]/30 backdrop-blur-[4px] px-3 pt-[calc(max(0.65rem,env(safe-area-inset-top))+4.25rem)] pb-6 lg:hidden overflow-y-auto"
         >
-          <div className="flex items-center justify-between">
-            <Link
-              href="/"
-              onClick={() => setMenuOpen(false)}
-              className="font-heading text-lg font-bold tracking-[0.22em] uppercase"
-            >
-              TEWU
-            </Link>
-            <button
-              type="button"
-              aria-label="Close navigation"
-              onClick={() => setMenuOpen(false)}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[440px] rounded-[26px] border border-white/85 bg-[#FAF6EF]/92 p-4 shadow-[0_24px_60px_rgba(14,74,70,0.24),inset_0_1px_1px_rgba(255,255,255,0.95)] ring-1 ring-[#0E4A46]/10 backdrop-blur-2xl backdrop-saturate-150 space-y-4"
+          >
+            {/* Friendly Navigation Grid */}
+            <nav aria-label="Mobile links" className="grid grid-cols-2 gap-2.5">
+              {MOBILE_LINKS.map((item, idx) => {
+                const Icon = item.icon;
+                const active = pathname === item.href;
+                const isLastOdd =
+                  MOBILE_LINKS.length % 2 === 1 && idx === MOBILE_LINKS.length - 1;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMenuOpen(false)}
+                    className={`flex items-center gap-3 rounded-[18px] border p-3 transition-all active:scale-[0.98] ${
+                      isLastOdd ? "col-span-2" : ""
+                    } ${
+                      active
+                        ? "border-[#0E4A46] bg-[#0E4A46] text-[#FAF6EF] shadow-[0_8px_20px_rgba(14,74,70,0.22)]"
+                        : "border-white/85 bg-white/80 text-[#1B2321] hover:bg-white"
+                    }`}
+                  >
+                    <span
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                        active
+                          ? "bg-white/15 text-[#EBD2A4]"
+                          : "bg-[#0E4A46]/10 text-[#0E4A46]"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 leading-tight">
+                      <span className="block text-sm font-semibold truncate">
+                        {item.label}
+                      </span>
+                      <span
+                        className={`mt-0.5 block text-[11px] truncate ${
+                          active ? "text-[#FAF6EF]/75" : "text-[#4B5955]"
+                        }`}
+                      >
+                        {item.hint}
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </nav>
 
-          <nav className="flex flex-col gap-5">
-            {[
-              { href: "/", label: "Home" },
-              { href: "/rooms", label: "Rooms" },
-              { href: "/about", label: "About Us" },
-              { href: "/gallery", label: "Gallery" },
-              { href: "/contact", label: "Contact Us" },
-              { href: "/login", label: "Resident Sign In" },
-            ].map((item) => (
+            {/* Primary Actions */}
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
               <Link
-                key={item.href}
-                href={item.href}
+                href="/login"
                 onClick={() => setMenuOpen(false)}
-                className="font-heading text-3xl font-bold tracking-tight hover:text-[#EBD2A4] transition-colors"
+                className="flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-[#DFD6C5] bg-white px-4 text-xs font-semibold text-[#0E4A46] transition-all active:scale-95 hover:border-[#0E4A46]"
               >
-                {item.label}
+                <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Resident Sign In</span>
               </Link>
-            ))}
-          </nav>
+              <Link
+                href="/register"
+                onClick={() => setMenuOpen(false)}
+                className="flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#B34E28] px-4 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(179,78,40,0.28)] transition-all active:scale-95 hover:bg-[#963F1E]"
+              >
+                <span>Reserve Bed</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
 
-          <div className="space-y-3 border-t border-white/15 pt-5">
-            <Link
-              href="/register"
-              onClick={() => setMenuOpen(false)}
-              className="flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#B34E28] text-sm font-semibold text-white"
-            >
-              Reserve Your Bed
-            </Link>
+            {/* Subtle Front Desk Strip */}
+            <div className="flex items-center justify-between gap-2 border-t border-[#DFD6C5]/80 pt-3 px-1 text-[11px] text-[#4B5955]">
+              <span>Kinshasha Avenue · Accra</span>
+              <a
+                href="tel:+233244100001"
+                className="font-semibold text-[#0E4A46] hover:underline"
+              >
+                024 410 0001
+              </a>
+            </div>
           </div>
         </div>
       )}

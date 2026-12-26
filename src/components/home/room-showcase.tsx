@@ -41,42 +41,44 @@ export function RoomShowcase({ categories }: { categories: ShowcaseCategory[] })
   }, [categories, filter]);
 
   return (
-    <section id="rooms" className="mx-auto max-w-[1240px] px-4 py-14 sm:px-6 lg:px-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-8">
+    <section id="rooms" className="mx-auto max-w-[1240px] px-4 py-12 sm:py-14 sm:px-6 lg:px-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-7 sm:mb-8">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#B34E28]">
             The Rooms
           </p>
-          <h2 className="mt-1 font-heading text-2xl sm:text-3xl font-bold text-[#1B2321]">
+          <h2 className="mt-1 font-heading text-[clamp(1.5rem,4.5vw,2.1rem)] font-extrabold text-[#1B2321]">
             Five spaces, one address.
           </h2>
         </div>
 
-        {/* Clean Human Filter Bar */}
-        <div
-          role="tablist"
-          aria-label="Filter rooms by type"
-          className="flex flex-wrap gap-1.5 rounded-[10px] border border-[#DFD6C5] bg-[#F2ECE0]/70 p-1"
-        >
-          {FILTERS.map((f) => {
-            const active = filter === f.key;
-            return (
-              <button
-                key={f.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setFilter(f.key)}
-                className={`min-h-[36px] rounded-[7px] px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                  active
-                    ? "bg-[#0E4A46] text-white"
-                    : "text-[#4B5955] hover:text-[#1B2321]"
-                }`}
-              >
-                {f.label}
-              </button>
-            );
-          })}
+        {/* Single-Row Scrollable Filter Pills on Mobile */}
+        <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar">
+          <div
+            role="tablist"
+            aria-label="Filter rooms by type"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD6C5] bg-[#F2ECE0]/80 p-1 whitespace-nowrap"
+          >
+            {FILTERS.map((f) => {
+              const active = filter === f.key;
+              return (
+                <button
+                  key={f.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setFilter(f.key)}
+                  className={`min-h-[38px] shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? "bg-[#0E4A46] text-white shadow-xs"
+                      : "text-[#4B5955] hover:text-[#1B2321]"
+                  }`}
+                >
+                  {f.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -102,14 +104,14 @@ export function RoomShowcase({ categories }: { categories: ShowcaseCategory[] })
 
             <div className="mt-3.5 flex items-start justify-between gap-3">
               <div className="space-y-1 min-w-0">
-                <h3 className="font-heading text-base font-bold text-[#1B2321] group-hover:text-[#0E4A46] transition-colors flex items-center gap-1">
-                  <span className="truncate">{cat.name}</span>
+                <h3 className="font-heading text-[15px] sm:text-base font-bold text-[#1B2321] group-hover:text-[#0E4A46] transition-colors flex items-start gap-1 leading-snug">
+                  <span className="line-clamp-2">{cat.name}</span>
                   <ArrowUpRight
-                    className="h-4 w-4 shrink-0 opacity-0 -translate-x-1 transition-all group-hover:opacity-100 group-hover:translate-x-0 text-[#B34E28]"
+                    className="mt-0.5 h-4 w-4 shrink-0 opacity-0 -translate-x-1 transition-all group-hover:opacity-100 group-hover:translate-x-0 text-[#B34E28]"
                     aria-hidden="true"
                   />
                 </h3>
-                <p className="flex items-center gap-2 text-xs text-[#4B5955]">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#4B5955]">
                   <span className="inline-flex items-center gap-1">
                     <BedDouble className="h-3.5 w-3.5" aria-hidden="true" />
                     {cat.bedsPerRoom === 1 ? "Private" : "2 beds"}
@@ -129,7 +131,7 @@ export function RoomShowcase({ categories }: { categories: ShowcaseCategory[] })
               </div>
 
               <div className="text-right shrink-0">
-                <p className="font-heading text-base font-bold text-[#0E4A46] tabular-nums">
+                <p className="font-heading text-[15px] sm:text-base font-extrabold text-[#0E4A46] tabular-nums">
                   {formatGhs(cat.pricePesewas)}
                 </p>
                 <p className="text-[11px] text-[#4B5955]">per period</p>

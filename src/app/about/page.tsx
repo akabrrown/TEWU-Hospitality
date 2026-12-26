@@ -16,21 +16,21 @@ export default function AboutPage() {
     <div className="min-h-dvh flex flex-col bg-[#FAF6EF] text-[#1B2321]">
       <EditorialHeader />
 
-      <main className="flex-1 pt-28 sm:pt-32">
-        <section className="mx-auto max-w-[1240px] px-4 pb-12 sm:px-6 lg:px-8 space-y-10">
+      <main className="flex-1 pt-24 sm:pt-32">
+        <section className="mx-auto max-w-[1240px] px-4 pb-12 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
           <div className="max-w-3xl space-y-3">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B34E28]">
               About Tewu Hospitality
             </p>
-            <h1 className="font-heading text-4xl sm:text-5xl font-bold text-[#1B2321] leading-[1.08]">
+            <h1 className="font-heading text-[clamp(1.875rem,6.5vw,3rem)] font-extrabold text-[#1B2321] leading-[1.08]">
               Student living built around calm, safety, and reliability.
             </h1>
-            <p className="text-base text-[#4B5955] leading-relaxed max-w-2xl">
+            <p className="text-[15px] sm:text-base text-[#4B5955] leading-relaxed max-w-2xl">
               On Kinshasha Avenue in Accra, Tewu Hospitality provides 79 well-maintained ensuite rooms for 150 students. We run our residence with clear house standards, responsive on-site porters, and transparent digital billing.
             </p>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-12 h-[340px] sm:h-[420px]">
+          <div className="grid gap-4 md:grid-cols-12 h-[240px] sm:h-[380px] lg:h-[420px]">
             <div className="md:col-span-8 relative overflow-hidden rounded-[16px] bg-[#F2ECE0]">
               <Image
                 src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1400&q=85"
@@ -70,24 +70,24 @@ export default function AboutPage() {
             ))}
           </div>
 
-          <div className="rounded-[16px] bg-[#0E4A46] p-8 sm:p-10 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+          <div className="rounded-[18px] bg-[#0E4A46] p-6 sm:p-10 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
             <div className="space-y-1">
-              <h2 className="font-heading text-2xl font-bold">Ready to see the rooms?</h2>
+              <h2 className="font-heading text-xl sm:text-2xl font-extrabold">Ready to see the rooms?</h2>
               <p className="text-sm text-white/85">
                 Compare our 5 room types or schedule a visit on Kinshasha Avenue.
               </p>
             </div>
-            <div className="flex flex-wrap gap-3">
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-3">
               <Link
                 href="/rooms"
-                className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-[#B34E28] px-6 text-sm font-semibold text-white hover:bg-[#963F1E]"
+                className="inline-flex min-h-[46px] w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-[#B34E28] px-6 text-sm font-semibold text-white hover:bg-[#963F1E]"
               >
                 <span>Explore rooms</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
                 href="/contact"
-                className="inline-flex min-h-[46px] items-center rounded-full bg-white/15 px-5 text-sm font-semibold text-white hover:bg-white/25"
+                className="inline-flex min-h-[46px] w-full sm:w-auto items-center justify-center rounded-full bg-white/15 px-5 text-sm font-semibold text-white hover:bg-white/25"
               >
                 Book a tour
               </Link>
