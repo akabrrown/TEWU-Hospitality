@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -34,12 +33,12 @@ type LoginFieldErrors = {
 };
 
 export default function LoginPage() {
-  const router = useRouter();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
   const [showPassword, setShowPassword] = useState(false);
   const [showRoles, setShowRoles] = useState(false);
+  const [activeDemoEmail, setActiveDemoEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -78,6 +77,7 @@ export default function LoginPage() {
       const res = await fetch("/api/v1/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify(parsed.data),
       });
       const json = await res.json();
@@ -89,12 +89,14 @@ export default function LoginPage() {
           });
         }
         setError(json.detail ?? "Check your email/phone and password.");
+        setActiveDemoEmail(null);
         return;
       }
-      router.push(json.data.redirectTo);
-      router.refresh();
+      // Full navigation ensures fresh HTTP-only session cookie is sent without stale RSC redirect cache
+      window.location.assign(json.data.redirectTo);
     } catch {
       setError("Connection lost. Check your internet and try again.");
+      setActiveDemoEmail(null);
     } finally {
       setSubmitting(false);
     }
@@ -271,18 +273,28 @@ export default function LoginPage() {
 
             {showRoles && (
               <div className="mt-3 grid grid-cols-2 gap-2">
-                {DEMO_ACCOUNTS.map((acc) => (
-                  <button
-                    key={acc.email}
-                    type="button"
-                    disabled={submitting}
-                    onClick={() => doLogin(acc.email, "Tewu@2026")}
-                    className="flex flex-col items-start rounded-[8px] border border-[#DFD6C5] bg-white px-3 py-2 text-left hover:border-[#0E4A46] transition-colors disabled:opacity-60"
-                  >
-                    <span className="text-xs font-semibold text-[#1B2321]">{acc.label}</span>
-                    <span className="text-[11px] text-[#4B5955] truncate w-full">{acc.sub}</span>
-                  </button>
-                ))}
+                {DEMO_ACCOUNTS.map((acc) => {
+                  const isBusy = activeDemoEmail === acc.email;
+                  return (
+                    <button
+                      key={acc.email}
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => {
+                        setActiveDemoEmail(acc.email);
+                        setIdentifier(acc.email);
+                        void doLogin(acc.email, "Tewu@2026");
+                      }}
+                      className="flex flex-col items-start rounded-[8px] border border-[#DFD6C5] bg-white px-3 py-2 text-left hover:border-[#0E4A46] transition-colors disabled:opacity-60"
+                    >
+                      <span className="text-xs font-semibold text-[#1B2321] flex items-center gap-1.5">
+                        {isBusy && <Loader2 className="h-3 w-3 animate-spin text-[#0E4A46]" />}
+                        {acc.label}
+                      </span>
+                      <span className="text-[11px] text-[#4B5955] truncate w-full">{acc.sub}</span>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>

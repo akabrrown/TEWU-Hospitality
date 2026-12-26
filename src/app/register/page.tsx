@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -52,7 +51,6 @@ type RegisterFormState = {
 type FieldErrorMap = Partial<Record<keyof RegisterFormState, string>>;
 
 export default function RegisterPage() {
-  const router = useRouter();
   const [step, setStep] = useState(1);
   const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState<RegisterFormState>({
@@ -158,8 +156,7 @@ export default function RegisterPage() {
         setError(json.detail ?? "Check the highlighted fields and try again.");
         return;
       }
-      router.push(json.data.redirectTo);
-      router.refresh();
+      window.location.assign(json.data.redirectTo);
     } catch {
       setError("Connection lost while creating your account.");
     } finally {

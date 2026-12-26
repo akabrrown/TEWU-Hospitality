@@ -86,10 +86,14 @@ export async function POST(req: NextRequest) {
     },
   });
 
+  const isHttps =
+    req.nextUrl.protocol === "https:" ||
+    req.headers.get("x-forwarded-proto") === "https";
+
   res.cookies.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttps,
     path: "/",
     maxAge: user.role === "student" ? 60 * 60 * 24 * 30 : 60 * 60 * 8,
   });
