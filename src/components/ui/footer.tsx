@@ -17,7 +17,7 @@ export function SiteFooter() {
                 rel="noopener noreferrer"
                 className="underline hover:text-[#0E4A46]"
               >
-                Accra, Ghana (View Map)
+                Kinshasha Avenue, Accra (View Map)
               </a>
             </p>
           </div>

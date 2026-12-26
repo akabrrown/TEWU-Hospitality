@@ -91,7 +91,7 @@ export default async function OfficialReceiptPage({
                   Tewu Hospitality
                 </h1>
                 <p className="text-xs text-[#4B5955]">
-                  Official Accommodation Payment Receipt · Accra, Ghana
+                  Official Accommodation Payment Receipt · Kinshasha Avenue, Accra
                 </p>
               </div>
             </div>

@@ -79,7 +79,7 @@ export default function LandingPage() {
           <div className="relative z-10 mx-auto w-full max-w-[1280px] px-4 pb-8 pt-32 sm:px-8 sm:pb-12 space-y-8">
             <div className="max-w-2xl space-y-3 text-white">
               <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#EBD2A4]">
-                East Legon · Accra
+                Kinshasha Avenue · Accra
               </p>
               <h1 className="font-heading text-4xl font-bold tracking-[-0.03em] sm:text-6xl leading-[1.04]">
                 Quiet rooms built for focused semesters.
@@ -194,10 +194,10 @@ export default function LandingPage() {
             <div className="lg:col-span-6 p-8 sm:p-12 flex flex-col justify-between gap-6">
               <div className="space-y-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#EBD2A4]">
-                  Location · Accra
+                  Kinshasha Avenue · Accra
                 </p>
                 <h2 className="font-heading text-3xl font-bold leading-tight">
-                  Find us in Accra.
+                  Find us on Kinshasha Avenue.
                 </h2>
                 <div className="flex flex-wrap gap-5 pt-1 text-xs text-white/85">
                   <span className="inline-flex items-center gap-1.5">
