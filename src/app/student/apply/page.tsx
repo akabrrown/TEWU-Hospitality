@@ -18,7 +18,11 @@ export default async function StudentApplyPage() {
 
   return (
     <AppShell role="student" userName={session.name}>
-      <ApplyWizard categories={categories} hasActiveBooking={existing} />
+      <ApplyWizard
+        categories={categories}
+        hasActiveBooking={existing}
+        allocationMode={tewuEngine.settings.allocationMode}
+      />
     </AppShell>
   );
 }

@@ -5,6 +5,7 @@ import { getServerSession } from "@/lib/auth/session";
 import { tewuEngine } from "@/lib/domain/engine";
 import { AppShell } from "@/components/shell/app-shell";
 import { BookingReviewList } from "@/components/manager/booking-review-list";
+import { AllocationModeToggle } from "@/components/settings/allocation-mode-toggle";
 import { formatGhs } from "@/lib/format";
 
 export default async function ManagerOverviewPage() {
@@ -96,6 +97,9 @@ export default async function ManagerOverviewPage() {
             <p className="text-xs text-[#4B5955]">Ledger verified</p>
           </div>
         </div>
+
+        {/* Role-Controlled Two-Way Booking Mode */}
+        <AllocationModeToggle initialMode={tewuEngine.settings.allocationMode} />
 
         {/* Applications Queue */}
         <section className="space-y-3">

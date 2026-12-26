@@ -97,6 +97,7 @@ export class TewuEngine {
       visitingHoursEnd: "20:00",
       allowMinorsWithGuardian: true,
       policyVersion: "v1.0",
+      allocationMode: "student_picks",
     };
     this.seedInitialData();
   }
@@ -851,11 +852,53 @@ export class TewuEngine {
     return { user, student };
   }
 
+  updateAllocationMode(
+    mode: SystemSettings["allocationMode"],
+    actorId: string,
+    actorRole: RoleName
+  ): SystemSettings {
+    const prev = this.settings.allocationMode;
+    this.settings.allocationMode = mode;
+    this.logAudit(
+      actorId,
+      actorRole,
+      "settings.allocation_mode_changed",
+      "system_settings",
+      "allocation_mode",
+      `Changed allocation mode from ${prev} to ${mode}`
+    );
+    return this.settings;
+  }
+
+  getAvailableRoomsForCategory(categorySlug: RoomCategorySlug) {
+    return this.rooms
+      .filter((r) => r.categorySlug === categorySlug && r.status === "available")
+      .map((room) => {
+        const roomBeds = this.beds
+          .filter((b) => b.roomId === room.id)
+          .map((bed) => ({
+            id: bed.id,
+            bedNumber: bed.bedNumber,
+            state: this.getBedState(bed.id).state,
+          }));
+        return {
+          id: room.id,
+          roomNumber: room.roomNumber,
+          floor: room.floor,
+          floorOrder: room.floorOrder,
+          freeCount: roomBeds.filter((b) => b.state === "free").length,
+          beds: roomBeds,
+        };
+      })
+      .filter((r) => r.freeCount > 0);
+  }
+
   submitBooking(
     studentId: string,
     actorId: string,
     categorySlug: RoomCategorySlug,
-    preferences: BookingRecord["preferences"]
+    preferences: BookingRecord["preferences"],
+    bedId?: string
   ): BookingRecord {
     const existing = this.bookings.find(
       (b) =>
@@ -870,6 +913,39 @@ export class TewuEngine {
         "You already have an active application for this semester"
       );
     }
+
+    if (bedId && this.settings.allocationMode !== "student_picks") {
+      throw new DomainError(
+        403,
+        "booking.self_pick_disabled",
+        "Direct room selection is currently disabled by management; submit a category reservation instead"
+      );
+    }
+
+    let pickedBed: BedRecord | undefined;
+    if (bedId) {
+      pickedBed = this.beds.find((b) => b.id === bedId);
+      if (!pickedBed || pickedBed.status !== "available") {
+        throw new DomainError(409, "bed.unavailable", "Selected bed is unavailable");
+      }
+      const room = this.rooms.find((r) => r.id === pickedBed!.roomId);
+      if (!room || room.categorySlug !== categorySlug) {
+        throw new DomainError(
+          400,
+          "bed.category_mismatch",
+          "Selected bed does not belong to the chosen room category"
+        );
+      }
+      const bedState = this.getBedState(pickedBed.id).state;
+      if (bedState !== "free") {
+        throw new DomainError(
+          409,
+          "bed.already_allocated",
+          `Room ${pickedBed.roomNumber} ${pickedBed.bedNumber} was just taken by another student`
+        );
+      }
+    }
+
     const category = getCategoryBySlug(categorySlug);
     const booking: BookingRecord = {
       id: `bk-${crypto.randomUUID().slice(0, 8)}`,
@@ -883,6 +959,24 @@ export class TewuEngine {
       submittedAt: new Date().toISOString(),
     };
     this.bookings.push(booking);
+
+    if (pickedBed) {
+      this.allocations.push({
+        id: `alloc-${crypto.randomUUID().slice(0, 8)}`,
+        bookingId: booking.id,
+        studentId,
+        bedId: pickedBed.id,
+        roomId: pickedBed.roomId,
+        roomNumber: pickedBed.roomNumber,
+        bedNumber: pickedBed.bedNumber,
+        semesterId: this.settings.activeSemesterId,
+        startsOn: this.settings.semesterStartsOn,
+        endsOn: this.settings.semesterEndsOn,
+        status: "held",
+        holdExpiresAt: new Date(Date.now() + this.settings.bedHoldHours * 3_600_000).toISOString(),
+      });
+    }
+
     this.consents.push({
       id: crypto.randomUUID(),
       userId: actorId,
@@ -891,7 +985,16 @@ export class TewuEngine {
       accepted: true,
       acceptedAt: new Date().toISOString(),
     });
-    this.logAudit(actorId, "student", "booking.submitted", "booking", booking.id, `Applied for ${category.name}`);
+    this.logAudit(
+      actorId,
+      "student",
+      "booking.submitted",
+      "booking",
+      booking.id,
+      pickedBed
+        ? `Applied for ${category.name} and placed 48h hold on Room ${pickedBed.roomNumber} ${pickedBed.bedNumber}`
+        : `Reserved ${category.name} (manager will assign bed)`
+    );
     return booking;
   }
 

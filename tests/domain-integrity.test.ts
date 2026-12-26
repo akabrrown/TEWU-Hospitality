@@ -94,4 +94,37 @@ describe("TEWU HMS Inventory & Locked Business Rules (BR-01 to BR-07)", () => {
       engine.createDataRequest("usr-stu-1", "Ama Asante", "deletion")
     ).toThrowError(/blocked/);
   });
+
+  it("enforces two-way role-controlled allocation mode (student_picks vs manager_assigns)", () => {
+    const engine = new TewuEngine();
+
+    // Default: student_picks -> student can directly claim an open bed with a 48h hold
+    const bk = engine.submitBooking("stu-5", "usr-stu-5", "2-in-1-standard", {}, "bed-001-1");
+    expect(bk.status).toBe("submitted");
+    expect(engine.getBedState("bed-001-1").state).toBe("held");
+
+    // Manager switches mode to manager_assigns -> direct bed selection is blocked server-side
+    engine.updateAllocationMode("manager_assigns", "usr-manager-1", "manager");
+    const reg = engine.registerStudent({
+      fullName: "Kofi Mensah",
+      email: "kofi.mensah@ug.edu.gh",
+      phone: "0249991122",
+      password: "Password123",
+      institutionId: "inst-ug",
+      programme: "BSc Math",
+      level: "Level 200",
+      studentNumber: "UG991122",
+      dateOfBirth: "2004-04-04",
+      emergencyContactName: "Esi Mensah",
+      emergencyContactPhone: "0201112233",
+    });
+
+    expect(() =>
+      engine.submitBooking(reg.student.id, reg.user.id, "2-in-1-standard", {}, "bed-001-2")
+    ).toThrowError(/disabled by management/);
+
+    // Category-only reservation succeeds in manager_assigns mode
+    const reserved = engine.submitBooking(reg.student.id, reg.user.id, "2-in-1-standard", {});
+    expect(reserved.status).toBe("submitted");
+  });
 });

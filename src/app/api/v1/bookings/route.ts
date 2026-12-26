@@ -3,6 +3,7 @@ import { requireAuth, jsonOk, handleApiError } from "@/lib/api-helpers";
 import { createBookingSchema } from "@/lib/domain/schemas";
 import { tewuEngine } from "@/lib/domain/engine";
 import { createProblem } from "@/lib/format";
+import { withInFlightLock } from "@/lib/rate-limit";
 
 export async function GET(req: NextRequest) {
   const startedAt = performance.now();
@@ -50,14 +51,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const booking = tewuEngine.submitBooking(
-      auth.session.studentId,
-      auth.session.userId,
-      parsed.data.categorySlug,
-      {
-        floorPreference: parsed.data.floorPreference,
-        notes: parsed.data.notes,
-      }
+    const lockKey = parsed.data.bedId
+      ? `booking-bed:${parsed.data.bedId}`
+      : `booking-stu:${auth.session.studentId}`;
+
+    const booking = await withInFlightLock(lockKey, async () =>
+      tewuEngine.submitBooking(
+        auth.session.studentId!,
+        auth.session.userId,
+        parsed.data.categorySlug,
+        {
+          floorPreference: parsed.data.floorPreference,
+          notes: parsed.data.notes,
+        },
+        parsed.data.bedId || undefined
+      )
     );
     return jsonOk(booking, "/api/v1/bookings", startedAt, { status: 201 });
   } catch (err) {

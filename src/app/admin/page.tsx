@@ -4,6 +4,7 @@ import { tewuEngine } from "@/lib/domain/engine";
 import { getTelemetrySnapshot } from "@/lib/rate-limit";
 import { AppShell } from "@/components/shell/app-shell";
 import { StatusChip } from "@/components/ui/status-chip";
+import { AllocationModeToggle } from "@/components/settings/allocation-mode-toggle";
 import { formatAccraDateTime } from "@/lib/format";
 
 export default async function AdminPage() {
@@ -52,6 +53,11 @@ export default async function AdminPage() {
             <p className="text-xs text-[#4B5955]">6 RBAC roles · Deny by default</p>
           </div>
         </div>
+
+        {/* Role-Controlled Two-Way Booking Mode */}
+        {session.role === "super_admin" && (
+          <AllocationModeToggle initialMode={tewuEngine.settings.allocationMode} />
+        )}
 
         {/* Append-Only Audit Log */}
         <section className="rounded-[10px] border border-[#DFD6C5] bg-white p-5 space-y-3">

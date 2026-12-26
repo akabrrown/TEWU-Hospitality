@@ -41,10 +41,15 @@ export const createBookingSchema = z.object({
   floorPreference: z
     .enum(["any", "Ground Floor", "1st Floor", "2nd Floor", "3rd Floor", "4th Floor", "5th Floor"])
     .default("any"),
+  bedId: z.string().trim().optional(),
   notes: z.string().max(400).optional(),
   acceptHouseRules: z.literal(true, {
     errorMap: () => ({ message: "Accept the House Rules before submitting" }),
   }),
+});
+
+export const updateAllocationModeSchema = z.object({
+  allocationMode: z.enum(["student_picks", "manager_assigns"]),
 });
 
 export const reviewBookingSchema = z

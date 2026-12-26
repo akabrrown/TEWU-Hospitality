@@ -276,6 +276,8 @@ export interface AuditLogRecord {
   createdAt: string;
 }
 
+export type AllocationMode = "student_picks" | "manager_assigns";
+
 export interface SystemSettings {
   hostelName: string;
   activeAcademicYear: string;
@@ -289,4 +291,5 @@ export interface SystemSettings {
   visitingHoursEnd: string;
   allowMinorsWithGuardian: boolean;
   policyVersion: string;
+  allocationMode: AllocationMode;
 }
