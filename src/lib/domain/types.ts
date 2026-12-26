@@ -222,17 +222,44 @@ export interface MaintenanceRecord {
   resolvedAt?: string;
 }
 
+export type VisitPurpose = "Guest" | "Parent / Family" | "Delivery (Lobby)" | "Contractor";
+
 export interface VisitorRecord {
   id: string;
   visitorName: string;
+  visitorPhone?: string;
+  visitPurpose: VisitPurpose;
   idType: string;
   idLast4: string;
+  tagNumber?: string;
+  tagReturned?: boolean;
   hostStudentId: string;
   hostStudentName: string;
+  hostPhone?: string;
+  hostConfirmed: boolean;
+  passCode?: string;
+  afterHoursReason?: string;
   roomNumber: string;
   timeIn: string;
   timeOut?: string;
   loggedBy: string;
+}
+
+export type VisitorPassStatus = "active" | "used" | "cancelled" | "expired";
+
+export interface VisitorPassRecord {
+  id: string;
+  passCode: string;
+  studentId: string;
+  studentName: string;
+  roomNumber: string;
+  visitorName: string;
+  visitorPhone: string;
+  visitPurpose: VisitPurpose;
+  expectedDate: string;
+  status: VisitorPassStatus;
+  createdAt: string;
+  usedAt?: string;
 }
 
 export interface InspectionRecord {

@@ -127,4 +127,37 @@ describe("TEWU HMS Inventory & Locked Business Rules (BR-01 to BR-07)", () => {
     const reserved = engine.submitBooking(reg.student.id, reg.user.id, "2-in-1-standard", {});
     expect(reserved.status).toBe("submitted");
   });
+
+  it("supports two-way Visitor Pass pre-registration, gate redemption, and tag-return sign-out", () => {
+    const engine = new TewuEngine();
+    const pass = engine.createVisitorPass({
+      studentId: "stu-1",
+      visitorName: "Akosua Mensah",
+      visitorPhone: "0245551234",
+      visitPurpose: "Guest",
+      expectedDate: "2026-09-15",
+    });
+    expect(pass.passCode).toMatch(/^\d{6}$/);
+    expect(engine.lookupVisitorPass(pass.passCode).id).toBe(pass.id);
+
+    const visit = engine.logVisitor({
+      visitorName: pass.visitorName,
+      visitorPhone: pass.visitorPhone,
+      visitPurpose: pass.visitPurpose,
+      idType: "Ghana Card",
+      idLast4: "9012",
+      tagNumber: "TAG-07",
+      hostStudentId: "stu-1",
+      hostConfirmed: true,
+      passCode: pass.passCode,
+      loggedBy: "usr-porter-1",
+    });
+    expect(visit.tagNumber).toBe("TAG-07");
+    expect(visit.tagReturned).toBe(false);
+    expect(() => engine.lookupVisitorPass(pass.passCode)).toThrowError(/already used/);
+
+    const out = engine.checkOutVisitor(visit.id, "usr-porter-1", "porter", true);
+    expect(out.timeOut).toBeDefined();
+    expect(out.tagReturned).toBe(true);
+  });
 });

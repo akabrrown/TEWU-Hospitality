@@ -93,10 +93,12 @@ export async function GET(req: NextRequest) {
     const incidentsList = tewuEngine.incidents ?? [];
     const visitorsList = tewuEngine.visitors ?? [];
     const inspectionsList = tewuEngine.inspections ?? [];
+    const activePasses = (tewuEngine.visitorPasses ?? []).filter((p) => p.status === "active");
 
     return jsonOk(
       {
         visitors: visitorsList,
+        activePasses,
         inspections: inspectionsList,
         incidents: incidentsList,
         residents,
@@ -129,9 +131,27 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = (await req.json()) as {
-      kind?: "visitor" | "visitor_checkout" | "inspection" | "incident" | "incident_status";
+      kind?:
+        | "visitor"
+        | "visitor_checkout"
+        | "lookup_pass"
+        | "inspection"
+        | "incident"
+        | "incident_status";
       [key: string]: unknown;
     };
+
+    if (body.kind === "lookup_pass") {
+      const code = typeof body.passCode === "string" ? body.passCode : "";
+      if (code.replace(/\D/g, "").length !== 6) {
+        return NextResponse.json(
+          createProblem(400, "validation.failed", "Invalid pass code", "Enter the 6-digit Visitor Pass code."),
+          { status: 400 }
+        );
+      }
+      const pass = tewuEngine.lookupVisitorPass(code);
+      return jsonOk(pass, "/api/v1/operations", startedAt);
+    }
 
     if (body.kind === "visitor") {
       const parsed = createVisitorSchema.safeParse(body);
@@ -165,7 +185,8 @@ export async function POST(req: NextRequest) {
       const vis = tewuEngine.checkOutVisitor(
         parsed.data.visitorId,
         auth.session.userId,
-        auth.session.role
+        auth.session.role,
+        parsed.data.tagReturned
       );
       return jsonOk(vis, "/api/v1/operations", startedAt);
     }

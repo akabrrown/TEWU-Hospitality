@@ -16,6 +16,7 @@ import { tewuEngine } from "@/lib/domain/engine";
 import { getCategoryBySlug, type RoomCategorySlug } from "@/lib/data/tewu-rooms";
 import { AppShell } from "@/components/shell/app-shell";
 import { StatusChip } from "@/components/ui/status-chip";
+import { VisitorPassCard } from "@/components/student/visitor-pass-card";
 import { formatAccraDate, formatAccraDateTime } from "@/lib/format";
 
 const ROOM_PHOTOS: Record<RoomCategorySlug, string> = {
@@ -281,6 +282,9 @@ export default async function StudentRoomPage() {
                 )}
               </section>
             </div>
+
+            {/* Pre-Register Visitor Gate Pass */}
+            <VisitorPassCard />
           </>
         )}
       </div>

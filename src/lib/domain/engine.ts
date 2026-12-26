@@ -30,6 +30,8 @@ import type {
   StudentRecord,
   SystemSettings,
   UserRecord,
+  VisitPurpose,
+  VisitorPassRecord,
   VisitorRecord,
 } from "./types";
 
@@ -81,6 +83,7 @@ export class TewuEngine {
   laundryRequests: LaundryRequestRecord[] = [];
   maintenanceRequests: MaintenanceRecord[] = [];
   visitors: VisitorRecord[] = [];
+  visitorPasses: VisitorPassRecord[] = [];
   inspections: InspectionRecord[] = [];
   incidents: IncidentRecord[] = [];
   consents: ConsentRecord[] = [];
@@ -650,13 +653,33 @@ export class TewuEngine {
     this.visitors.push({
       id: "vis-1",
       visitorName: "Nana Yaw Mensah",
+      visitorPhone: "0244556677",
+      visitPurpose: "Parent / Family",
       idType: "Ghana Card",
       idLast4: "4829",
+      tagNumber: "TAG-04",
+      tagReturned: false,
       hostStudentId: "stu-1",
       hostStudentName: "Ama Asante",
+      hostPhone: "0551002001",
+      hostConfirmed: true,
       roomNumber: "034",
       timeIn: new Date(Date.now() - 2 * 3_600_000).toISOString(),
       loggedBy: "usr-porter-1",
+    });
+
+    this.visitorPasses.push({
+      id: "vpass-1",
+      passCode: "482910",
+      studentId: "stu-1",
+      studentName: "Ama Asante",
+      roomNumber: "034",
+      visitorName: "Efua Asante",
+      visitorPhone: "0248881122",
+      visitPurpose: "Parent / Family",
+      expectedDate: new Date().toISOString().slice(0, 10),
+      status: "active",
+      createdAt: new Date(Date.now() - 3 * 3_600_000).toISOString(),
     });
 
     this.expenses.push(
@@ -1544,45 +1567,143 @@ export class TewuEngine {
 
   logVisitor(input: {
     visitorName: string;
+    visitorPhone: string;
+    visitPurpose: VisitPurpose;
     idType: string;
     idLast4: string;
+    tagNumber?: string;
     hostStudentId: string;
+    hostConfirmed: boolean;
+    passCode?: string;
+    afterHoursReason?: string;
     loggedBy: string;
   }): VisitorRecord {
     const host = this.students.find((s) => s.id === input.hostStudentId);
     if (!host) throw new DomainError(404, "student.not_found", "Host student not found");
+    const hostUser = this.users.find((u) => u.id === host.userId);
     const alloc = this.allocations.find(
       (a) => a.studentId === host.id && (a.status === "active" || a.status === "confirmed")
     );
+
+    if (input.passCode) {
+      const pass = this.visitorPasses.find(
+        (p) => p.passCode === input.passCode && p.status === "active"
+      );
+      if (pass) {
+        pass.status = "used";
+        pass.usedAt = new Date().toISOString();
+      }
+    }
+
     const rec: VisitorRecord = {
       id: `vis-${crypto.randomUUID().slice(0, 8)}`,
       visitorName: input.visitorName,
+      visitorPhone: input.visitorPhone,
+      visitPurpose: input.visitPurpose,
       idType: input.idType,
-      idLast4: input.idLast4.slice(-4),
+      idLast4: input.idLast4.slice(-4).toUpperCase(),
+      tagNumber: input.tagNumber?.trim() ? input.tagNumber.trim().toUpperCase() : undefined,
+      tagReturned: false,
       hostStudentId: host.id,
       hostStudentName: host.fullName,
+      hostPhone: hostUser?.phone,
+      hostConfirmed: input.hostConfirmed,
+      passCode: input.passCode?.trim() || undefined,
+      afterHoursReason: input.afterHoursReason?.trim() || undefined,
       roomNumber: alloc?.roomNumber ?? "—",
       timeIn: new Date().toISOString(),
       loggedBy: input.loggedBy,
     };
     this.visitors.unshift(rec);
+    this.logAudit(
+      input.loggedBy,
+      "porter",
+      "visitor.checked_in",
+      "visitor",
+      rec.id,
+      `Signed in ${rec.visitorName} (${rec.visitPurpose}) for ${rec.hostStudentName} Rm ${rec.roomNumber}${rec.tagNumber ? ` · ${rec.tagNumber}` : ""}`
+    );
     return rec;
   }
 
-  checkOutVisitor(visitorId: string, actorId: string, actorRole: RoleName): VisitorRecord {
+  checkOutVisitor(
+    visitorId: string,
+    actorId: string,
+    actorRole: RoleName,
+    tagReturned?: boolean
+  ): VisitorRecord {
     const vis = this.visitors.find((v) => v.id === visitorId);
     if (!vis) throw new DomainError(404, "visitor.not_found", "Visitor record not found");
     if (vis.timeOut) return vis;
     vis.timeOut = new Date().toISOString();
+    if (vis.tagNumber) {
+      vis.tagReturned = tagReturned ?? true;
+    }
     this.logAudit(
       actorId,
       actorRole,
       "visitor.checked_out",
       "visitor",
       vis.id,
-      `Signed out visitor ${vis.visitorName} (Room ${vis.roomNumber})`
+      `Signed out visitor ${vis.visitorName} (Room ${vis.roomNumber})${vis.tagNumber ? ` · Tag ${vis.tagNumber} ${vis.tagReturned ? "returned" : "pending"}` : ""}`
     );
     return vis;
+  }
+
+  createVisitorPass(input: {
+    studentId: string;
+    visitorName: string;
+    visitorPhone: string;
+    visitPurpose: VisitPurpose;
+    expectedDate: string;
+  }): VisitorPassRecord {
+    const stu = this.students.find((s) => s.id === input.studentId);
+    if (!stu) throw new DomainError(404, "student.not_found", "Student not found");
+    const alloc = this.allocations.find(
+      (a) => a.studentId === stu.id && (a.status === "active" || a.status === "confirmed")
+    );
+    const code = String(crypto.randomInt(100000, 999999));
+    const rec: VisitorPassRecord = {
+      id: `vpass-${crypto.randomUUID().slice(0, 8)}`,
+      passCode: code,
+      studentId: stu.id,
+      studentName: stu.fullName,
+      roomNumber: alloc?.roomNumber ?? "—",
+      visitorName: input.visitorName,
+      visitorPhone: input.visitorPhone,
+      visitPurpose: input.visitPurpose,
+      expectedDate: input.expectedDate,
+      status: "active",
+      createdAt: new Date().toISOString(),
+    };
+    this.visitorPasses.unshift(rec);
+    return rec;
+  }
+
+  cancelVisitorPass(passId: string, studentId: string): VisitorPassRecord {
+    const pass = this.visitorPasses.find((p) => p.id === passId && p.studentId === studentId);
+    if (!pass) throw new DomainError(404, "visitor_pass.not_found", "Visitor pass not found");
+    if (pass.status !== "active") {
+      throw new DomainError(409, "visitor_pass.not_active", "Only active passes can be cancelled");
+    }
+    pass.status = "cancelled";
+    return pass;
+  }
+
+  lookupVisitorPass(passCode: string): VisitorPassRecord {
+    const clean = passCode.replace(/\D/g, "");
+    const pass = this.visitorPasses.find((p) => p.passCode === clean);
+    if (!pass) {
+      throw new DomainError(404, "visitor_pass.not_found", "No visitor pass found for that 6-digit code");
+    }
+    if (pass.status !== "active") {
+      throw new DomainError(
+        409,
+        "visitor_pass.unavailable",
+        `This visitor pass is already ${pass.status}`
+      );
+    }
+    return pass;
   }
 
   logInspection(input: {
@@ -1867,8 +1988,8 @@ const existingEngine = globalForEngine.__tewuEngine;
 export const tewuEngine: TewuEngine =
   existingEngine &&
   Array.isArray(existingEngine.incidents) &&
-  typeof existingEngine.logIncident === "function" &&
-  typeof existingEngine.checkOutVisitor === "function" &&
-  typeof existingEngine.checkOutAllocation === "function"
+  Array.isArray(existingEngine.visitorPasses) &&
+  typeof existingEngine.createVisitorPass === "function" &&
+  typeof existingEngine.lookupVisitorPass === "function"
     ? existingEngine
     : (globalForEngine.__tewuEngine = new TewuEngine());

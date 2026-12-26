@@ -107,16 +107,38 @@ export const createMaintenanceSchema = z.object({
 
 export const createVisitorSchema = z.object({
   visitorName: z.string().trim().min(2, "Enter visitor's full name"),
+  visitorPhone: z
+    .string()
+    .trim()
+    .regex(/^0\d{9}$|^\+233\d{9}$/, "Enter a valid 10-digit Ghana phone number (e.g. 0241234567)"),
+  visitPurpose: z.enum(["Guest", "Parent / Family", "Delivery (Lobby)", "Contractor"]),
   idType: z.enum(["Ghana Card", "Student ID", "Passport", "Voter ID"]),
   idLast4: z
     .string()
     .trim()
     .regex(/^[A-Za-z0-9]{4}$/, "Enter exactly the last 4 alphanumeric ID characters"),
+  tagNumber: z.string().trim().max(12, "Tag number is too long").optional(),
   hostStudentId: z.string().min(1, "Select the host resident"),
+  hostConfirmed: z.literal(true, {
+    errorMap: () => ({ message: "Confirm host resident approval or verify a Visitor Pass first" }),
+  }),
+  passCode: z.string().trim().max(12).optional(),
+  afterHoursReason: z.string().trim().max(240).optional(),
+});
+
+export const createVisitorPassSchema = z.object({
+  visitorName: z.string().trim().min(2, "Enter visitor's full name"),
+  visitorPhone: z
+    .string()
+    .trim()
+    .regex(/^0\d{9}$|^\+233\d{9}$/, "Enter a valid 10-digit Ghana phone number"),
+  visitPurpose: z.enum(["Guest", "Parent / Family", "Delivery (Lobby)", "Contractor"]),
+  expectedDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the expected visit date"),
 });
 
 export const checkOutVisitorSchema = z.object({
   visitorId: z.string().min(1, "Visitor ID is required"),
+  tagReturned: z.boolean().optional(),
 });
 
 export const createInspectionSchema = z.object({
