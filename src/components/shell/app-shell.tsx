@@ -213,6 +213,39 @@ export function AppShell({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  // Auto-hide the mobile More menu whenever the user scrolls
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const startY = window.scrollY;
+    let touchStartY: number | null = null;
+
+    const onScroll = () => {
+      if (Math.abs(window.scrollY - startY) > 10) setMobileMenuOpen(false);
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) > 8) setMobileMenuOpen(false);
+    };
+    const onTouchStart = (e: TouchEvent) => {
+      touchStartY = e.touches[0]?.clientY ?? null;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (touchStartY === null) return;
+      const curY = e.touches[0]?.clientY ?? touchStartY;
+      if (Math.abs(curY - touchStartY) > 14) setMobileMenuOpen(false);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("wheel", onWheel, { passive: true });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+    };
+  }, [mobileMenuOpen]);
+
   const quickCommands = useMemo(() => {
     const base = [
       ...navItems.map((n) => ({ label: n.label, href: n.href, hint: n.group })),

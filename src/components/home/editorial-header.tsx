@@ -51,15 +51,38 @@ export function EditorialHeader() {
 
   useEffect(() => {
     if (!menuOpen) return;
+    const startY = window.scrollY;
+    let touchStartY: number | null = null;
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setMenuOpen(false);
     };
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const onScroll = () => {
+      if (Math.abs(window.scrollY - startY) > 10) setMenuOpen(false);
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) > 8) setMenuOpen(false);
+    };
+    const onTouchStart = (e: TouchEvent) => {
+      touchStartY = e.touches[0]?.clientY ?? null;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (touchStartY === null) return;
+      const curY = e.touches[0]?.clientY ?? touchStartY;
+      if (Math.abs(curY - touchStartY) > 14) setMenuOpen(false);
+    };
+
     window.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("wheel", onWheel, { passive: true });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
     return () => {
-      document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
     };
   }, [menuOpen]);
 
