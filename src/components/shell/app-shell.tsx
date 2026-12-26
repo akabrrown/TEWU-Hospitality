@@ -15,6 +15,10 @@ import {
   Home,
   LayoutGrid,
   LogOut,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Phone,
   Search,
   Settings,
   Shield,
@@ -24,12 +28,14 @@ import {
   Wifi,
   WifiOff,
   Wrench,
+  X,
 } from "lucide-react";
 import type { RoleName } from "@/lib/auth/permissions";
 
 interface NavItem {
   href: string;
   label: string;
+  group: string;
   icon:
     | "home"
     | "map"
@@ -50,38 +56,38 @@ interface NavItem {
 
 const ROLE_NAV: Record<RoleName, NavItem[]> = {
   student: [
-    { href: "/student", label: "Overview", icon: "home" },
-    { href: "/student/room", label: "My Room", icon: "room" },
-    { href: "/student/apply", label: "Application", icon: "apply" },
-    { href: "/student/documents", label: "Documents", icon: "docs" },
-    { href: "/student/pay", label: "Pay & Receipts", icon: "pay" },
-    { href: "/student/laundry", label: "Laundry", icon: "laundry" },
-    { href: "/student/maintenance", label: "Maintenance", icon: "wrench" },
-    { href: "/student/announcements", label: "Announcements", icon: "bell" },
-    { href: "/student/profile", label: "Profile & Privacy", icon: "user" },
+    { href: "/student", label: "Overview", group: "Stay", icon: "home" },
+    { href: "/student/room", label: "My Room", group: "Stay", icon: "room" },
+    { href: "/student/apply", label: "Application", group: "Stay", icon: "apply" },
+    { href: "/student/documents", label: "Documents", group: "Stay", icon: "docs" },
+    { href: "/student/pay", label: "Pay & Receipts", group: "Services", icon: "pay" },
+    { href: "/student/laundry", label: "Laundry", group: "Services", icon: "laundry" },
+    { href: "/student/maintenance", label: "Maintenance", group: "Services", icon: "wrench" },
+    { href: "/student/announcements", label: "Announcements", group: "Account", icon: "bell" },
+    { href: "/student/profile", label: "Profile & Privacy", group: "Account", icon: "user" },
   ],
   porter: [
-    { href: "/porter", label: "Rooms & Ops", icon: "map" },
-    { href: "/manager/floor-map", label: "Floor Map", icon: "inspect" },
+    { href: "/porter", label: "Desk & Ops", group: "Operations", icon: "map" },
+    { href: "/manager/floor-map", label: "Floor Map", group: "Operations", icon: "inspect" },
   ],
   manager: [
-    { href: "/manager", label: "Overview", icon: "home" },
-    { href: "/manager/floor-map", label: "Floor Map", icon: "map" },
-    { href: "/manager/payments", label: "Payment Queue", icon: "pay" },
-    { href: "/manager/reconciliation", label: "Reconciliation", icon: "chart" },
-    { href: "/laundry", label: "Laundry", icon: "laundry" },
+    { href: "/manager", label: "Overview", group: "Operations", icon: "home" },
+    { href: "/manager/floor-map", label: "Floor Map", group: "Operations", icon: "map" },
+    { href: "/manager/payments", label: "Payment Queue", group: "Finance", icon: "pay" },
+    { href: "/manager/reconciliation", label: "Reconciliation", group: "Finance", icon: "chart" },
+    { href: "/laundry", label: "Laundry", group: "Operations", icon: "laundry" },
   ],
   owner: [
-    { href: "/owner", label: "Financials", icon: "chart" },
-    { href: "/manager/reconciliation", label: "Reconciliation", icon: "pay" },
-    { href: "/manager/floor-map", label: "Occupancy Map", icon: "map" },
-    { href: "/admin", label: "Audit Log", icon: "shield" },
+    { href: "/owner", label: "Financials", group: "Oversight", icon: "chart" },
+    { href: "/manager/reconciliation", label: "Reconciliation", group: "Oversight", icon: "pay" },
+    { href: "/manager/floor-map", label: "Occupancy Map", group: "Oversight", icon: "map" },
+    { href: "/admin", label: "Audit Log", group: "Governance", icon: "shield" },
   ],
-  laundry_staff: [{ href: "/laundry", label: "Laundry Board", icon: "laundry" }],
+  laundry_staff: [{ href: "/laundry", label: "Laundry Board", group: "Operations", icon: "laundry" }],
   super_admin: [
-    { href: "/admin", label: "System & Audit", icon: "settings" },
-    { href: "/manager/floor-map", label: "Floor Map", icon: "map" },
-    { href: "/owner", label: "Owner View", icon: "chart" },
+    { href: "/admin", label: "System & Audit", group: "Admin", icon: "settings" },
+    { href: "/manager/floor-map", label: "Floor Map", group: "Operations", icon: "map" },
+    { href: "/owner", label: "Owner View", group: "Oversight", icon: "chart" },
   ],
 };
 
@@ -140,11 +146,25 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const [online, setOnline] = useState(true);
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [signingOut, setSigningOut] = useState(false);
 
   const navItems = useMemo(() => ROLE_NAV[role] ?? [], [role]);
+
+  const groupedNav = useMemo(() => {
+    const map = new Map<string, NavItem[]>();
+    for (const item of navItems) {
+      const list = map.get(item.group) ?? [];
+      list.push(item);
+      map.set(item.group, list);
+    }
+    return Array.from(map.entries());
+  }, [navItems]);
+
+  const activeNav = navItems.find((n) => n.href === pathname);
 
   useEffect(() => {
     setOnline(typeof navigator === "undefined" ? true : navigator.onLine);
@@ -165,6 +185,7 @@ export function AppShell({
         setPaletteOpen((v) => !v);
       } else if (e.key === "Escape") {
         setPaletteOpen(false);
+        setMobileMenuOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -173,9 +194,9 @@ export function AppShell({
 
   const quickCommands = useMemo(() => {
     const base = [
-      ...navItems.map((n) => ({ label: n.label, href: n.href, hint: "Navigate" })),
-      { label: "Verify a Receipt (QR Code)", href: "/receipts/verify/TEWU-VRF-8841A", hint: "Public" },
-      { label: "Accommodation Terms", href: "/terms", hint: "Policy" },
+      ...navItems.map((n) => ({ label: n.label, href: n.href, hint: n.group })),
+      { label: "Verify a Receipt", href: "/receipts/verify/TEWU-VRF-8841A", hint: "Public" },
+      { label: "Public Homepage", href: "/", hint: "Site" },
     ];
     if (!query.trim()) return base;
     const q = query.toLowerCase();
@@ -201,133 +222,227 @@ export function AppShell({
         </div>
       )}
 
-      {/* Refined Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#DFD6C5]/90 bg-[#FAF6EF]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link href="/" className="flex items-center gap-3 shrink-0 group">
-            <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#0E4A46] text-white shadow-sm group-hover:bg-[#0A3835] transition-colors">
-              <Building2 className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="leading-tight">
-              <span className="block font-heading text-sm font-bold tracking-[0.06em] uppercase text-[#0E4A46]">
-                Tewu Hospitality
-              </span>
-              <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#4B5955]">
-                {role === "student" ? "Resident Portal" : `${role.replace("_", " ")} Portal`}
-              </span>
-            </div>
-          </Link>
+      {/* Mobile Top Header */}
+      <header className="sticky top-0 z-30 flex md:hidden items-center justify-between border-b border-[#DFD6C5] bg-[#FAF6EF]/95 backdrop-blur-md px-4 py-3">
+        <Link href="/" className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#0E4A46] text-white">
+            <Building2 className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <span className="font-heading text-sm font-bold tracking-[0.14em] uppercase text-[#0E4A46]">
+            TEWU
+          </span>
+        </Link>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            {role !== "student" && (
-              <button
-                type="button"
-                onClick={() => setPaletteOpen(true)}
-                className="hidden sm:inline-flex items-center gap-2 rounded-full border border-[#DFD6C5] bg-white px-3.5 py-1.5 text-xs text-[#4B5955] hover:border-[#0E4A46] hover:text-[#1B2321] transition-colors"
-              >
-                <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Jump to…</span>
-                <kbd className="rounded bg-[#FAF6EF] px-1.5 py-0.5 text-[10px] font-medium border border-[#DFD6C5]">
-                  Ctrl K
-                </kbd>
-              </button>
-            )}
-
-            {role === "manager" && pendingCount > 0 && (
-              <Link
-                href="/manager/payments"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#B34E28] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#963F1E] transition-colors"
-              >
-                <span>{pendingCount} awaiting decision</span>
-              </Link>
-            )}
-
-            {role === "porter" && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD6C5] bg-white px-3 py-1 text-xs text-[#1B2321]">
-                {online ? (
-                  <Wifi className="h-3.5 w-3.5 text-[#2F7D4F]" aria-hidden="true" />
-                ) : (
-                  <WifiOff className="h-3.5 w-3.5 text-[#8F5B0C]" aria-hidden="true" />
-                )}
-                <span>{online ? "Synced" : "Offline"}</span>
-              </span>
-            )}
-
-            <div className="hidden md:flex items-center gap-2.5 rounded-full border border-[#DFD6C5] bg-white pl-1.5 pr-3.5 py-1">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0E4A46] text-[11px] font-bold text-white">
-                {getInitials(userName)}
-              </span>
-              <span className="text-xs font-semibold text-[#1B2321] truncate max-w-[140px]">
-                {userName}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleSignOut}
-              disabled={signingOut}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#DFD6C5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1B2321] hover:border-[#A32D2D] hover:text-[#A32D2D] transition-colors disabled:opacity-60"
-            >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">{signingOut ? "Signing out…" : "Sign out"}</span>
-            </button>
-          </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label="Open navigation menu"
+            onClick={() => setMobileMenuOpen(true)}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#DFD6C5] bg-white text-[#1B2321]"
+          >
+            <Menu className="h-4 w-4" />
+          </button>
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-[1360px] flex-1 gap-7 px-4 py-7 sm:px-6 pb-24 md:pb-10">
-        {/* Refined Sidebar */}
-        <aside className="hidden md:block w-60 shrink-0">
-          <div className="sticky top-24 space-y-5">
-            <nav aria-label="Portal navigation" className="flex flex-col gap-1.5">
-              {navItems.map((item) => {
-                const active = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`flex items-center gap-3 rounded-[10px] px-3.5 py-2.5 text-sm font-medium transition-all ${
-                      active
-                        ? "bg-[#0E4A46] text-white shadow-[0_4px_14px_rgba(14,74,70,0.18)]"
-                        : "text-[#3B4743] hover:bg-white hover:text-[#0E4A46]"
-                    }`}
-                  >
-                    <NavIcon name={item.icon} />
-                    <span>{item.label}</span>
+      {/* Main Architectural Workspace */}
+      <div className="mx-auto flex w-full max-w-[1440px] flex-1 gap-6 px-4 py-5 sm:px-6 pb-28 md:pb-8">
+        {/* Desktop Floating Deep-Teal Architectural Dock */}
+        <aside
+          className={`hidden md:flex flex-col shrink-0 transition-all duration-300 ${
+            collapsed ? "w-[80px]" : "w-[252px]"
+          }`}
+        >
+          <div className="sticky top-5 flex h-[calc(100dvh-2.5rem)] flex-col justify-between rounded-[22px] bg-[#0E4A46] p-3.5 text-white shadow-[0_18px_48px_rgba(14,74,70,0.2)] border border-[#195E59]">
+            {/* Top Brand + Collapse Toggle */}
+            <div className="space-y-4 overflow-y-auto pr-0.5">
+              <div
+                className={`flex items-center border-b border-[#C8A252]/25 pb-3.5 ${
+                  collapsed ? "justify-center" : "justify-between px-1"
+                }`}
+              >
+                {!collapsed && (
+                  <Link href="/" className="leading-none">
+                    <span className="block font-heading text-base font-bold tracking-[0.22em] uppercase text-white">
+                      TEWU
+                    </span>
+                    <span className="mt-1 block text-[9px] font-semibold uppercase tracking-[0.2em] text-[#EBD2A4]">
+                      {role === "student" ? "Resident Portal" : role.replace("_", " ")}
+                    </span>
                   </Link>
-                );
-              })}
-            </nav>
+                )}
+                <button
+                  type="button"
+                  aria-label={collapsed ? "Expand navigation dock" : "Collapse navigation dock"}
+                  onClick={() => setCollapsed((v) => !v)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white/85 hover:bg-white/20 hover:text-white transition-colors"
+                >
+                  {collapsed ? (
+                    <PanelLeftOpen className="h-4 w-4" />
+                  ) : (
+                    <PanelLeftClose className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
 
-            {role === "student" && (
-              <div className="rounded-[12px] border border-[#DFD6C5] bg-white p-4 space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#B34E28]">
-                  24/7 Front Desk
-                </p>
-                <p className="text-xs font-semibold text-[#1B2321]">
-                  Kinshasha Avenue, Accra
-                </p>
+              {/* Grouped Nav Pills */}
+              <nav aria-label="Portal navigation" className="space-y-4">
+                {groupedNav.map(([groupName, items]) => (
+                  <div key={groupName} className="space-y-1">
+                    {!collapsed && (
+                      <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#EBD2A4]/70">
+                        {groupName}
+                      </p>
+                    )}
+                    {items.map((item) => {
+                      const active = pathname === item.href;
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          title={collapsed ? item.label : undefined}
+                          className={`group flex items-center gap-3 rounded-[12px] py-2.5 text-sm font-medium transition-all ${
+                            collapsed ? "justify-center px-2" : "px-3"
+                          } ${
+                            active
+                              ? "bg-[#FAF6EF] text-[#0E4A46] font-semibold shadow-sm"
+                              : "text-white/80 hover:bg-white/10 hover:text-white"
+                          }`}
+                        >
+                          <NavIcon name={item.icon} />
+                          {!collapsed && (
+                            <span className="flex-1 truncate">{item.label}</span>
+                          )}
+                          {!collapsed && active && (
+                            <span
+                              aria-hidden="true"
+                              className="h-1.5 w-1.5 rounded-full bg-[#B34E28]"
+                            />
+                          )}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                ))}
+              </nav>
+            </div>
+
+            {/* Bottom Profile & Front Desk */}
+            <div className="space-y-2.5 border-t border-white/15 pt-3">
+              {!collapsed && role === "student" && (
                 <a
                   href="tel:+233244100001"
-                  className="block text-xs font-medium text-[#0E4A46] hover:underline"
+                  className="flex items-center gap-2 rounded-[10px] bg-white/8 px-3 py-2 text-[11px] text-white/85 hover:bg-white/15 transition-colors"
                 >
-                  +233 24 410 0001
+                  <Phone className="h-3.5 w-3.5 text-[#EBD2A4] shrink-0" aria-hidden="true" />
+                  <span className="truncate">24/7 Desk · 024 410 0001</span>
                 </a>
-                <p className="text-[11px] text-[#4B5955]">
-                  Visiting hours: 08:00 – 20:00
-                </p>
+              )}
+
+              <div
+                className={`flex items-center gap-2.5 rounded-[12px] bg-black/20 p-2 ${
+                  collapsed ? "justify-center" : "justify-between"
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#C8A252] text-[11px] font-bold text-[#0E4A46]">
+                    {getInitials(userName)}
+                  </span>
+                  {!collapsed && (
+                    <div className="min-w-0 leading-tight">
+                      <p className="text-xs font-semibold text-white truncate">{userName}</p>
+                      <p className="text-[10px] text-white/65 capitalize truncate">
+                        {role.replace("_", " ")}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {!collapsed && (
+                  <button
+                    type="button"
+                    aria-label="Sign out"
+                    title="Sign out"
+                    disabled={signingOut}
+                    onClick={handleSignOut}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/75 hover:bg-[#A32D2D] hover:text-white transition-colors disabled:opacity-50"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
-            )}
+            </div>
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1">{children}</main>
+        {/* Content Column */}
+        <div className="min-w-0 flex-1 flex flex-col gap-5">
+          {/* Minimal Utility Ribbon (Desktop) */}
+          <div className="hidden md:flex items-center justify-between gap-3 rounded-[14px] border border-[#DFD6C5] bg-white/85 px-4 py-2.5 backdrop-blur-sm">
+            <div className="flex items-center gap-2 text-xs text-[#4B5955]">
+              <span className="font-semibold text-[#0E4A46]">
+                {activeNav?.group ?? "Portal"}
+              </span>
+              <span>/</span>
+              <span className="font-medium text-[#1B2321]">
+                {activeNav?.label ?? "Workspace"}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              {role !== "student" && (
+                <button
+                  type="button"
+                  onClick={() => setPaletteOpen(true)}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#DFD6C5] bg-[#FAF6EF] px-3 py-1 text-xs text-[#4B5955] hover:border-[#0E4A46] hover:text-[#1B2321]"
+                >
+                  <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Quick jump</span>
+                  <kbd className="rounded bg-white px-1.5 py-0.5 text-[10px] border border-[#DFD6C5]">
+                    Ctrl K
+                  </kbd>
+                </button>
+              )}
+
+              {role === "manager" && pendingCount > 0 && (
+                <Link
+                  href="/manager/payments"
+                  className="rounded-full bg-[#B34E28] px-3 py-1 text-xs font-semibold text-white hover:bg-[#963F1E]"
+                >
+                  {pendingCount} awaiting decision
+                </Link>
+              )}
+
+              {role === "porter" && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD6C5] bg-[#FAF6EF] px-3 py-1 text-xs">
+                  {online ? (
+                    <Wifi className="h-3.5 w-3.5 text-[#2F7D4F]" aria-hidden="true" />
+                  ) : (
+                    <WifiOff className="h-3.5 w-3.5 text-[#8F5B0C]" aria-hidden="true" />
+                  )}
+                  <span>{online ? "Synced" : "Offline"}</span>
+                </span>
+              )}
+
+              <span className="text-[11px] font-medium text-[#4B5955]">
+                Kinshasha Avenue · Accra
+              </span>
+            </div>
+          </div>
+
+          <main className="min-w-0 flex-1">{children}</main>
+
+          <footer className="hidden md:flex items-center justify-between border-t border-[#DFD6C5] pt-4 text-xs text-[#4B5955]">
+            <span>Tewu Hospitality · 2026/2027 Academic Year</span>
+            <span>Powered by Codey Dev</span>
+          </footer>
+        </div>
       </div>
 
-      {/* Mobile bottom tab bar */}
+      {/* Mobile Floating Deep-Teal Pill Dock */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 flex md:hidden border-t border-[#DFD6C5] bg-[#FAF6EF]/98 backdrop-blur-md px-2 py-1.5"
+        className="fixed inset-x-3 bottom-3 z-30 flex md:hidden items-center justify-between rounded-full bg-[#0E4A46] px-2 py-1.5 text-white shadow-[0_14px_32px_rgba(14,74,70,0.32)]"
       >
         {navItems.slice(0, 4).map((item) => {
           const active = pathname === item.href;
@@ -335,16 +450,80 @@ export function AppShell({
             <Link
               key={item.href}
               href={item.href}
-              className={`flex min-h-[48px] flex-1 flex-col items-center justify-center gap-1 rounded-[10px] px-1 text-[11px] font-semibold transition-colors ${
-                active ? "bg-[#0E4A46] text-white" : "text-[#4B5955]"
+              className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[10px] font-semibold transition-colors ${
+                active ? "bg-[#FAF6EF] text-[#0E4A46]" : "text-white/80"
               }`}
             >
               <NavIcon name={item.icon} />
-              <span className="truncate max-w-[78px]">{item.label.split(" ")[0]}</span>
+              <span className="truncate max-w-[66px]">{item.label.split(" ")[0]}</span>
             </Link>
           );
         })}
+        {navItems.length > 4 && (
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            className="flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[10px] font-semibold text-white/80"
+          >
+            <Menu className="h-4 w-4" />
+            <span>More</span>
+          </button>
+        )}
       </nav>
+
+      {/* Mobile Full Drawer for All Role Links */}
+      {mobileMenuOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Full navigation menu"
+          className="fixed inset-0 z-50 flex flex-col justify-between bg-[#0E4A46] p-6 text-white md:hidden"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="font-heading text-base font-bold tracking-[0.2em] uppercase">TEWU</p>
+              <p className="text-[11px] text-[#EBD2A4]">{userName}</p>
+            </div>
+            <button
+              type="button"
+              aria-label="Close navigation menu"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <nav className="my-6 flex-1 overflow-y-auto space-y-1.5">
+            {navItems.map((item) => {
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center gap-3 rounded-[12px] px-4 py-3 text-base font-semibold ${
+                    active ? "bg-[#FAF6EF] text-[#0E4A46]" : "text-white/90 hover:bg-white/10"
+                  }`}
+                >
+                  <NavIcon name={item.icon} />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          <button
+            type="button"
+            onClick={handleSignOut}
+            disabled={signingOut}
+            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-white/15 text-sm font-semibold text-white"
+          >
+            <LogOut className="h-4 w-4" />
+            <span>{signingOut ? "Signing out…" : "Sign out"}</span>
+          </button>
+        </div>
+      )}
 
       {/* Command Palette (Ctrl/Cmd + K) */}
       {paletteOpen && (
@@ -356,7 +535,7 @@ export function AppShell({
           onClick={() => setPaletteOpen(false)}
         >
           <div
-            className="w-full max-w-lg rounded-[12px] border border-[#DFD6C5] bg-[#FAF6EF] p-3 shadow-lg"
+            className="w-full max-w-lg rounded-[14px] border border-[#DFD6C5] bg-[#FAF6EF] p-3 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-2 border-b border-[#DFD6C5] pb-2">
@@ -376,7 +555,7 @@ export function AppShell({
                   <Link
                     href={cmd.href}
                     onClick={() => setPaletteOpen(false)}
-                    className="flex items-center justify-between px-2.5 py-2.5 text-sm hover:bg-[#F2ECE0] rounded-[6px]"
+                    className="flex items-center justify-between px-2.5 py-2.5 text-sm hover:bg-[#F2ECE0] rounded-[8px]"
                   >
                     <span className="font-medium text-[#1B2321]">{cmd.label}</span>
                     <span className="text-xs text-[#4B5955]">{cmd.hint}</span>
@@ -387,13 +566,6 @@ export function AppShell({
           </div>
         </div>
       )}
-
-      <footer className="hidden md:block border-t border-[#DFD6C5] bg-[#F2ECE0]/50 py-3.5 px-6 text-xs text-[#4B5955]">
-        <div className="mx-auto flex max-w-[1360px] items-center justify-between">
-          <span>Tewu Hospitality · Kinshasha Avenue, Accra</span>
-          <span>Powered by Codey Dev</span>
-        </div>
-      </footer>
     </div>
   );
 }
