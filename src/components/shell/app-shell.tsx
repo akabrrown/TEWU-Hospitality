@@ -85,7 +85,6 @@ const ROLE_NAV: Record<RoleName, NavItem[]> = {
     { href: "/manager/expenses", label: "Expenses & Refunds", mobileLabel: "Expenses", group: "Finance", icon: "docs" },
     { href: "/manager/reconciliation", label: "Reconciliation", mobileLabel: "Recon", group: "Finance", icon: "chart" },
     { href: "/manager/announcements", label: "Announcements", mobileLabel: "Notices", group: "Residents", icon: "bell" },
-    { href: "/laundry", label: "Laundry", mobileLabel: "Laundry", group: "Operations", icon: "laundry" },
   ],
   owner: [
     { href: "/owner", label: "Financials", mobileLabel: "Finance", group: "Oversight", icon: "chart" },

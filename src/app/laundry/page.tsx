@@ -5,12 +5,7 @@ import { LaundryBoard } from "@/components/laundry/laundry-board";
 
 export default async function LaundryPage() {
   const session = await getServerSession();
-  if (
-    !session ||
-    (session.role !== "laundry_staff" &&
-      session.role !== "manager" &&
-      session.role !== "super_admin")
-  ) {
+  if (!session || session.role !== "laundry_staff") {
     redirect("/login");
   }
 

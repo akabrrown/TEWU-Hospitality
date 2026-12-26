@@ -18,6 +18,11 @@ describe("RBAC Permission Matrix & Session Security", () => {
     expect(hasPermission("super_admin", "payments.approve")).toBe(false);
   });
 
+  it("restricts wash-floor laundry processing strictly to laundry_staff (not manager)", () => {
+    expect(hasPermission("laundry_staff", "laundry.process")).toBe(true);
+    expect(hasPermission("manager", "laundry.process")).toBe(false);
+  });
+
   it("hashes passwords with scrypt and signs/verifies tamper-proof session tokens", () => {
     const hash = hashPassword("SecretPass#2026");
     expect(verifyPassword("SecretPass#2026", hash)).toBe(true);

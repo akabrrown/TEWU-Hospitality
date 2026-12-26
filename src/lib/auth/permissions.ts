@@ -110,7 +110,6 @@ const ROLE_PERMISSIONS: Record<RoleName, ReadonlySet<PermissionKey>> = {
     "receipts.view_all",
     "refunds.request",
     "expenses.record",
-    "laundry.process",
     "maintenance.create",
     "maintenance.manage",
     "operations.inspections",
