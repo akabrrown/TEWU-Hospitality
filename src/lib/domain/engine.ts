@@ -2060,6 +2060,80 @@ export class TewuEngine {
     return req;
   }
 
+  // ---- Laundry Staff: Walk-In Drop-Off & Add-On Invoice Lines ----
+  createWalkInLaundry(input: {
+    studentId: string;
+    itemCount: number;
+    tagNo: string;
+    notes?: string;
+    actorId: string;
+    actorRole: RoleName;
+  }): LaundryRequestRecord {
+    const stu = this.students.find((s) => s.id === input.studentId);
+    if (!stu) throw new DomainError(404, "student.not_found", "Resident not found");
+    const alloc = this.allocations.find(
+      (a) => a.studentId === stu.id && (a.status === "active" || a.status === "confirmed")
+    );
+    const now = new Date().toISOString();
+    const rec: LaundryRequestRecord = {
+      id: `lau-${crypto.randomUUID().slice(0, 8)}`,
+      studentId: stu.id,
+      studentName: stu.fullName,
+      roomNumber: alloc?.roomNumber ?? "Unassigned",
+      status: "received",
+      itemCount: input.itemCount,
+      verifiedCount: input.itemCount,
+      tagNo: input.tagNo.trim().toUpperCase(),
+      notes: input.notes?.trim() || undefined,
+      requestedAt: now,
+      updatedAt: now,
+    };
+    this.laundryRequests.unshift(rec);
+    this.logAudit(
+      input.actorId,
+      input.actorRole,
+      "laundry.walk_in_received",
+      "laundry_request",
+      rec.id,
+      `Walk-in drop-off received for ${stu.fullName} (Rm ${rec.roomNumber}) · ${rec.verifiedCount} items · ${rec.tagNo}`
+    );
+    return rec;
+  }
+
+  addLaundryInvoiceLine(input: {
+    studentId: string;
+    description: string;
+    amountPesewas: number;
+    actorId: string;
+    actorRole: RoleName;
+  }) {
+    const stu = this.students.find((s) => s.id === input.studentId);
+    if (!stu) throw new DomainError(404, "student.not_found", "Resident not found");
+    const inv = this.invoices.find((i) => i.studentId === stu.id);
+    if (!inv) {
+      throw new DomainError(404, "invoice.not_found", "No open semester invoice found for this resident");
+    }
+    const line = {
+      id: `ln-${crypto.randomUUID().slice(0, 8)}`,
+      invoiceId: inv.id,
+      kind: "laundry" as const,
+      description: input.description,
+      amountPesewas: input.amountPesewas,
+      createdBy: input.actorId,
+      createdAt: new Date().toISOString(),
+    };
+    inv.lines.push(line);
+    this.logAudit(
+      input.actorId,
+      input.actorRole,
+      "invoice.laundry_line_added",
+      "invoice",
+      inv.id,
+      `Added laundry add-on "${line.description}" (${line.amountPesewas} pesewas) for ${stu.fullName}`
+    );
+    return { line, invoiceNo: inv.invoiceNo, studentName: stu.fullName };
+  }
+
   logInspection(input: {
     roomNumber: string;
     inspectorId: string;
@@ -2347,6 +2421,7 @@ export const tewuEngine: TewuEngine =
   typeof existingEngine.verifyDocument === "function" &&
   typeof existingEngine.decideExpense === "function" &&
   typeof existingEngine.createStaffUser === "function" &&
-  typeof existingEngine.updateSystemSettings === "function"
+  typeof existingEngine.createWalkInLaundry === "function" &&
+  typeof existingEngine.addLaundryInvoiceLine === "function"
     ? existingEngine
     : (globalForEngine.__tewuEngine = new TewuEngine());

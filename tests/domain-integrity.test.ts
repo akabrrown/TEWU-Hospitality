@@ -213,4 +213,30 @@ describe("TEWU HMS Inventory & Locked Business Rules (BR-01 to BR-07)", () => {
     expect(settings.bedHoldHours).toBe(72);
     expect(settings.minCheckinPercent).toBe(60);
   });
+
+  it("supports Laundry Staff walk-in drop-off intake and scoped laundry invoice add-on lines", () => {
+    const engine = new TewuEngine();
+    const walkIn = engine.createWalkInLaundry({
+      studentId: "stu-1",
+      itemCount: 14,
+      tagNo: "TW-L-034-88",
+      notes: "Cold wash",
+      actorId: "usr-laundry-1",
+      actorRole: "laundry_staff",
+    });
+    expect(walkIn.status).toBe("received");
+    expect(walkIn.verifiedCount).toBe(14);
+    expect(walkIn.tagNo).toBe("TW-L-034-88");
+
+    const before = engine.getInvoiceBalance("inv-1").chargedPesewas;
+    const added = engine.addLaundryInvoiceLine({
+      studentId: "stu-1",
+      description: "Duvet / Comforter Wash",
+      amountPesewas: 4_500,
+      actorId: "usr-laundry-1",
+      actorRole: "laundry_staff",
+    });
+    expect(added.line.kind).toBe("laundry");
+    expect(engine.getInvoiceBalance("inv-1").chargedPesewas).toBe(before + 4_500);
+  });
 });

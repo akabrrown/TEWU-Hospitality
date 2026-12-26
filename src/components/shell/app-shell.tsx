@@ -95,7 +95,12 @@ const ROLE_NAV: Record<RoleName, NavItem[]> = {
     { href: "/manager/floor-map", label: "Occupancy Map", mobileLabel: "Map", group: "Oversight", icon: "map" },
     { href: "/owner/audit", label: "Audit Trail", mobileLabel: "Audit", group: "Governance", icon: "shield" },
   ],
-  laundry_staff: [{ href: "/laundry", label: "Laundry Board", mobileLabel: "Board", group: "Operations", icon: "laundry" }],
+  laundry_staff: [
+    { href: "/laundry", label: "Wash Board", mobileLabel: "Board", group: "Laundry Desk", icon: "laundry" },
+    { href: "/laundry/drop-off", label: "Walk-In Drop-Off", mobileLabel: "Drop-Off", group: "Laundry Desk", icon: "inspect" },
+    { href: "/laundry/billing", label: "Add-On Billing", mobileLabel: "Billing", group: "Laundry Desk", icon: "pay" },
+    { href: "/laundry/history", label: "History & Log", mobileLabel: "History", group: "Laundry Desk", icon: "docs" },
+  ],
   super_admin: [
     { href: "/admin", label: "System Overview", mobileLabel: "Admin", group: "Admin", icon: "home" },
     { href: "/admin/users", label: "Users & RBAC", mobileLabel: "Users", group: "Admin", icon: "users" },

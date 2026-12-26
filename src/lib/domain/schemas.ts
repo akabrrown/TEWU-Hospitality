@@ -318,3 +318,23 @@ export const decideDataRequestSchema = z.object({
   status: z.enum(["in_review", "completed", "declined"]),
   outcomeNote: z.string().trim().min(4, "Provide an outcome note for the Act 843 compliance record").max(400),
 });
+
+export const walkInLaundrySchema = z.object({
+  studentId: z.string().min(1, "Select the resident"),
+  itemCount: z.number().int().min(1, "Enter at least 1 garment").max(60, "Max 60 garments per batch"),
+  tagNo: z.string().trim().min(3, "Enter physical bag tag #").max(20),
+  notes: z.string().trim().max(250).optional(),
+});
+
+export const addLaundryChargeSchema = z.object({
+  studentId: z.string().min(1, "Select the resident"),
+  service: z.enum([
+    "Duvet / Comforter Wash",
+    "Express Same-Day Wash",
+    "Ironing Bundle",
+    "Stain Treatment",
+    "Extra Load",
+  ]),
+  amountGhs: z.number().min(5, "Minimum charge is GH₵ 5").max(500, "Maximum single add-on is GH₵ 500"),
+  note: z.string().trim().max(180).optional(),
+});
