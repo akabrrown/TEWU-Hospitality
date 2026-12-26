@@ -1,0 +1,16 @@
+{
+  "name": "Tewu Hospitality HMS",
+  "short_name": "TEWU HMS",
+  "description": "Student accommodation, bed allocation, mobile-money payments, and hostel operations.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF6EF",
+  "theme_color": "#0E4A46",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

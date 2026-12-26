@@ -1,0 +1,78 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700&display=swap");
+@import "tailwindcss";
+
+:root {
+  --tewu-teal: #0e4a46;
+  --tewu-teal-hover: #0a3835;
+  --tewu-terracotta: #b34e28;
+  --tewu-terracotta-hover: #963f1e;
+  --tewu-ivory: #faf6ef;
+  --tewu-sand: #f2ece0;
+  --tewu-sand-border: #dfd6c5;
+  --tewu-ink: #1b2321;
+  --tewu-ink-muted: #4b5955;
+  --tewu-moss: #2f7d4f;
+  --tewu-moss-soft: #e6f3eb;
+  --tewu-amber: #8f5b0c;
+  --tewu-amber-soft: #fbf1df;
+  --tewu-brick: #a32d2d;
+  --tewu-brick-soft: #fbeaea;
+}
+
+@theme inline {
+  --color-teal-primary: var(--tewu-teal);
+  --color-terracotta: var(--tewu-terracotta);
+  --color-ivory: var(--tewu-ivory);
+  --color-sand: var(--tewu-sand);
+  --color-sand-border: var(--tewu-sand-border);
+  --color-ink: var(--tewu-ink);
+  --color-ink-muted: var(--tewu-ink-muted);
+  --color-moss: var(--tewu-moss);
+  --color-amber-warn: var(--tewu-amber);
+  --color-brick: var(--tewu-brick);
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-heading: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+html {
+  background-color: var(--tewu-ivory);
+  color: var(--tewu-ink);
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--tewu-ivory);
+  color: var(--tewu-ink);
+  font-family: var(--font-sans);
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .font-heading {
+  font-family: var(--font-heading);
+  text-wrap: balance;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* WCAG 2.2 AA Focus Ring: 2px terracotta offset 2px */
+:focus-visible {
+  outline: 2px solid var(--tewu-terracotta);
+  outline-offset: 2px;
+}
+
+/* Minimum 16px on inputs to prevent iOS zoom */
+input, select, textarea {
+  font-size: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

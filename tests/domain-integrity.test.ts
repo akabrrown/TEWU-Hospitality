@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import { TewuEngine, DomainError } from "@/lib/domain/engine";
+import { ROOM_CATEGORIES, TEWU_ROOMS } from "@/lib/data/tewu-rooms";
+
+describe("TEWU HMS Inventory & Locked Business Rules (BR-01 to BR-07)", () => {
+  it("matches TEWU ROOMS.xlsx verbatim: 79 rooms, 150 beds, 5 categories", () => {
+    const engine = new TewuEngine();
+    expect(TEWU_ROOMS.length).toBe(79);
+    expect(engine.rooms.length).toBe(79);
+    expect(engine.beds.length).toBe(150);
+    expect(ROOM_CATEGORIES.length).toBe(5);
+  });
+
+  it("enforces BR-03: prevents double-allocation of the same bed", () => {
+    const engine = new TewuEngine();
+    // Submit booking for student 5 and approve it
+    const bk = engine.submitBooking("stu-5", "usr-stu-5", "1-in-1-standard-kitchen", {});
+    engine.reviewBooking(bk.id, "usr-manager-1", "manager", "approve");
+
+    // bed-034-1 is already occupied by stu-1
+    expect(() =>
+      engine.allocateBed(bk.id, "bed-034-1", "usr-manager-1", "manager")
+    ).toThrowError(DomainError);
+
+    try {
+      engine.allocateBed(bk.id, "bed-034-1", "usr-manager-1", "manager");
+    } catch (err) {
+      expect((err as DomainError).code).toBe("bed.already_allocated");
+    }
+  });
+
+  it("enforces BR-04: pending payments do NOT reduce balance; only approved payments do", () => {
+    const engine = new TewuEngine();
+    const before = engine.getInvoiceBalance("inv-3");
+    // inv-3 is GH₵ 17,000.00 with a pending offline payment of GH₵ 10,000.00
+    expect(before.chargedPesewas).toBe(1_700_000);
+    expect(before.paidPesewas).toBe(0);
+    expect(before.balancePesewas).toBe(1_700_000);
+
+    // Self-approval by usr-manager-2 (who recorded pay-4) MUST fail
+    expect(() =>
+      engine.decidePayment("pay-4", "usr-manager-2", "manager", "approved")
+    ).toThrowError(/different authorised manager/);
+
+    // Approval by usr-manager-1 succeeds, updates derived balance, issues QR receipt, confirms held bed
+    const result = engine.decidePayment(
+      "pay-4",
+      "usr-manager-1",
+      "manager",
+      "approved",
+      "Verified on GCB bank statement"
+    );
+    expect(result.receipt).toBeDefined();
+    expect(result.balance.paidPesewas).toBe(1_000_000);
+    expect(result.balance.balancePesewas).toBe(700_000);
+
+    // Public QR verification returns valid + amount + date only
+    const verification = engine.verifyReceiptByCode(result.receipt!.publicCode);
+    expect(verification.valid).toBe(true);
+    expect(verification.amountPesewas).toBe(1_000_000);
+
+    // Immutability: deciding an already approved payment MUST fail
+    expect(() =>
+      engine.decidePayment("pay-4", "usr-manager-1", "manager", "rejected", "Oops")
+    ).toThrowError(/already been decided/);
+  });
+
+  it("enforces idempotency on duplicate payment submission", () => {
+    const engine = new TewuEngine();
+    const first = engine.submitPayment({
+      invoiceId: "inv-2",
+      studentId: "stu-2",
+      amountPesewas: 200_000,
+      method: "momo",
+      channel: "online",
+      recordedBy: "usr-stu-2",
+      idempotencyKey: "idem-key-123456",
+    });
+    const second = engine.submitPayment({
+      invoiceId: "inv-2",
+      studentId: "stu-2",
+      amountPesewas: 200_000,
+      method: "momo",
+      channel: "online",
+      recordedBy: "usr-stu-2",
+      idempotencyKey: "idem-key-123456",
+    });
+    expect(second.id).toBe(first.id);
+  });
+
+  it("blocks account deletion while student has an active stay or unpaid balance", () => {
+    const engine = new TewuEngine();
+    expect(() =>
+      engine.createDataRequest("usr-stu-1", "Ama Asante", "deletion")
+    ).toThrowError(/blocked/);
+  });
+});

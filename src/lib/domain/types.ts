@@ -1,0 +1,292 @@
+import type { RoleName } from "@/lib/auth/permissions";
+import type { FloorName, RoomCategorySlug } from "@/lib/data/tewu-rooms";
+
+export interface UserRecord {
+  id: string;
+  email: string;
+  phone: string;
+  name: string;
+  role: RoleName;
+  passwordHash: string;
+  mfaEnabled: boolean;
+  status: "active" | "suspended";
+  createdAt: string;
+}
+
+export interface StudentRecord {
+  id: string;
+  userId: string;
+  fullName: string;
+  institutionId: string;
+  institutionName: string;
+  programme: string;
+  level: string;
+  studentNumber: string;
+  dateOfBirth: string;
+  isMinor: boolean;
+  emergencyContactName: string;
+  emergencyContactPhone: string;
+  nextOfKin: string;
+  guardianName?: string;
+  guardianPhone?: string;
+  documentsVerified: boolean;
+  documentsUploaded: string[];
+}
+
+export type BookingStatus =
+  | "draft"
+  | "submitted"
+  | "needs_info"
+  | "approved"
+  | "rejected"
+  | "confirmed"
+  | "lapsed"
+  | "cancelled"
+  | "active"
+  | "completed";
+
+export interface BookingRecord {
+  id: string;
+  bookingNo: string;
+  studentId: string;
+  semesterId: string;
+  categorySlug: RoomCategorySlug;
+  status: BookingStatus;
+  preferences: {
+    floorPreference?: FloorName | "any";
+    notes?: string;
+  };
+  priceSnapshotPesewas: number;
+  submittedAt: string;
+  decidedBy?: string;
+  decidedAt?: string;
+  decisionReason?: string;
+}
+
+export type AllocationStatus =
+  | "held"
+  | "confirmed"
+  | "active"
+  | "completed"
+  | "released"
+  | "cancelled";
+
+export interface BedRecord {
+  id: string;
+  roomId: string;
+  roomNumber: string;
+  bedNumber: string;
+  status: "available" | "maintenance" | "unavailable";
+}
+
+export interface RoomRecord {
+  id: string;
+  roomNumber: string;
+  floor: FloorName;
+  floorOrder: number;
+  categorySlug: RoomCategorySlug;
+  capacity: number;
+  condition: "good" | "fair" | "needs_repair" | "out_of_service";
+  status: "available" | "maintenance" | "unavailable";
+}
+
+export interface AllocationRecord {
+  id: string;
+  bookingId: string;
+  studentId: string;
+  bedId: string;
+  roomId: string;
+  roomNumber: string;
+  bedNumber: string;
+  semesterId: string;
+  startsOn: string;
+  endsOn: string;
+  status: AllocationStatus;
+  holdExpiresAt?: string;
+  checkedInAt?: string;
+  checkedOutAt?: string;
+  checkinKeysIssued?: boolean;
+  checkinNotes?: string;
+  checkoutNotes?: string;
+}
+
+export interface InvoiceLine {
+  id: string;
+  invoiceId: string;
+  kind: "accommodation" | "deposit" | "laundry" | "penalty" | "damage" | "adjustment";
+  description: string;
+  amountPesewas: number;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface InvoiceRecord {
+  id: string;
+  invoiceNo: string;
+  bookingId: string;
+  studentId: string;
+  semesterId: string;
+  issuedAt: string;
+  dueAt: string;
+  lines: InvoiceLine[];
+}
+
+export type GatewayStatus =
+  | "not_applicable"
+  | "initiated"
+  | "confirmed"
+  | "failed"
+  | "abandoned";
+
+export type PaymentDecision = "pending" | "approved" | "rejected" | "closed";
+
+export interface PaymentRecord {
+  id: string;
+  invoiceId: string;
+  studentId: string;
+  amountPesewas: number;
+  method: "momo" | "card" | "bank_transfer" | "cash";
+  channel: "online" | "offline";
+  gatewayStatus: GatewayStatus;
+  gatewayReference?: string;
+  decision: PaymentDecision;
+  recordedBy: string;
+  decidedBy?: string;
+  decidedAt?: string;
+  decisionNote?: string;
+  proofReference?: string;
+  idempotencyKey?: string;
+  createdAt: string;
+}
+
+export interface ReceiptRecord {
+  id: string;
+  receiptNo: string;
+  paymentId: string;
+  publicCode: string;
+  studentName: string;
+  amountPesewas: number;
+  issuedAt: string;
+}
+
+export interface RefundRecord {
+  id: string;
+  paymentId: string;
+  invoiceId: string;
+  amountPesewas: number;
+  reason: string;
+  status: "pending" | "approved" | "rejected";
+  requestedBy: string;
+  approvedBy?: string;
+  approvedAt?: string;
+  createdAt: string;
+}
+
+export interface ExpenseRecord {
+  id: string;
+  category: string;
+  amountPesewas: number;
+  incurredOn: string;
+  description: string;
+  recordedBy: string;
+  approvedBy?: string;
+  status: "pending" | "approved" | "rejected";
+}
+
+export type LaundryStatus = "requested" | "received" | "washing" | "ready" | "collected";
+
+export interface LaundryRequestRecord {
+  id: string;
+  studentId: string;
+  studentName: string;
+  roomNumber: string;
+  status: LaundryStatus;
+  itemCount: number;
+  verifiedCount?: number;
+  tagNo?: string;
+  notes?: string;
+  requestedAt: string;
+  updatedAt: string;
+}
+
+export interface MaintenanceRecord {
+  id: string;
+  roomNumber: string;
+  reportedBy: string;
+  reporterName: string;
+  category: string;
+  description: string;
+  priority: "low" | "medium" | "high" | "urgent";
+  status: "open" | "in_progress" | "resolved" | "closed";
+  createdAt: string;
+  resolvedAt?: string;
+}
+
+export interface VisitorRecord {
+  id: string;
+  visitorName: string;
+  idType: string;
+  idLast4: string;
+  hostStudentId: string;
+  hostStudentName: string;
+  roomNumber: string;
+  timeIn: string;
+  timeOut?: string;
+  loggedBy: string;
+}
+
+export interface InspectionRecord {
+  id: string;
+  roomNumber: string;
+  inspectorId: string;
+  score: number;
+  notes: string;
+  inspectedAt: string;
+  syncedFromOffline?: boolean;
+}
+
+export interface ConsentRecord {
+  id: string;
+  userId: string;
+  documentType: "terms" | "privacy" | "house_rules" | "marketing_sms" | "guardian";
+  version: string;
+  accepted: boolean;
+  acceptedAt: string;
+}
+
+export interface DataRequestRecord {
+  id: string;
+  userId: string;
+  userName: string;
+  requestType: "access" | "correction" | "deletion" | "objection";
+  status: "open" | "in_review" | "completed" | "declined";
+  dueAt: string;
+  outcomeNote?: string;
+  createdAt: string;
+}
+
+export interface AuditLogRecord {
+  id: string;
+  actorId: string;
+  actorRole: RoleName | "system";
+  action: string;
+  objectType: string;
+  objectId: string;
+  summary: string;
+  createdAt: string;
+}
+
+export interface SystemSettings {
+  hostelName: string;
+  activeAcademicYear: string;
+  activeSemesterId: string;
+  activeSemesterName: string;
+  semesterStartsOn: string;
+  semesterEndsOn: string;
+  bedHoldHours: number;
+  minCheckinPercent: number;
+  visitingHoursStart: string;
+  visitingHoursEnd: string;
+  allowMinorsWithGuardian: boolean;
+  policyVersion: string;
+}

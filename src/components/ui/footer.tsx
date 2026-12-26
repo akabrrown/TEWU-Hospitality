@@ -1,0 +1,47 @@
+import Link from "next/link";
+
+export function SiteFooter() {
+  return (
+    <footer className="border-t border-[#DFD6C5] bg-[#F2ECE0]/70 text-sm text-[#4B5955]">
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-4 px-4 py-8 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="font-heading text-base font-bold text-[#0E4A46]">
+              Tewu Hospitality
+            </p>
+            <p className="text-xs text-[#4B5955]">
+              Student Hostel Management System · Accra, Ghana
+            </p>
+          </div>
+          <nav aria-label="Legal and policies" className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
+            <Link href="/terms" className="hover:text-[#0E4A46] hover:underline">
+              Accommodation Terms
+            </Link>
+            <Link href="/privacy" className="hover:text-[#0E4A46] hover:underline">
+              Privacy Notice
+            </Link>
+            <Link href="/house-rules" className="hover:text-[#0E4A46] hover:underline">
+              House Rules
+            </Link>
+            <Link href="/refund-policy" className="hover:text-[#0E4A46] hover:underline">
+              Refund Policy
+            </Link>
+            <Link href="/cookies" className="hover:text-[#0E4A46] hover:underline">
+              Cookies
+            </Link>
+            <Link href="/accessibility" className="hover:text-[#0E4A46] hover:underline">
+              Accessibility
+            </Link>
+            <Link href="/receipts/verify/TEWU-VRF-8841A" className="hover:text-[#0E4A46] hover:underline">
+              Verify Receipt
+            </Link>
+          </nav>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DFD6C5] pt-4 text-xs text-[#4B5955]">
+          <p>© {new Date().getFullYear()} Tewu Hospitality. All rights reserved.</p>
+          <p className="text-[#4B5955]">Powered by Codey Dev</p>
+        </div>
+      </div>
+    </footer>
+  );
+}

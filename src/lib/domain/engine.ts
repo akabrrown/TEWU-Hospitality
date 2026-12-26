@@ -1,0 +1,1426 @@
+import crypto from "node:crypto";
+import { hashPassword } from "@/lib/auth/session";
+import { ROOM_CATEGORIES, TEWU_ROOMS, getCategoryBySlug, type RoomCategorySlug } from "@/lib/data/tewu-rooms";
+import type { RoleName } from "@/lib/auth/permissions";
+import type {
+  AllocationRecord,
+  AuditLogRecord,
+  BedRecord,
+  BookingRecord,
+  ConsentRecord,
+  DataRequestRecord,
+  ExpenseRecord,
+  InspectionRecord,
+  InvoiceRecord,
+  LaundryRequestRecord,
+  LaundryStatus,
+  MaintenanceRecord,
+  PaymentRecord,
+  ReceiptRecord,
+  RefundRecord,
+  RoomRecord,
+  StudentRecord,
+  SystemSettings,
+  UserRecord,
+  VisitorRecord,
+} from "./types";
+
+export class DomainError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code: string,
+    message: string
+  ) {
+    super(message);
+    this.name = "DomainError";
+  }
+}
+
+export interface InstitutionOption {
+  id: string;
+  name: string;
+  shortName: string;
+}
+
+export const INSTITUTIONS: InstitutionOption[] = [
+  { id: "inst-ug", name: "University of Ghana, Legon", shortName: "UG Legon" },
+  { id: "inst-upsa", name: "University of Professional Studies, Accra", shortName: "UPSA" },
+  { id: "inst-gimpa", name: "Ghana Institute of Management and Public Administration", shortName: "GIMPA" },
+  { id: "inst-gctu", name: "Ghana Communication Technology University", shortName: "GCTU" },
+  { id: "inst-knust-acc", name: "KNUST Accra City Campus", shortName: "KNUST-ACC" },
+];
+
+export interface InvoiceBalanceSummary {
+  invoiceId: string;
+  chargedPesewas: number;
+  paidPesewas: number;
+  refundedPesewas: number;
+  balancePesewas: number;
+}
+
+export class TewuEngine {
+  users: UserRecord[] = [];
+  students: StudentRecord[] = [];
+  rooms: RoomRecord[] = [];
+  beds: BedRecord[] = [];
+  bookings: BookingRecord[] = [];
+  allocations: AllocationRecord[] = [];
+  invoices: InvoiceRecord[] = [];
+  payments: PaymentRecord[] = [];
+  receipts: ReceiptRecord[] = [];
+  refunds: RefundRecord[] = [];
+  expenses: ExpenseRecord[] = [];
+  laundryRequests: LaundryRequestRecord[] = [];
+  maintenanceRequests: MaintenanceRecord[] = [];
+  visitors: VisitorRecord[] = [];
+  inspections: InspectionRecord[] = [];
+  consents: ConsentRecord[] = [];
+  dataRequests: DataRequestRecord[] = [];
+  auditLogs: AuditLogRecord[] = [];
+  idempotencyStore = new Map<string, PaymentRecord>();
+  webhookEvents = new Set<string>();
+  settings: SystemSettings;
+
+  private seq = 410;
+
+  constructor() {
+    this.settings = {
+      hostelName: "Tewu Hospitality",
+      activeAcademicYear: "2026/2027",
+      activeSemesterId: "sem-2026-1",
+      activeSemesterName: "2026/2027 · Semester 1",
+      semesterStartsOn: "2026-09-01",
+      semesterEndsOn: "2027-01-31",
+      bedHoldHours: 48,
+      minCheckinPercent: 50,
+      visitingHoursStart: "08:00",
+      visitingHoursEnd: "20:00",
+      allowMinorsWithGuardian: true,
+      policyVersion: "v1.0",
+    };
+    this.seedInitialData();
+  }
+
+  private nextSeq(prefix: string): string {
+    this.seq += 1;
+    return `${prefix}-2026-${String(this.seq).padStart(6, "0")}`;
+  }
+
+  private logAudit(
+    actorId: string,
+    actorRole: RoleName | "system",
+    action: string,
+    objectType: string,
+    objectId: string,
+    summary: string
+  ): void {
+    this.auditLogs.unshift({
+      id: crypto.randomUUID(),
+      actorId,
+      actorRole,
+      action,
+      objectType,
+      objectId,
+      summary,
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  private seedInitialData(): void {
+    // 1. Seed all 79 rooms & 150 beds from TEWU ROOMS.xlsx
+    for (const r of TEWU_ROOMS) {
+      const roomId = `room-${r.roomNumber}`;
+      this.rooms.push({
+        id: roomId,
+        roomNumber: r.roomNumber,
+        floor: r.floor,
+        floorOrder: r.floorOrder,
+        categorySlug: r.categorySlug,
+        capacity: r.capacity,
+        condition: r.roomNumber === "047" ? "needs_repair" : "good",
+        status: r.roomNumber === "047" ? "maintenance" : "available",
+      });
+      for (let b = 1; b <= r.capacity; b += 1) {
+        this.beds.push({
+          id: `bed-${r.roomNumber}-${b}`,
+          roomId,
+          roomNumber: r.roomNumber,
+          bedNumber: `Bed ${b}`,
+          status: r.roomNumber === "047" ? "maintenance" : "available",
+        });
+      }
+    }
+
+    // 2. Seed 6 role accounts + 5 demo students
+    const defaultPwd = hashPassword("Tewu@2026");
+    const staffUsers: Omit<UserRecord, "passwordHash" | "createdAt">[] = [
+      {
+        id: "usr-manager-1",
+        email: "manager@tewuhospitality.gh",
+        phone: "0244100001",
+        name: "Abena Mensah",
+        role: "manager",
+        mfaEnabled: true,
+        status: "active",
+      },
+      {
+        id: "usr-manager-2",
+        email: "finance@tewuhospitality.gh",
+        phone: "0244100002",
+        name: "Kojo Boateng",
+        role: "manager",
+        mfaEnabled: true,
+        status: "active",
+      },
+      {
+        id: "usr-owner-1",
+        email: "owner@tewuhospitality.gh",
+        phone: "0244100003",
+        name: "Dr. Kwame Osei",
+        role: "owner",
+        mfaEnabled: true,
+        status: "active",
+      },
+      {
+        id: "usr-porter-1",
+        email: "porter@tewuhospitality.gh",
+        phone: "0244100004",
+        name: "Samuel Tetteh",
+        role: "porter",
+        mfaEnabled: true,
+        status: "active",
+      },
+      {
+        id: "usr-laundry-1",
+        email: "laundry@tewuhospitality.gh",
+        phone: "0244100005",
+        name: "Gifty Adjei",
+        role: "laundry_staff",
+        mfaEnabled: true,
+        status: "active",
+      },
+      {
+        id: "usr-admin-1",
+        email: "admin@tewuhospitality.gh",
+        phone: "0244100006",
+        name: "Daniel Agyeman",
+        role: "super_admin",
+        mfaEnabled: true,
+        status: "active",
+      },
+    ];
+
+    for (const u of staffUsers) {
+      this.users.push({ ...u, passwordHash: defaultPwd, createdAt: "2026-08-01T08:00:00Z" });
+    }
+
+    const seededStudents: {
+      userId: string;
+      studentId: string;
+      email: string;
+      phone: string;
+      name: string;
+      instId: string;
+      programme: string;
+      level: string;
+      studentNo: string;
+      dob: string;
+    }[] = [
+      {
+        userId: "usr-stu-1",
+        studentId: "stu-1",
+        email: "ama.asante@ug.edu.gh",
+        phone: "0551002001",
+        name: "Ama Asante",
+        instId: "inst-ug",
+        programme: "BSc Computer Science",
+        level: "Level 300",
+        studentNo: "UG10928411",
+        dob: "2004-05-14",
+      },
+      {
+        userId: "usr-stu-2",
+        studentId: "stu-2",
+        email: "kwesi.appiah@upsa.edu.gh",
+        phone: "0551002002",
+        name: "Kwesi Appiah",
+        instId: "inst-upsa",
+        programme: "BBA Accounting",
+        level: "Level 200",
+        studentNo: "UPSA204491",
+        dob: "2005-09-22",
+      },
+      {
+        userId: "usr-stu-3",
+        studentId: "stu-3",
+        email: "efua.quaye@gimpa.edu.gh",
+        phone: "0551002003",
+        name: "Efua Quaye",
+        instId: "inst-gimpa",
+        programme: "LLB Law",
+        level: "Level 400",
+        studentNo: "GIMPA88310",
+        dob: "2003-11-03",
+      },
+      {
+        userId: "usr-stu-4",
+        studentId: "stu-4",
+        email: "yaw.owusu@gctu.edu.gh",
+        phone: "0551002004",
+        name: "Yaw Owusu",
+        instId: "inst-gctu",
+        programme: "BSc Software Engineering",
+        level: "Level 100",
+        studentNo: "GCTU260114",
+        dob: "2008-03-19",
+      },
+      {
+        userId: "usr-stu-5",
+        studentId: "stu-5",
+        email: "akua.baffour@ug.edu.gh",
+        phone: "0551002005",
+        name: "Akua Baffour",
+        instId: "inst-ug",
+        programme: "BA Economics",
+        level: "Level 200",
+        studentNo: "UG10984420",
+        dob: "2005-01-29",
+      },
+    ];
+
+    for (const s of seededStudents) {
+      const inst = INSTITUTIONS.find((i) => i.id === s.instId)!;
+      this.users.push({
+        id: s.userId,
+        email: s.email,
+        phone: s.phone,
+        name: s.name,
+        role: "student",
+        passwordHash: defaultPwd,
+        mfaEnabled: false,
+        status: "active",
+        createdAt: "2026-08-15T09:00:00Z",
+      });
+      this.students.push({
+        id: s.studentId,
+        userId: s.userId,
+        fullName: s.name,
+        institutionId: inst.id,
+        institutionName: inst.name,
+        programme: s.programme,
+        level: s.level,
+        studentNumber: s.studentNo,
+        dateOfBirth: s.dob,
+        isMinor: this.computeIsMinor(s.dob),
+        emergencyContactName: `Mr. ${s.name.split(" ")[1]}`,
+        emergencyContactPhone: "0209998877",
+        nextOfKin: `Mrs. ${s.name.split(" ")[1]}`,
+        documentsVerified: s.studentId !== "stu-4",
+        documentsUploaded: ["Ghana Card", "Admission Letter"],
+      });
+      this.consents.push(
+        {
+          id: crypto.randomUUID(),
+          userId: s.userId,
+          documentType: "terms",
+          version: "v1.0",
+          accepted: true,
+          acceptedAt: "2026-08-15T09:01:00Z",
+        },
+        {
+          id: crypto.randomUUID(),
+          userId: s.userId,
+          documentType: "privacy",
+          version: "v1.0",
+          accepted: true,
+          acceptedAt: "2026-08-15T09:01:00Z",
+        }
+      );
+    }
+
+    // 3. Seed realistic bookings, allocations, invoices, payments, receipts
+    // Student 1 (Ama Asante): Active Checked-in, Room 034 Bed 1 (1 in 1 with Kitchen, GH₵ 17,000), fully paid + approved + receipt
+    this.bookings.push({
+      id: "bk-1",
+      bookingNo: "BK-2026-000101",
+      studentId: "stu-1",
+      semesterId: this.settings.activeSemesterId,
+      categorySlug: "1-in-1-standard-kitchen",
+      status: "active",
+      preferences: { floorPreference: "3rd Floor" },
+      priceSnapshotPesewas: 1_700_000,
+      submittedAt: "2026-08-16T10:00:00Z",
+      decidedBy: "usr-manager-1",
+      decidedAt: "2026-08-16T14:00:00Z",
+    });
+    this.allocations.push({
+      id: "alloc-1",
+      bookingId: "bk-1",
+      studentId: "stu-1",
+      bedId: "bed-034-1",
+      roomId: "room-034",
+      roomNumber: "034",
+      bedNumber: "Bed 1",
+      semesterId: this.settings.activeSemesterId,
+      startsOn: this.settings.semesterStartsOn,
+      endsOn: this.settings.semesterEndsOn,
+      status: "active",
+      checkedInAt: "2026-09-02T11:30:00Z",
+      checkinKeysIssued: true,
+      checkinNotes: "Room clean, AC remote and 2 keys handed over.",
+    });
+    this.invoices.push({
+      id: "inv-1",
+      invoiceNo: "INV-2026-000101",
+      bookingId: "bk-1",
+      studentId: "stu-1",
+      semesterId: this.settings.activeSemesterId,
+      issuedAt: "2026-08-16T14:00:00Z",
+      dueAt: "2026-09-01T23:59:59Z",
+      lines: [
+        {
+          id: "il-1",
+          invoiceId: "inv-1",
+          kind: "accommodation",
+          description: "1 in 1 Standard with Kitchen — 2026/2027 Semester 1",
+          amountPesewas: 1_700_000,
+          createdBy: "usr-manager-1",
+          createdAt: "2026-08-16T14:00:00Z",
+        },
+      ],
+    });
+    this.payments.push({
+      id: "pay-1",
+      invoiceId: "inv-1",
+      studentId: "stu-1",
+      amountPesewas: 1_700_000,
+      method: "momo",
+      channel: "online",
+      gatewayStatus: "confirmed",
+      gatewayReference: "PSK-2026-884100",
+      decision: "approved",
+      recordedBy: "usr-stu-1",
+      decidedBy: "usr-manager-1",
+      decidedAt: "2026-08-17T09:15:00Z",
+      decisionNote: "Matched Paystack settlement batch #14",
+      createdAt: "2026-08-16T16:45:00Z",
+    });
+    this.receipts.push({
+      id: "rec-1",
+      receiptNo: "TW-2026-000101",
+      paymentId: "pay-1",
+      publicCode: "TEWU-VRF-8841A",
+      studentName: "Ama Asante",
+      amountPesewas: 1_700_000,
+      issuedAt: "2026-08-17T09:15:00Z",
+    });
+
+    // Student 2 (Kwesi Appiah): Confirmed allocation Room 014 Bed 1 (2 in 1 Standard, GH₵ 10,000), partial approved + pending MoMo payment (30h old -> amber badge)
+    this.bookings.push({
+      id: "bk-2",
+      bookingNo: "BK-2026-000102",
+      studentId: "stu-2",
+      semesterId: this.settings.activeSemesterId,
+      categorySlug: "2-in-1-standard",
+      status: "confirmed",
+      preferences: { floorPreference: "1st Floor" },
+      priceSnapshotPesewas: 1_000_000,
+      submittedAt: "2026-08-18T12:00:00Z",
+      decidedBy: "usr-manager-1",
+      decidedAt: "2026-08-18T15:00:00Z",
+    });
+    this.allocations.push({
+      id: "alloc-2",
+      bookingId: "bk-2",
+      studentId: "stu-2",
+      bedId: "bed-014-1",
+      roomId: "room-014",
+      roomNumber: "014",
+      bedNumber: "Bed 1",
+      semesterId: this.settings.activeSemesterId,
+      startsOn: this.settings.semesterStartsOn,
+      endsOn: this.settings.semesterEndsOn,
+      status: "confirmed",
+    });
+    this.invoices.push({
+      id: "inv-2",
+      invoiceNo: "INV-2026-000102",
+      bookingId: "bk-2",
+      studentId: "stu-2",
+      semesterId: this.settings.activeSemesterId,
+      issuedAt: "2026-08-18T15:00:00Z",
+      dueAt: "2026-09-05T23:59:59Z",
+      lines: [
+        {
+          id: "il-2",
+          invoiceId: "inv-2",
+          kind: "accommodation",
+          description: "2 in 1 Standard — 2026/2027 Semester 1",
+          amountPesewas: 1_000_000,
+          createdBy: "usr-manager-1",
+          createdAt: "2026-08-18T15:00:00Z",
+        },
+      ],
+    });
+    this.payments.push(
+      {
+        id: "pay-2",
+        invoiceId: "inv-2",
+        studentId: "stu-2",
+        amountPesewas: 600_000,
+        method: "momo",
+        channel: "online",
+        gatewayStatus: "confirmed",
+        gatewayReference: "PSK-2026-884209",
+        decision: "approved",
+        recordedBy: "usr-stu-2",
+        decidedBy: "usr-manager-1",
+        decidedAt: "2026-08-19T10:00:00Z",
+        decisionNote: "Initial deposit confirmed",
+        createdAt: "2026-08-19T08:00:00Z",
+      },
+      {
+        id: "pay-3",
+        invoiceId: "inv-2",
+        studentId: "stu-2",
+        amountPesewas: 400_000,
+        method: "momo",
+        channel: "online",
+        gatewayStatus: "confirmed",
+        gatewayReference: "PSK-2026-991044",
+        decision: "pending",
+        recordedBy: "usr-stu-2",
+        createdAt: new Date(Date.now() - 30 * 3_600_000).toISOString(),
+      }
+    );
+    this.receipts.push({
+      id: "rec-2",
+      receiptNo: "TW-2026-000102",
+      paymentId: "pay-2",
+      publicCode: "TEWU-VRF-8842B",
+      studentName: "Kwesi Appiah",
+      amountPesewas: 600_000,
+      issuedAt: "2026-08-19T10:00:00Z",
+    });
+
+    // Student 3 (Efua Quaye): Approved with 48h bed hold on Room 053 Bed 1 (2 in 1 Big Room with Kitchen) + pending offline bank transfer (76h old -> red badge)
+    this.bookings.push({
+      id: "bk-3",
+      bookingNo: "BK-2026-000103",
+      studentId: "stu-3",
+      semesterId: this.settings.activeSemesterId,
+      categorySlug: "2-in-1-big-kitchen",
+      status: "approved",
+      preferences: { floorPreference: "4th Floor" },
+      priceSnapshotPesewas: 1_700_000,
+      submittedAt: "2026-08-20T09:00:00Z",
+      decidedBy: "usr-manager-1",
+      decidedAt: "2026-08-20T11:30:00Z",
+    });
+    this.allocations.push({
+      id: "alloc-3",
+      bookingId: "bk-3",
+      studentId: "stu-3",
+      bedId: "bed-053-1",
+      roomId: "room-053",
+      roomNumber: "053",
+      bedNumber: "Bed 1",
+      semesterId: this.settings.activeSemesterId,
+      startsOn: this.settings.semesterStartsOn,
+      endsOn: this.settings.semesterEndsOn,
+      status: "held",
+      holdExpiresAt: new Date(Date.now() + 28 * 3_600_000).toISOString(),
+    });
+    this.invoices.push({
+      id: "inv-3",
+      invoiceNo: "INV-2026-000103",
+      bookingId: "bk-3",
+      studentId: "stu-3",
+      semesterId: this.settings.activeSemesterId,
+      issuedAt: "2026-08-20T11:30:00Z",
+      dueAt: "2026-09-10T23:59:59Z",
+      lines: [
+        {
+          id: "il-3",
+          invoiceId: "inv-3",
+          kind: "accommodation",
+          description: "2 in 1 Big Room with Kitchen — 2026/2027 Semester 1",
+          amountPesewas: 1_700_000,
+          createdBy: "usr-manager-1",
+          createdAt: "2026-08-20T11:30:00Z",
+        },
+      ],
+    });
+    this.payments.push({
+      id: "pay-4",
+      invoiceId: "inv-3",
+      studentId: "stu-3",
+      amountPesewas: 1_000_000,
+      method: "bank_transfer",
+      channel: "offline",
+      gatewayStatus: "not_applicable",
+      decision: "pending",
+      recordedBy: "usr-manager-2",
+      proofReference: "GCB-SLIP-7729104",
+      createdAt: new Date(Date.now() - 76 * 3_600_000).toISOString(),
+    });
+
+    // Student 4 (Yaw Owusu): Submitted application awaiting manager review
+    this.bookings.push({
+      id: "bk-4",
+      bookingNo: "BK-2026-000104",
+      studentId: "stu-4",
+      semesterId: this.settings.activeSemesterId,
+      categorySlug: "2-in-1-standard-kitchen",
+      status: "submitted",
+      preferences: { floorPreference: "3rd Floor", notes: "Prefer quiet wing near study area" },
+      priceSnapshotPesewas: 1_500_000,
+      submittedAt: new Date(Date.now() - 10 * 3_600_000).toISOString(),
+    });
+
+    // 4. Seed operations: laundry, maintenance, visitors, expenses, inspections
+    this.laundryRequests.push(
+      {
+        id: "lau-1",
+        studentId: "stu-1",
+        studentName: "Ama Asante",
+        roomNumber: "034",
+        status: "washing",
+        itemCount: 8,
+        verifiedCount: 8,
+        tagNo: "TW-L-041",
+        notes: "Separate white shirts",
+        requestedAt: new Date(Date.now() - 6 * 3_600_000).toISOString(),
+        updatedAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+      },
+      {
+        id: "lau-2",
+        studentId: "stu-2",
+        studentName: "Kwesi Appiah",
+        roomNumber: "014",
+        status: "ready",
+        itemCount: 5,
+        verifiedCount: 5,
+        tagNo: "TW-L-039",
+        requestedAt: new Date(Date.now() - 24 * 3_600_000).toISOString(),
+        updatedAt: new Date(Date.now() - 3 * 3_600_000).toISOString(),
+      }
+    );
+
+    this.maintenanceRequests.push(
+      {
+        id: "mnt-1",
+        roomNumber: "047",
+        reportedBy: "usr-porter-1",
+        reporterName: "Samuel Tetteh",
+        category: "Plumbing",
+        priority: "high",
+        description: "Shower mixer valve leaking; room marked under maintenance until sealed.",
+        status: "in_progress",
+        createdAt: new Date(Date.now() - 18 * 3_600_000).toISOString(),
+      },
+      {
+        id: "mnt-2",
+        roomNumber: "034",
+        reportedBy: "usr-stu-1",
+        reporterName: "Ama Asante",
+        category: "Electrical",
+        priority: "medium",
+        description: "Desk lamp socket intermittently loose.",
+        status: "open",
+        createdAt: new Date(Date.now() - 5 * 3_600_000).toISOString(),
+      }
+    );
+
+    this.visitors.push({
+      id: "vis-1",
+      visitorName: "Nana Yaw Mensah",
+      idType: "Ghana Card",
+      idLast4: "4829",
+      hostStudentId: "stu-1",
+      hostStudentName: "Ama Asante",
+      roomNumber: "034",
+      timeIn: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+      loggedBy: "usr-porter-1",
+    });
+
+    this.expenses.push(
+      {
+        id: "exp-1",
+        category: "Utilities (ECG & Water)",
+        amountPesewas: 420_000,
+        incurredOn: "2026-09-01",
+        description: "Monthly hostel electricity prepaid & Ghana Water",
+        recordedBy: "usr-manager-1",
+        approvedBy: "usr-owner-1",
+        status: "approved",
+      },
+      {
+        id: "exp-2",
+        category: "Maintenance Supplies",
+        amountPesewas: 85_000,
+        incurredOn: "2026-09-03",
+        description: "Plumbing fittings for Room 047 repair",
+        recordedBy: "usr-manager-1",
+        status: "pending",
+      }
+    );
+
+    this.inspections.push({
+      id: "ins-1",
+      roomNumber: "034",
+      inspectorId: "usr-porter-1",
+      score: 96,
+      notes: "Excellent condition on check-in inspection.",
+      inspectedAt: "2026-09-02T11:30:00Z",
+    });
+
+    this.logAudit(
+      "usr-admin-1",
+      "super_admin",
+      "system.seeded",
+      "hostel",
+      "tewu-main",
+      "Imported 79 rooms (150 beds, 5 categories) from TEWU ROOMS.xlsx"
+    );
+  }
+
+  computeIsMinor(dobIso: string): boolean {
+    const dob = new Date(dobIso);
+    const today = new Date();
+    let age = today.getFullYear() - dob.getFullYear();
+    const m = today.getMonth() - dob.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age -= 1;
+    return age < 18;
+  }
+
+  // ---- Derived Balances (BR-04, ADR-05) ----
+  getInvoiceBalance(invoiceId: string): InvoiceBalanceSummary {
+    const inv = this.invoices.find((i) => i.id === invoiceId);
+    if (!inv) {
+      throw new DomainError(404, "invoice.not_found", "Invoice not found");
+    }
+    const chargedPesewas = inv.lines.reduce((s, l) => s + l.amountPesewas, 0);
+    const paidPesewas = this.payments
+      .filter((p) => p.invoiceId === invoiceId && p.decision === "approved")
+      .reduce((s, p) => s + p.amountPesewas, 0);
+    const refundedPesewas = this.refunds
+      .filter((r) => r.invoiceId === invoiceId && r.status === "approved")
+      .reduce((s, r) => s + r.amountPesewas, 0);
+    return {
+      invoiceId,
+      chargedPesewas,
+      paidPesewas,
+      refundedPesewas,
+      balancePesewas: chargedPesewas - paidPesewas + refundedPesewas,
+    };
+  }
+
+  // ---- Availability & Floor Map ----
+  getBedState(bedId: string): {
+    state: "free" | "held" | "occupied" | "unavailable";
+    allocation?: AllocationRecord;
+    student?: StudentRecord;
+  } {
+    const bed = this.beds.find((b) => b.id === bedId);
+    if (!bed || bed.status !== "available") {
+      return { state: "unavailable" };
+    }
+    const activeAlloc = this.allocations.find(
+      (a) =>
+        a.bedId === bedId &&
+        a.semesterId === this.settings.activeSemesterId &&
+        (a.status === "held" || a.status === "confirmed" || a.status === "active")
+    );
+    if (!activeAlloc) return { state: "free" };
+    const student = this.students.find((s) => s.id === activeAlloc.studentId);
+    if (activeAlloc.status === "held") {
+      return { state: "held", allocation: activeAlloc, student };
+    }
+    return { state: "occupied", allocation: activeAlloc, student };
+  }
+
+  getCategoryAvailability() {
+    return ROOM_CATEGORIES.map((cat) => {
+      const catRooms = this.rooms.filter((r) => r.categorySlug === cat.slug);
+      const roomIds = new Set(catRooms.map((r) => r.id));
+      const catBeds = this.beds.filter((b) => roomIds.has(b.roomId));
+      let free = 0;
+      let held = 0;
+      let occupied = 0;
+      let unavailable = 0;
+      for (const b of catBeds) {
+        const s = this.getBedState(b.id).state;
+        if (s === "free") free += 1;
+        else if (s === "held") held += 1;
+        else if (s === "occupied") occupied += 1;
+        else unavailable += 1;
+      }
+      return {
+        ...cat,
+        freeBeds: free,
+        heldBeds: held,
+        occupiedBeds: occupied,
+        unavailableBeds: unavailable,
+      };
+    });
+  }
+
+  // ---- Student Registration & Application (BR-01, BR-02, BR-07) ----
+  registerStudent(input: {
+    fullName: string;
+    email: string;
+    phone: string;
+    password: string;
+    institutionId: string;
+    programme: string;
+    level: string;
+    studentNumber: string;
+    dateOfBirth: string;
+    emergencyContactName: string;
+    emergencyContactPhone: string;
+    guardianName?: string;
+    guardianPhone?: string;
+  }): { user: UserRecord; student: StudentRecord } {
+    const emailNorm = input.email.toLowerCase();
+    if (this.users.some((u) => u.email.toLowerCase() === emailNorm || u.phone === input.phone)) {
+      throw new DomainError(409, "auth.account_exists", "An account with this email or phone already exists");
+    }
+    const inst = INSTITUTIONS.find((i) => i.id === input.institutionId);
+    if (!inst) {
+      throw new DomainError(400, "institution.invalid", "Selected institution is not recognized");
+    }
+    const isMinor = this.computeIsMinor(input.dateOfBirth);
+    if (isMinor && (!input.guardianName || !input.guardianPhone)) {
+      throw new DomainError(
+        400,
+        "student.guardian_required",
+        "Applicants under 18 must provide parent or guardian contact details"
+      );
+    }
+
+    const user: UserRecord = {
+      id: `usr-${crypto.randomUUID().slice(0, 8)}`,
+      email: emailNorm,
+      phone: input.phone,
+      name: input.fullName,
+      role: "student",
+      passwordHash: hashPassword(input.password),
+      mfaEnabled: false,
+      status: "active",
+      createdAt: new Date().toISOString(),
+    };
+    const student: StudentRecord = {
+      id: `stu-${crypto.randomUUID().slice(0, 8)}`,
+      userId: user.id,
+      fullName: input.fullName,
+      institutionId: inst.id,
+      institutionName: inst.name,
+      programme: input.programme,
+      level: input.level,
+      studentNumber: input.studentNumber,
+      dateOfBirth: input.dateOfBirth,
+      isMinor,
+      emergencyContactName: input.emergencyContactName,
+      emergencyContactPhone: input.emergencyContactPhone,
+      nextOfKin: input.emergencyContactName,
+      guardianName: input.guardianName,
+      guardianPhone: input.guardianPhone,
+      documentsVerified: false,
+      documentsUploaded: [],
+    };
+    this.users.push(user);
+    this.students.push(student);
+
+    const now = new Date().toISOString();
+    this.consents.push(
+      { id: crypto.randomUUID(), userId: user.id, documentType: "terms", version: this.settings.policyVersion, accepted: true, acceptedAt: now },
+      { id: crypto.randomUUID(), userId: user.id, documentType: "privacy", version: this.settings.policyVersion, accepted: true, acceptedAt: now }
+    );
+    if (isMinor) {
+      this.consents.push({
+        id: crypto.randomUUID(),
+        userId: user.id,
+        documentType: "guardian",
+        version: this.settings.policyVersion,
+        accepted: true,
+        acceptedAt: now,
+      });
+    }
+    this.logAudit(user.id, "student", "student.registered", "student", student.id, `Registered ${student.fullName} (${inst.shortName})`);
+    return { user, student };
+  }
+
+  submitBooking(
+    studentId: string,
+    actorId: string,
+    categorySlug: RoomCategorySlug,
+    preferences: BookingRecord["preferences"]
+  ): BookingRecord {
+    const existing = this.bookings.find(
+      (b) =>
+        b.studentId === studentId &&
+        b.semesterId === this.settings.activeSemesterId &&
+        ["draft", "submitted", "needs_info", "approved", "confirmed", "active"].includes(b.status)
+    );
+    if (existing) {
+      throw new DomainError(
+        409,
+        "booking.already_active",
+        "You already have an active application for this semester"
+      );
+    }
+    const category = getCategoryBySlug(categorySlug);
+    const booking: BookingRecord = {
+      id: `bk-${crypto.randomUUID().slice(0, 8)}`,
+      bookingNo: this.nextSeq("BK"),
+      studentId,
+      semesterId: this.settings.activeSemesterId,
+      categorySlug,
+      status: "submitted",
+      preferences,
+      priceSnapshotPesewas: category.pricePesewas,
+      submittedAt: new Date().toISOString(),
+    };
+    this.bookings.push(booking);
+    this.consents.push({
+      id: crypto.randomUUID(),
+      userId: actorId,
+      documentType: "house_rules",
+      version: this.settings.policyVersion,
+      accepted: true,
+      acceptedAt: new Date().toISOString(),
+    });
+    this.logAudit(actorId, "student", "booking.submitted", "booking", booking.id, `Applied for ${category.name}`);
+    return booking;
+  }
+
+  reviewBooking(
+    bookingId: string,
+    actorId: string,
+    actorRole: RoleName,
+    action: "approve" | "reject" | "needs_info",
+    reason?: string,
+    bedId?: string
+  ): { booking: BookingRecord; invoice?: InvoiceRecord; allocation?: AllocationRecord } {
+    const booking = this.bookings.find((b) => b.id === bookingId);
+    if (!booking) throw new DomainError(404, "booking.not_found", "Booking not found");
+    if (!["submitted", "needs_info"].includes(booking.status)) {
+      throw new DomainError(409, "booking.invalid_transition", "Booking has already been decided");
+    }
+
+    if (action === "reject" || action === "needs_info") {
+      if (!reason || reason.trim().length < 3) {
+        throw new DomainError(400, "booking.reason_required", "A reason is required");
+      }
+      booking.status = action === "reject" ? "rejected" : "needs_info";
+      booking.decidedBy = actorId;
+      booking.decidedAt = new Date().toISOString();
+      booking.decisionReason = reason.trim();
+      this.logAudit(actorId, actorRole, `booking.${action}`, "booking", booking.id, reason.trim());
+      return { booking };
+    }
+
+    // Approve: freeze price snapshot onto invoice (BR-05)
+    const category = getCategoryBySlug(booking.categorySlug);
+    booking.status = "approved";
+    booking.decidedBy = actorId;
+    booking.decidedAt = new Date().toISOString();
+    booking.priceSnapshotPesewas = category.pricePesewas;
+
+    const invoice: InvoiceRecord = {
+      id: `inv-${crypto.randomUUID().slice(0, 8)}`,
+      invoiceNo: this.nextSeq("INV"),
+      bookingId: booking.id,
+      studentId: booking.studentId,
+      semesterId: booking.semesterId,
+      issuedAt: new Date().toISOString(),
+      dueAt: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+      lines: [
+        {
+          id: crypto.randomUUID(),
+          invoiceId: "",
+          kind: "accommodation",
+          description: `${category.name} — ${this.settings.activeSemesterName}`,
+          amountPesewas: category.pricePesewas,
+          createdBy: actorId,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    };
+    invoice.lines[0]!.invoiceId = invoice.id;
+    this.invoices.push(invoice);
+
+    let allocation: AllocationRecord | undefined;
+    if (bedId) {
+      allocation = this.allocateBed(booking.id, bedId, actorId, actorRole);
+    }
+
+    this.logAudit(actorId, actorRole, "booking.approved", "booking", booking.id, `Approved ${booking.bookingNo} and generated ${invoice.invoiceNo}`);
+    return { booking, invoice, allocation };
+  }
+
+  // ---- Bed Allocation with Strict Exclusion Enforcement (BR-03) ----
+  allocateBed(
+    bookingId: string,
+    bedId: string,
+    actorId: string,
+    actorRole: RoleName
+  ): AllocationRecord {
+    const booking = this.bookings.find((b) => b.id === bookingId);
+    if (!booking) throw new DomainError(404, "booking.not_found", "Booking not found");
+    if (!["approved", "confirmed"].includes(booking.status)) {
+      throw new DomainError(409, "booking.not_approved", "Only approved bookings can be allocated a bed");
+    }
+
+    const bed = this.beds.find((b) => b.id === bedId);
+    if (!bed || bed.status !== "available") {
+      throw new DomainError(409, "bed.unavailable", "Selected bed is unavailable or under maintenance");
+    }
+
+    // Exclusion check 1: No overlapping active/held/confirmed allocation on the same bed
+    const bedConflict = this.allocations.find(
+      (a) =>
+        a.bedId === bedId &&
+        a.semesterId === booking.semesterId &&
+        (a.status === "held" || a.status === "confirmed" || a.status === "active")
+    );
+    if (bedConflict) {
+      throw new DomainError(
+        409,
+        "bed.already_allocated",
+        `Room ${bed.roomNumber} ${bed.bedNumber} is already allocated or held for this semester`
+      );
+    }
+
+    // Exclusion check 2: One active allocation per student per semester
+    const studentConflict = this.allocations.find(
+      (a) =>
+        a.studentId === booking.studentId &&
+        a.semesterId === booking.semesterId &&
+        (a.status === "held" || a.status === "confirmed" || a.status === "active")
+    );
+    if (studentConflict) {
+      throw new DomainError(
+        409,
+        "student.already_allocated",
+        "This student already has an active bed allocation for this semester"
+      );
+    }
+
+    const allocation: AllocationRecord = {
+      id: `alloc-${crypto.randomUUID().slice(0, 8)}`,
+      bookingId: booking.id,
+      studentId: booking.studentId,
+      bedId: bed.id,
+      roomId: bed.roomId,
+      roomNumber: bed.roomNumber,
+      bedNumber: bed.bedNumber,
+      semesterId: booking.semesterId,
+      startsOn: this.settings.semesterStartsOn,
+      endsOn: this.settings.semesterEndsOn,
+      status: "held",
+      holdExpiresAt: new Date(Date.now() + this.settings.bedHoldHours * 3_600_000).toISOString(),
+    };
+    this.allocations.push(allocation);
+    this.logAudit(
+      actorId,
+      actorRole,
+      "allocation.created",
+      "allocation",
+      allocation.id,
+      `Placed ${this.settings.bedHoldHours}h hold on Room ${bed.roomNumber} ${bed.bedNumber}`
+    );
+    return allocation;
+  }
+
+  // ---- Two-State Payments & Management Approval (BR-04) ----
+  submitPayment(input: {
+    invoiceId: string;
+    studentId: string;
+    amountPesewas: number;
+    method: PaymentRecord["method"];
+    channel: PaymentRecord["channel"];
+    recordedBy: string;
+    proofReference?: string;
+    idempotencyKey: string;
+  }): PaymentRecord {
+    if (input.amountPesewas <= 0) {
+      throw new DomainError(400, "payment.invalid_amount", "Payment amount must be positive");
+    }
+    const idemKey = `${input.recordedBy}:${input.idempotencyKey}`;
+    const existing = this.idempotencyStore.get(idemKey);
+    if (existing) return existing;
+
+    const invoice = this.invoices.find((i) => i.id === input.invoiceId);
+    if (!invoice) throw new DomainError(404, "invoice.not_found", "Invoice not found");
+
+    const payment: PaymentRecord = {
+      id: `pay-${crypto.randomUUID().slice(0, 8)}`,
+      invoiceId: invoice.id,
+      studentId: input.studentId,
+      amountPesewas: input.amountPesewas,
+      method: input.method,
+      channel: input.channel,
+      gatewayStatus: input.channel === "online" ? "confirmed" : "not_applicable",
+      gatewayReference:
+        input.channel === "online"
+          ? `PSK-2026-${crypto.randomInt(100000, 999999)}`
+          : undefined,
+      decision: "pending",
+      recordedBy: input.recordedBy,
+      proofReference: input.proofReference,
+      idempotencyKey: input.idempotencyKey,
+      createdAt: new Date().toISOString(),
+    };
+
+    this.payments.unshift(payment);
+    this.idempotencyStore.set(idemKey, payment);
+    this.logAudit(
+      input.recordedBy,
+      "student",
+      "payment.submitted",
+      "payment",
+      payment.id,
+      `Submitted ${input.method} payment (${input.amountPesewas} pesewas) awaiting management approval`
+    );
+    return payment;
+  }
+
+  decidePayment(
+    paymentId: string,
+    actorId: string,
+    actorRole: RoleName,
+    decision: "approved" | "rejected",
+    note?: string
+  ): { payment: PaymentRecord; receipt?: ReceiptRecord; balance: InvoiceBalanceSummary } {
+    const payment = this.payments.find((p) => p.id === paymentId);
+    if (!payment) throw new DomainError(404, "payment.not_found", "Payment not found");
+
+    // Immutability guard (payments_guard trigger)
+    if (payment.decision === "approved" || payment.decision === "rejected") {
+      throw new DomainError(
+        409,
+        "payment.already_decided",
+        "This payment has already been decided; use a reversing entry or refund"
+      );
+    }
+
+    // No self-approval guard (payments_no_self_approval_chk)
+    if (payment.recordedBy === actorId) {
+      throw new DomainError(
+        403,
+        "payment.self_approval_not_allowed",
+        "A different authorised manager must approve a payment you recorded"
+      );
+    }
+
+    // Online approval needs gateway confirmation
+    if (decision === "approved" && payment.channel === "online" && payment.gatewayStatus !== "confirmed") {
+      throw new DomainError(
+        409,
+        "payment.gateway_not_confirmed",
+        "Online payments cannot be approved before gateway confirmation"
+      );
+    }
+
+    // Rejection requires reason
+    if (decision === "rejected" && (!note || note.trim().length < 3)) {
+      throw new DomainError(400, "payment.reason_required", "Provide a reason when rejecting a payment");
+    }
+
+    payment.decision = decision;
+    payment.decidedBy = actorId;
+    payment.decidedAt = new Date().toISOString();
+    payment.decisionNote = note?.trim();
+
+    let receipt: ReceiptRecord | undefined;
+    const balance = this.getInvoiceBalance(payment.invoiceId);
+
+    if (decision === "approved") {
+      const student = this.students.find((s) => s.id === payment.studentId);
+      receipt = {
+        id: `rec-${crypto.randomUUID().slice(0, 8)}`,
+        receiptNo: this.nextSeq("TW"),
+        paymentId: payment.id,
+        publicCode: `TEWU-VRF-${crypto.randomBytes(3).toString("hex").toUpperCase()}`,
+        studentName: student?.fullName ?? "Student",
+        amountPesewas: payment.amountPesewas,
+        issuedAt: payment.decidedAt,
+      };
+      this.receipts.unshift(receipt);
+
+      // Convert held allocation to confirmed if minimum payment threshold reached
+      const invoice = this.invoices.find((i) => i.id === payment.invoiceId);
+      const minRequired = Math.floor(
+        (balance.chargedPesewas * this.settings.minCheckinPercent) / 100
+      );
+      if (invoice && balance.paidPesewas >= minRequired) {
+        const alloc = this.allocations.find(
+          (a) => a.bookingId === invoice.bookingId && a.status === "held"
+        );
+        if (alloc) {
+          alloc.status = "confirmed";
+          alloc.holdExpiresAt = undefined;
+        }
+        const bk = this.bookings.find((b) => b.id === invoice.bookingId);
+        if (bk && bk.status === "approved") {
+          bk.status = "confirmed";
+        }
+      }
+    }
+
+    this.logAudit(
+      actorId,
+      actorRole,
+      `payment.${decision}`,
+      "payment",
+      payment.id,
+      `${decision} payment ${payment.id}${receipt ? ` -> receipt ${receipt.receiptNo}` : ""}`
+    );
+
+    return { payment, receipt, balance };
+  }
+
+  // ---- Check-in / Check-out (FR-C1, FR-C2) ----
+  checkInAllocation(allocationId: string, actorId: string, actorRole: RoleName, notes: string): AllocationRecord {
+    const alloc = this.allocations.find((a) => a.id === allocationId);
+    if (!alloc) throw new DomainError(404, "allocation.not_found", "Allocation not found");
+    if (alloc.status !== "confirmed") {
+      throw new DomainError(
+        409,
+        "checkin.precondition_failed",
+        "Check-in requires a confirmed allocation with minimum payment approved"
+      );
+    }
+    alloc.status = "active";
+    alloc.checkedInAt = new Date().toISOString();
+    alloc.checkinKeysIssued = true;
+    alloc.checkinNotes = notes;
+    const bk = this.bookings.find((b) => b.id === alloc.bookingId);
+    if (bk) bk.status = "active";
+    this.logAudit(actorId, actorRole, "allocation.checked_in", "allocation", alloc.id, `Checked in Room ${alloc.roomNumber} ${alloc.bedNumber}`);
+    return alloc;
+  }
+
+  // ---- Laundry, Maintenance, Visitors, Inspections, Privacy ----
+  createLaundry(studentId: string, itemCount: number, notes?: string): LaundryRequestRecord {
+    const stu = this.students.find((s) => s.id === studentId);
+    if (!stu) throw new DomainError(404, "student.not_found", "Student not found");
+    const alloc = this.allocations.find(
+      (a) => a.studentId === studentId && (a.status === "active" || a.status === "confirmed")
+    );
+    const req: LaundryRequestRecord = {
+      id: `lau-${crypto.randomUUID().slice(0, 8)}`,
+      studentId,
+      studentName: stu.fullName,
+      roomNumber: alloc?.roomNumber ?? "Unassigned",
+      status: "requested",
+      itemCount,
+      notes,
+      requestedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    this.laundryRequests.unshift(req);
+    return req;
+  }
+
+  advanceLaundry(
+    id: string,
+    status: LaundryStatus,
+    actorId: string,
+    actorRole: RoleName,
+    verifiedCount?: number,
+    tagNo?: string
+  ): LaundryRequestRecord {
+    const req = this.laundryRequests.find((l) => l.id === id);
+    if (!req) throw new DomainError(404, "laundry.not_found", "Laundry request not found");
+    req.status = status;
+    if (verifiedCount !== undefined) req.verifiedCount = verifiedCount;
+    if (tagNo) req.tagNo = tagNo;
+    req.updatedAt = new Date().toISOString();
+    this.logAudit(actorId, actorRole, `laundry.${status}`, "laundry_request", req.id, `Updated laundry ${req.id} to ${status}`);
+    return req;
+  }
+
+  createMaintenance(
+    roomNumber: string,
+    reportedBy: string,
+    reporterName: string,
+    category: string,
+    priority: MaintenanceRecord["priority"],
+    description: string
+  ): MaintenanceRecord {
+    const rec: MaintenanceRecord = {
+      id: `mnt-${crypto.randomUUID().slice(0, 8)}`,
+      roomNumber,
+      reportedBy,
+      reporterName,
+      category,
+      priority,
+      description,
+      status: "open",
+      createdAt: new Date().toISOString(),
+    };
+    this.maintenanceRequests.unshift(rec);
+    return rec;
+  }
+
+  logVisitor(input: {
+    visitorName: string;
+    idType: string;
+    idLast4: string;
+    hostStudentId: string;
+    loggedBy: string;
+  }): VisitorRecord {
+    const host = this.students.find((s) => s.id === input.hostStudentId);
+    if (!host) throw new DomainError(404, "student.not_found", "Host student not found");
+    const alloc = this.allocations.find(
+      (a) => a.studentId === host.id && (a.status === "active" || a.status === "confirmed")
+    );
+    const rec: VisitorRecord = {
+      id: `vis-${crypto.randomUUID().slice(0, 8)}`,
+      visitorName: input.visitorName,
+      idType: input.idType,
+      idLast4: input.idLast4.slice(-4),
+      hostStudentId: host.id,
+      hostStudentName: host.fullName,
+      roomNumber: alloc?.roomNumber ?? "—",
+      timeIn: new Date().toISOString(),
+      loggedBy: input.loggedBy,
+    };
+    this.visitors.unshift(rec);
+    return rec;
+  }
+
+  logInspection(input: {
+    roomNumber: string;
+    inspectorId: string;
+    score: number;
+    notes: string;
+    syncedFromOffline?: boolean;
+  }): InspectionRecord {
+    const rec: InspectionRecord = {
+      id: `ins-${crypto.randomUUID().slice(0, 8)}`,
+      roomNumber: input.roomNumber,
+      inspectorId: input.inspectorId,
+      score: input.score,
+      notes: input.notes,
+      inspectedAt: new Date().toISOString(),
+      syncedFromOffline: input.syncedFromOffline,
+    };
+    this.inspections.unshift(rec);
+    return rec;
+  }
+
+  createDataRequest(
+    userId: string,
+    userName: string,
+    requestType: DataRequestRecord["requestType"],
+    note?: string
+  ): DataRequestRecord {
+    if (requestType === "deletion") {
+      const stu = this.students.find((s) => s.userId === userId);
+      if (stu) {
+        const hasActiveStay = this.allocations.some(
+          (a) => a.studentId === stu.id && a.status === "active"
+        );
+        const hasBalance = this.invoices
+          .filter((i) => i.studentId === stu.id)
+          .some((i) => this.getInvoiceBalance(i.id).balancePesewas > 0);
+        if (hasActiveStay || hasBalance) {
+          throw new DomainError(
+            409,
+            "privacy.deletion_blocked",
+            "Account deletion is blocked while you have an active stay or unpaid balance"
+          );
+        }
+      }
+    }
+    const req: DataRequestRecord = {
+      id: `dsr-${crypto.randomUUID().slice(0, 8)}`,
+      userId,
+      userName,
+      requestType,
+      status: "open",
+      dueAt: new Date(Date.now() + 14 * 86_400_000).toISOString(),
+      outcomeNote: note,
+      createdAt: new Date().toISOString(),
+    };
+    this.dataRequests.unshift(req);
+    this.logAudit(userId, "student", `privacy.request_${requestType}`, "data_request", req.id, `Submitted ${requestType} request`);
+    return req;
+  }
+
+  verifyReceiptByCode(publicCode: string): {
+    valid: boolean;
+    receiptNo?: string;
+    amountPesewas?: number;
+    issuedAt?: string;
+  } {
+    const rec = this.receipts.find(
+      (r) => r.publicCode.toUpperCase() === publicCode.trim().toUpperCase()
+    );
+    if (!rec) return { valid: false };
+    return {
+      valid: true,
+      receiptNo: rec.receiptNo,
+      amountPesewas: rec.amountPesewas,
+      issuedAt: rec.issuedAt,
+    };
+  }
+
+  getOwnerSummary() {
+    const totalBeds = this.beds.length;
+    let occupiedBeds = 0;
+    let heldBeds = 0;
+    for (const b of this.beds) {
+      const st = this.getBedState(b.id).state;
+      if (st === "occupied") occupiedBeds += 1;
+      if (st === "held") heldBeds += 1;
+    }
+    const approvedRevenuePesewas = this.payments
+      .filter((p) => p.decision === "approved")
+      .reduce((s, p) => s + p.amountPesewas, 0);
+    const totalArrearsPesewas = this.invoices.reduce(
+      (s, i) => s + Math.max(0, this.getInvoiceBalance(i.id).balancePesewas),
+      0
+    );
+    const pendingPaymentsCount = this.payments.filter((p) => p.decision === "pending").length;
+    const approvedExpensesPesewas = this.expenses
+      .filter((e) => e.status === "approved")
+      .reduce((s, e) => s + e.amountPesewas, 0);
+
+    const arrearsByInstitution = INSTITUTIONS.map((inst) => {
+      const stuIds = new Set(this.students.filter((s) => s.institutionId === inst.id).map((s) => s.id));
+      const arrearsPesewas = this.invoices
+        .filter((i) => stuIds.has(i.studentId))
+        .reduce((s, i) => s + Math.max(0, this.getInvoiceBalance(i.id).balancePesewas), 0);
+      return {
+        institution: inst.shortName,
+        students: stuIds.size,
+        arrearsPesewas,
+      };
+    }).filter((x) => x.students > 0);
+
+    return {
+      totalRooms: this.rooms.length,
+      totalBeds,
+      occupiedBeds,
+      heldBeds,
+      occupancyPercent: Math.round((occupiedBeds / totalBeds) * 100),
+      approvedRevenuePesewas,
+      totalArrearsPesewas,
+      pendingPaymentsCount,
+      approvedExpensesPesewas,
+      netSurplusPesewas: approvedRevenuePesewas - approvedExpensesPesewas,
+      arrearsByInstitution,
+      categoryBreakdown: this.getCategoryAvailability(),
+    };
+  }
+}
+
+// Singleton instance persisted across Next.js hot reloads
+const globalForEngine = globalThis as unknown as { __tewuEngine?: TewuEngine };
+export const tewuEngine: TewuEngine =
+  globalForEngine.__tewuEngine ?? (globalForEngine.__tewuEngine = new TewuEngine());

@@ -1,0 +1,364 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { CheckCircle2, Clock, Loader2, QrCode, Smartphone, XCircle } from "lucide-react";
+import { formatAccraDateTime, formatGhs } from "@/lib/format";
+import { StatusChip } from "@/components/ui/status-chip";
+
+interface PaymentItem {
+  id: string;
+  amountPesewas: number;
+  method: string;
+  channel: string;
+  gatewayStatus: string;
+  gatewayReference?: string;
+  decision: string;
+  decisionNote?: string;
+  proofReference?: string;
+  createdAt: string;
+  decidedAt?: string;
+  receipt?: {
+    receiptNo: string;
+    publicCode: string;
+    issuedAt: string;
+  } | null;
+}
+
+export function PaymentHub({
+  invoiceId,
+  invoiceNo,
+  chargedPesewas,
+  paidPesewas,
+  balancePesewas,
+  initialPayments,
+}: {
+  invoiceId?: string;
+  invoiceNo?: string;
+  chargedPesewas: number;
+  paidPesewas: number;
+  balancePesewas: number;
+  initialPayments: PaymentItem[];
+}) {
+  const router = useRouter();
+  const [method, setMethod] = useState<"momo" | "card" | "bank_transfer">("momo");
+  const [amountGhs, setAmountGhs] = useState(
+    balancePesewas > 0 ? String(balancePesewas / 100) : ""
+  );
+  const [proofRef, setProofRef] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  const minDepositPesewas = Math.min(balancePesewas, Math.ceil(chargedPesewas * 0.5));
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!invoiceId) return;
+    const pesewas = Math.round(Number(amountGhs) * 100);
+    if (!Number.isFinite(pesewas) || pesewas <= 0) {
+      setError("Enter a valid amount in Ghana cedis.");
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+    setSuccessMsg(null);
+    try {
+      const channel = method === "bank_transfer" ? "offline" : "online";
+      const res = await fetch("/api/v1/payments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          invoiceId,
+          amountPesewas: pesewas,
+          method,
+          channel,
+          proofReference: proofRef || undefined,
+          idempotencyKey: crypto.randomUUID(),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.detail ?? "Payment could not be submitted.");
+        return;
+      }
+      setSuccessMsg(
+        channel === "online"
+          ? "Gateway confirmed your Mobile Money/Card payment. It is now with management for approval."
+          : "Offline bank transfer proof submitted. Management will verify against the statement."
+      );
+      setProofRef("");
+      router.refresh();
+    } catch {
+      setError("Network error while submitting payment.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-heading text-2xl font-bold text-[#0E4A46]">
+          Payments &amp; Official Receipts
+        </h1>
+        <p className="text-sm text-[#4B5955]">
+          Every payment goes through management approval before updating your balance and issuing a QR receipt.
+        </p>
+      </div>
+
+      {/* Invoice Summary Bar */}
+      {invoiceId ? (
+        <div className="grid gap-4 sm:grid-cols-3 rounded-[10px] border border-[#DFD6C5] bg-white p-5">
+          <div>
+            <p className="text-xs text-[#4B5955]">Invoice ({invoiceNo})</p>
+            <p className="font-heading text-xl font-bold text-[#1B2321] tabular-nums">
+              {formatGhs(chargedPesewas)}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-[#4B5955]">Approved Payments</p>
+            <p className="font-heading text-xl font-bold text-[#2F7D4F] tabular-nums">
+              {formatGhs(paidPesewas)}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-[#4B5955]">Outstanding Balance</p>
+            <p className="font-heading text-xl font-bold text-[#0E4A46] tabular-nums">
+              {formatGhs(balancePesewas)}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-[10px] border border-[#DFD6C5] bg-white p-6 text-sm text-[#4B5955]">
+          Your invoice will be generated automatically once management approves your accommodation application.
+        </div>
+      )}
+
+      {/* MoMo-First Payment Form */}
+      {invoiceId && balancePesewas > 0 && (
+        <form onSubmit={handleSubmit} className="rounded-[10px] border border-[#DFD6C5] bg-white p-6 space-y-5">
+          <h2 className="font-heading text-lg font-bold text-[#0E4A46] flex items-center gap-2">
+            <Smartphone className="h-5 w-5" aria-hidden="true" />
+            <span>Make a Payment</span>
+          </h2>
+
+          {error && (
+            <div role="alert" className="rounded-[8px] border border-[#E8BDBD] bg-[#FBEAEA] px-4 py-2.5 text-sm text-[#8B2323]">
+              {error}
+            </div>
+          )}
+          {successMsg && (
+            <div role="status" className="rounded-[8px] border border-[#B9DFC8] bg-[#E6F3EB] px-4 py-2.5 text-sm text-[#1E5936]">
+              {successMsg}
+            </div>
+          )}
+
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            {[
+              { id: "momo", title: "Mobile Money", sub: "MTN · Telecel · AT" },
+              { id: "card", title: "Debit / Credit Card", sub: "Visa · Mastercard" },
+              { id: "bank_transfer", title: "I Paid Offline", sub: "Bank slip / Cash ref" },
+            ].map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setMethod(opt.id as "momo" | "card" | "bank_transfer")}
+                className={`rounded-[8px] border p-3.5 text-left transition-colors ${
+                  method === opt.id
+                    ? "border-[#0E4A46] bg-[#E4F0EF]/50 ring-1 ring-[#0E4A46]"
+                    : "border-[#DFD6C5] bg-[#FAF6EF]"
+                }`}
+              >
+                <span className="block text-sm font-semibold text-[#1B2321]">{opt.title}</span>
+                <span className="block text-xs text-[#4B5955]">{opt.sub}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="space-y-2">
+            <label htmlFor="amountGhs" className="block text-sm font-medium">
+              Amount (GH₵)
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setAmountGhs(String(minDepositPesewas / 100))}
+                className="rounded-[8px] border border-[#DFD6C5] bg-[#F2ECE0] px-3 py-1.5 text-xs font-medium hover:border-[#0E4A46]"
+              >
+                Min Deposit ({formatGhs(minDepositPesewas)})
+              </button>
+              <button
+                type="button"
+                onClick={() => setAmountGhs(String(balancePesewas / 100))}
+                className="rounded-[8px] border border-[#DFD6C5] bg-[#F2ECE0] px-3 py-1.5 text-xs font-medium hover:border-[#0E4A46]"
+              >
+                Full Balance ({formatGhs(balancePesewas)})
+              </button>
+            </div>
+            <input
+              id="amountGhs"
+              type="number"
+              step="0.01"
+              min="1"
+              required
+              value={amountGhs}
+              onChange={(e) => setAmountGhs(e.target.value)}
+              className="w-full sm:max-w-xs min-h-[44px] rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-3.5 tabular-nums font-semibold"
+            />
+          </div>
+
+          {method === "bank_transfer" && (
+            <div>
+              <label htmlFor="proofRef" className="block text-sm font-medium mb-1">
+                Bank slip or transfer reference
+              </label>
+              <input
+                id="proofRef"
+                required
+                placeholder="e.g. GCB-SLIP-998120"
+                value={proofRef}
+                onChange={(e) => setProofRef(e.target.value)}
+                className="w-full sm:max-w-md min-h-[44px] rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-3.5"
+              />
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="min-h-[46px] inline-flex items-center justify-center gap-2 rounded-[8px] bg-[#B34E28] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#963F1E] transition-colors disabled:opacity-60"
+          >
+            {submitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <span>Submitting payment…</span>
+              </>
+            ) : (
+              <span>
+                {method === "bank_transfer" ? "Submit Offline Proof" : "Pay via Paystack"}
+              </span>
+            )}
+          </button>
+        </form>
+      )}
+
+      {/* 4-Step Payment Timeline (FR-F4) */}
+      <section className="space-y-4">
+        <h2 className="font-heading text-lg font-bold text-[#0E4A46]">
+          Payment History &amp; 4-Step Approval Timeline
+        </h2>
+
+        {initialPayments.length === 0 ? (
+          <div className="rounded-[10px] border border-[#DFD6C5] bg-white p-6 text-sm text-[#4B5955]">
+            No payments recorded yet. Submitted payments and QR receipts appear here.
+          </div>
+        ) : (
+          initialPayments.map((p) => {
+            const gatewayDone = p.channel === "offline" || p.gatewayStatus === "confirmed";
+            const approved = p.decision === "approved";
+            const rejected = p.decision === "rejected";
+            const steps = [
+              { label: "Submitted", done: true, sub: formatAccraDateTime(p.createdAt) },
+              {
+                label: p.channel === "offline" ? "Proof attached" : "Gateway confirmed",
+                done: gatewayDone,
+                sub: p.gatewayReference ?? p.proofReference ?? "Offline receipt",
+              },
+              {
+                label: "With management",
+                done: gatewayDone,
+                sub: approved || rejected ? "Reviewed" : "In approval queue",
+              },
+              {
+                label: rejected ? "Rejected" : "Approved & Receipt",
+                done: approved,
+                failed: rejected,
+                sub: p.decidedAt ? formatAccraDateTime(p.decidedAt) : "Awaiting manager",
+              },
+            ];
+
+            return (
+              <article key={p.id} className="rounded-[10px] border border-[#DFD6C5] bg-white p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="font-heading text-lg font-bold text-[#1B2321] tabular-nums">
+                      {formatGhs(p.amountPesewas)}
+                    </p>
+                    <p className="text-xs text-[#4B5955] uppercase">
+                      {p.method} · {p.channel}
+                    </p>
+                  </div>
+                  <StatusChip
+                    label={
+                      approved
+                        ? "Approved"
+                        : rejected
+                          ? "Rejected"
+                          : "With management for approval"
+                    }
+                    tone={approved ? "moss" : rejected ? "brick" : "amber"}
+                    icon={approved ? "check" : rejected ? "x" : "clock"}
+                  />
+                </div>
+
+                <ol className="grid gap-2 sm:grid-cols-4">
+                  {steps.map((s) => (
+                    <li
+                      key={s.label}
+                      className={`rounded-[8px] border p-2.5 text-xs ${
+                        s.failed
+                          ? "border-[#E8BDBD] bg-[#FBEAEA] text-[#8B2323]"
+                          : s.done
+                            ? "border-[#B9DFC8] bg-[#E6F3EB] text-[#1E5936]"
+                            : "border-[#DFD6C5] bg-[#FAF6EF] text-[#4B5955]"
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5 font-semibold">
+                        {s.failed ? (
+                          <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        ) : s.done ? (
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        )}
+                        <span>{s.label}</span>
+                      </div>
+                      <p className="mt-1 text-[11px] opacity-85 truncate">{s.sub}</p>
+                    </li>
+                  ))}
+                </ol>
+
+                {rejected && p.decisionNote && (
+                  <p className="text-xs text-[#8B2323] bg-[#FBEAEA] rounded-[8px] px-3 py-2">
+                    <strong>Reason:</strong> {p.decisionNote}
+                  </p>
+                )}
+
+                {p.receipt && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#F2ECE0] pt-3">
+                    <div className="text-xs text-[#1B2321]">
+                      <span className="font-semibold">Receipt {p.receipt.receiptNo}</span> · Code{" "}
+                      <code className="rounded bg-[#F2ECE0] px-1.5 py-0.5 font-mono">
+                        {p.receipt.publicCode}
+                      </code>
+                    </div>
+                    <Link
+                      href={`/receipts/verify/${p.receipt.publicCode}`}
+                      className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#0E4A46] px-3 py-1.5 text-xs font-semibold text-[#0E4A46] hover:bg-[#0E4A46] hover:text-white transition-colors"
+                    >
+                      <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Open QR Verification</span>
+                    </Link>
+                  </div>
+                )}
+              </article>
+            );
+          })
+        )}
+      </section>
+    </div>
+  );
+}
