@@ -13,6 +13,8 @@ import type {
   DataRequestRecord,
   DocumentKind,
   ExpenseRecord,
+  IncidentRecord,
+  IncidentStatus,
   InspectionRecord,
   InvoiceRecord,
   LaundryRequestRecord,
@@ -80,6 +82,7 @@ export class TewuEngine {
   maintenanceRequests: MaintenanceRecord[] = [];
   visitors: VisitorRecord[] = [];
   inspections: InspectionRecord[] = [];
+  incidents: IncidentRecord[] = [];
   consents: ConsentRecord[] = [];
   dataRequests: DataRequestRecord[] = [];
   documents: StudentDocumentRecord[] = [];
@@ -682,10 +685,47 @@ export class TewuEngine {
       id: "ins-1",
       roomNumber: "034",
       inspectorId: "usr-porter-1",
+      inspectorName: "Samuel Tetteh",
       score: 96,
-      notes: "Excellent condition on check-in inspection.",
+      notes: "Excellent condition on check-in inspection. Locks, AC, and lighting verified.",
+      checklist: {
+        cleanliness: true,
+        electrical: true,
+        plumbing: true,
+        locks: true,
+        furniture: true,
+        inventory: true,
+      },
       inspectedAt: "2026-09-02T11:30:00Z",
     });
+
+    this.incidents.push(
+      {
+        id: "inc-1",
+        category: "Curfew / Visitor",
+        severity: "low",
+        location: "Main Gate · Ground Floor",
+        description: "Visitor remained in study corridor 15 minutes past 20:00 closing time.",
+        actionTaken: "Politely escorted visitor to front desk and signed out in register.",
+        status: "resolved",
+        reportedBy: "usr-porter-1",
+        reporterName: "Samuel Tetteh",
+        createdAt: new Date(Date.now() - 18 * 3_600_000).toISOString(),
+        resolvedAt: new Date(Date.now() - 17.5 * 3_600_000).toISOString(),
+      },
+      {
+        id: "inc-2",
+        category: "Safety / Health",
+        severity: "medium",
+        location: "3rd Floor · East Stairwell",
+        description: "Emergency exit bulb flickering during evening patrol.",
+        actionTaken: "Logged maintenance fault and placed temporary corridor lamp.",
+        status: "open",
+        reportedBy: "usr-porter-1",
+        reporterName: "Samuel Tetteh",
+        createdAt: new Date(Date.now() - 4 * 3_600_000).toISOString(),
+      }
+    );
 
     // 5. Seed student documents, announcements, and in-app notifications
     this.documents.push(
@@ -1413,6 +1453,32 @@ export class TewuEngine {
     return alloc;
   }
 
+  checkOutAllocation(allocationId: string, actorId: string, actorRole: RoleName, notes: string): AllocationRecord {
+    const alloc = this.allocations.find((a) => a.id === allocationId);
+    if (!alloc) throw new DomainError(404, "allocation.not_found", "Allocation not found");
+    if (alloc.status !== "active") {
+      throw new DomainError(
+        409,
+        "checkout.precondition_failed",
+        "Only active stays can be checked out"
+      );
+    }
+    alloc.status = "completed";
+    alloc.checkedOutAt = new Date().toISOString();
+    alloc.checkoutNotes = notes;
+    const bk = this.bookings.find((b) => b.id === alloc.bookingId);
+    if (bk) bk.status = "completed";
+    this.logAudit(
+      actorId,
+      actorRole,
+      "allocation.checked_out",
+      "allocation",
+      alloc.id,
+      `Checked out Room ${alloc.roomNumber} ${alloc.bedNumber}`
+    );
+    return alloc;
+  }
+
   // ---- Laundry, Maintenance, Visitors, Inspections, Privacy ----
   createLaundry(studentId: string, itemCount: number, notes?: string): LaundryRequestRecord {
     const stu = this.students.find((s) => s.id === studentId);
@@ -1503,24 +1569,91 @@ export class TewuEngine {
     return rec;
   }
 
+  checkOutVisitor(visitorId: string, actorId: string, actorRole: RoleName): VisitorRecord {
+    const vis = this.visitors.find((v) => v.id === visitorId);
+    if (!vis) throw new DomainError(404, "visitor.not_found", "Visitor record not found");
+    if (vis.timeOut) return vis;
+    vis.timeOut = new Date().toISOString();
+    this.logAudit(
+      actorId,
+      actorRole,
+      "visitor.checked_out",
+      "visitor",
+      vis.id,
+      `Signed out visitor ${vis.visitorName} (Room ${vis.roomNumber})`
+    );
+    return vis;
+  }
+
   logInspection(input: {
     roomNumber: string;
     inspectorId: string;
+    inspectorName?: string;
     score: number;
     notes: string;
+    checklist?: Record<string, boolean>;
     syncedFromOffline?: boolean;
   }): InspectionRecord {
     const rec: InspectionRecord = {
       id: `ins-${crypto.randomUUID().slice(0, 8)}`,
       roomNumber: input.roomNumber,
       inspectorId: input.inspectorId,
+      inspectorName: input.inspectorName,
       score: input.score,
       notes: input.notes,
+      checklist: input.checklist,
       inspectedAt: new Date().toISOString(),
       syncedFromOffline: input.syncedFromOffline,
     };
     this.inspections.unshift(rec);
     return rec;
+  }
+
+  logIncident(input: {
+    category: IncidentRecord["category"];
+    severity: IncidentRecord["severity"];
+    location: string;
+    description: string;
+    actionTaken: string;
+    reportedBy: string;
+    reporterName: string;
+  }): IncidentRecord {
+    const rec: IncidentRecord = {
+      id: `inc-${crypto.randomUUID().slice(0, 8)}`,
+      category: input.category,
+      severity: input.severity,
+      location: input.location,
+      description: input.description,
+      actionTaken: input.actionTaken,
+      status: input.severity === "critical" || input.severity === "high" ? "escalated" : "open",
+      reportedBy: input.reportedBy,
+      reporterName: input.reporterName,
+      createdAt: new Date().toISOString(),
+    };
+    this.incidents.unshift(rec);
+    this.logAudit(
+      input.reportedBy,
+      "porter",
+      "incident.logged",
+      "incident",
+      rec.id,
+      `[${rec.severity.toUpperCase()}] ${rec.category} at ${rec.location}`
+    );
+    return rec;
+  }
+
+  updateIncidentStatus(
+    incidentId: string,
+    status: IncidentStatus,
+    actorId: string,
+    actorRole: RoleName
+  ): IncidentRecord {
+    const inc = this.incidents.find((i) => i.id === incidentId);
+    if (!inc) throw new DomainError(404, "incident.not_found", "Incident record not found");
+    inc.status = status;
+    inc.resolvedAt = status === "resolved" ? new Date().toISOString() : undefined;
+    this.logAudit(actorId, actorRole, `incident.${status}`, "incident", inc.id, `Updated incident ${inc.id} to ${status}`);
+    return inc;
   }
 
   createDataRequest(

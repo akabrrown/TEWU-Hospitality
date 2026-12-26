@@ -68,8 +68,13 @@ const ROLE_NAV: Record<RoleName, NavItem[]> = {
     { href: "/student/profile", label: "Profile & Privacy", mobileLabel: "Profile", group: "Account", icon: "user" },
   ],
   porter: [
-    { href: "/porter", label: "Desk & Ops", mobileLabel: "Desk", group: "Operations", icon: "map" },
-    { href: "/manager/floor-map", label: "Floor Map", mobileLabel: "Map", group: "Operations", icon: "inspect" },
+    { href: "/porter", label: "Desk Overview", mobileLabel: "Desk", group: "Front Desk", icon: "home" },
+    { href: "/porter/check-in", label: "Check-In & Out", mobileLabel: "Check-In", group: "Front Desk", icon: "inspect" },
+    { href: "/porter/visitors", label: "Visitor Log", mobileLabel: "Visitors", group: "Front Desk", icon: "users" },
+    { href: "/porter/inspections", label: "Inspections", mobileLabel: "Inspect", group: "Floor Ops", icon: "room" },
+    { href: "/porter/incidents", label: "Incidents & Faults", mobileLabel: "Alerts", group: "Floor Ops", icon: "shield" },
+    { href: "/porter/residents", label: "Residents", mobileLabel: "Residents", group: "Floor Ops", icon: "user" },
+    { href: "/manager/floor-map", label: "Floor Map", mobileLabel: "Map", group: "Floor Ops", icon: "map" },
   ],
   manager: [
     { href: "/manager", label: "Overview", mobileLabel: "Home", group: "Operations", icon: "home" },

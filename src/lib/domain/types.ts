@@ -239,10 +239,29 @@ export interface InspectionRecord {
   id: string;
   roomNumber: string;
   inspectorId: string;
+  inspectorName?: string;
   score: number;
   notes: string;
+  checklist?: Record<string, boolean>;
   inspectedAt: string;
   syncedFromOffline?: boolean;
+}
+
+export type IncidentSeverity = "low" | "medium" | "high" | "critical";
+export type IncidentStatus = "open" | "escalated" | "resolved";
+
+export interface IncidentRecord {
+  id: string;
+  category: "Security" | "Curfew / Visitor" | "Noise / Conduct" | "Safety / Health" | "Property Damage" | "Other";
+  severity: IncidentSeverity;
+  location: string;
+  description: string;
+  actionTaken: string;
+  status: IncidentStatus;
+  reportedBy: string;
+  reporterName: string;
+  createdAt: string;
+  resolvedAt?: string;
 }
 
 export interface ConsentRecord {

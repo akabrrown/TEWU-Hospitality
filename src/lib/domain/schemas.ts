@@ -106,17 +106,45 @@ export const createMaintenanceSchema = z.object({
 });
 
 export const createVisitorSchema = z.object({
-  visitorName: z.string().trim().min(2),
+  visitorName: z.string().trim().min(2, "Enter visitor's full name"),
   idType: z.enum(["Ghana Card", "Student ID", "Passport", "Voter ID"]),
-  idLast4: z.string().trim().length(4, "Enter only the last 4 characters of the ID"),
-  hostStudentId: z.string().min(1),
+  idLast4: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9]{4}$/, "Enter exactly the last 4 alphanumeric ID characters"),
+  hostStudentId: z.string().min(1, "Select the host resident"),
+});
+
+export const checkOutVisitorSchema = z.object({
+  visitorId: z.string().min(1, "Visitor ID is required"),
 });
 
 export const createInspectionSchema = z.object({
-  roomNumber: z.string().min(1),
-  score: z.number().int().min(0).max(100),
-  notes: z.string().trim().max(500),
+  roomNumber: z.string().trim().min(1, "Select a room number"),
+  score: z.number().int().min(0, "Score must be 0–100").max(100, "Score must be 0–100"),
+  notes: z.string().trim().min(3, "Add brief inspection findings").max(500),
+  checklist: z.record(z.boolean()).optional(),
   syncedFromOffline: z.boolean().optional(),
+});
+
+export const createIncidentSchema = z.object({
+  category: z.enum([
+    "Security",
+    "Curfew / Visitor",
+    "Noise / Conduct",
+    "Safety / Health",
+    "Property Damage",
+    "Other",
+  ]),
+  severity: z.enum(["low", "medium", "high", "critical"]),
+  location: z.string().trim().min(2, "Enter room number or floor/area"),
+  description: z.string().trim().min(8, "Describe what happened (at least 8 characters)").max(600),
+  actionTaken: z.string().trim().min(4, "Record the immediate action taken").max(400),
+});
+
+export const updateIncidentStatusSchema = z.object({
+  incidentId: z.string().min(1),
+  status: z.enum(["open", "escalated", "resolved"]),
 });
 
 export const createDataRequestSchema = z.object({
