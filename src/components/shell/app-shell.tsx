@@ -15,7 +15,6 @@ import {
   Home,
   LayoutGrid,
   LogOut,
-  Menu,
   PanelLeftClose,
   PanelLeftOpen,
   Phone,
@@ -457,39 +456,70 @@ export function AppShell({
         </div>
       </div>
 
-      {/* Mobile Floating Translucent Glass Pill Dock */}
-      <nav
-        aria-label="Mobile navigation"
-        className="fixed inset-x-3 bottom-3 z-30 flex md:hidden items-center justify-between rounded-full border border-white/65 bg-[#FAF6EF]/68 px-2 py-1.5 text-[#1B2321] shadow-[0_12px_36px_rgba(14,74,70,0.16)] ring-1 ring-[#0E4A46]/12 backdrop-blur-xl supports-[backdrop-filter]:bg-[#FAF6EF]/55"
-      >
-        {navItems.slice(0, 4).map((item) => {
-          const active = pathname === item.href;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[10px] font-semibold transition-all ${
-                active
-                  ? "bg-[#0E4A46] text-white shadow-xs"
-                  : "text-[#1B2321]/80 hover:text-[#0E4A46]"
-              }`}
-            >
-              <NavIcon name={item.icon} />
-              <span className="truncate max-w-[66px]">{item.mobileLabel}</span>
-            </Link>
-          );
-        })}
-        {navItems.length > 4 && (
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(true)}
-            className="flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[10px] font-semibold text-[#1B2321]/80 hover:text-[#0E4A46]"
+      {/* Mobile Split Liquid-Glass Architectural Dock */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-[max(0.85rem,env(safe-area-inset-bottom))] z-30 flex md:hidden justify-center px-3.5">
+        <div className="pointer-events-auto flex w-full max-w-[420px] items-center gap-2.5">
+          {/* Primary Frosted Glass Capsule with Expanding Active Pill */}
+          <nav
+            aria-label="Mobile navigation"
+            className="flex flex-1 items-center justify-between gap-1 rounded-full border border-white/80 bg-[#FAF6EF]/58 p-1.5 shadow-[0_14px_38px_rgba(14,74,70,0.16),inset_0_1px_1px_rgba(255,255,255,0.92)] ring-1 ring-[#0E4A46]/10 backdrop-blur-2xl backdrop-saturate-150"
           >
-            <Menu className="h-4 w-4" />
-            <span>More</span>
-          </button>
-        )}
-      </nav>
+            {navItems.slice(0, 4).map((item) => {
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-label={item.label}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex min-h-[44px] items-center justify-center rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 ${
+                    active
+                      ? "flex-[1.55] gap-2 bg-[#0E4A46] px-4 text-[#FAF6EF] shadow-[0_6px_18px_rgba(14,74,70,0.28)]"
+                      : "flex-1 px-2 text-[#1B2321]/75 hover:bg-white/55 hover:text-[#0E4A46]"
+                  }`}
+                >
+                  <NavIcon name={item.icon} />
+                  {active && (
+                    <span className="text-[12px] font-semibold tracking-tight whitespace-nowrap">
+                      {item.mobileLabel}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Detached Liquid-Glass Menu Orb */}
+          {navItems.length > 4 && (() => {
+            const inMoreSection = navItems.slice(4).some((n) => n.href === pathname);
+            return (
+              <button
+                type="button"
+                aria-label={mobileMenuOpen ? "Close more menu" : "Open more destinations"}
+                aria-expanded={mobileMenuOpen}
+                onClick={() => setMobileMenuOpen((v) => !v)}
+                className={`relative flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-full border transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 backdrop-blur-2xl backdrop-saturate-150 ${
+                  mobileMenuOpen || inMoreSection
+                    ? "border-[#0E4A46]/30 bg-[#0E4A46] text-[#FAF6EF] shadow-[0_12px_28px_rgba(14,74,70,0.32)]"
+                    : "border-white/80 bg-[#FAF6EF]/62 text-[#0E4A46] shadow-[0_14px_36px_rgba(14,74,70,0.16),inset_0_1px_1px_rgba(255,255,255,0.92)] ring-1 ring-[#0E4A46]/10 hover:bg-white/80"
+                }`}
+              >
+                {mobileMenuOpen ? (
+                  <X className="h-5 w-5" aria-hidden="true" />
+                ) : (
+                  <LayoutGrid className="h-5 w-5" aria-hidden="true" />
+                )}
+                {inMoreSection && !mobileMenuOpen && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-[#C8A252] ring-2 ring-[#0E4A46]"
+                  />
+                )}
+              </button>
+            );
+          })()}
+        </div>
+      </div>
 
       {/* Mobile Warm Ivory Bottom Sheet (Airbnb / iOS Style) */}
       {mobileMenuOpen && (
