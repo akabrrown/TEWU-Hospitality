@@ -1706,6 +1706,184 @@ export class TewuEngine {
     return pass;
   }
 
+  // ---- Manager Workflows: Documents, Maintenance, Complaints, Expenses, Refunds, Announcements ----
+  verifyDocument(
+    docId: string,
+    decision: "verified" | "rejected",
+    actorId: string,
+    actorRole: RoleName,
+    reason?: string
+  ): StudentDocumentRecord {
+    const doc = this.documents.find((d) => d.id === docId);
+    if (!doc) throw new DomainError(404, "document.not_found", "Document not found");
+    doc.verificationStatus = decision;
+    doc.rejectionReason = decision === "rejected" ? reason : undefined;
+
+    const stu = this.students.find((s) => s.id === doc.studentId);
+    if (stu) {
+      const stuDocs = this.documents.filter((d) => d.studentId === stu.id);
+      stu.documentsVerified =
+        stuDocs.length > 0 && stuDocs.every((d) => d.verificationStatus === "verified");
+    }
+
+    this.logAudit(
+      actorId,
+      actorRole,
+      `document.${decision}`,
+      "student_document",
+      doc.id,
+      `${decision === "verified" ? "Verified" : "Rejected"} ${doc.type} for ${stu?.fullName ?? doc.studentId}`
+    );
+    return doc;
+  }
+
+  updateMaintenanceStatus(
+    ticketId: string,
+    status: MaintenanceRecord["status"],
+    actorId: string,
+    actorRole: RoleName
+  ): MaintenanceRecord {
+    const ticket = this.maintenanceRequests.find((m) => m.id === ticketId);
+    if (!ticket) throw new DomainError(404, "maintenance.not_found", "Maintenance ticket not found");
+    ticket.status = status;
+    ticket.resolvedAt = status === "resolved" || status === "closed" ? new Date().toISOString() : undefined;
+    this.logAudit(
+      actorId,
+      actorRole,
+      `maintenance.${status}`,
+      "maintenance_request",
+      ticket.id,
+      `Updated Room ${ticket.roomNumber} (${ticket.category}) to ${status}`
+    );
+    return ticket;
+  }
+
+  updateComplaintStatus(
+    complaintId: string,
+    status: ComplaintRecord["status"],
+    actorId: string,
+    actorRole: RoleName
+  ): ComplaintRecord {
+    const cmp = this.complaints.find((c) => c.id === complaintId);
+    if (!cmp) throw new DomainError(404, "complaint.not_found", "Complaint not found");
+    cmp.status = status;
+    this.logAudit(
+      actorId,
+      actorRole,
+      `complaint.${status}`,
+      "complaint",
+      cmp.id,
+      `Updated confidential complaint ${cmp.id} to ${status}`
+    );
+    return cmp;
+  }
+
+  recordExpense(input: {
+    category: string;
+    amountPesewas: number;
+    incurredOn: string;
+    description: string;
+    recordedBy: string;
+    actorRole: RoleName;
+  }): ExpenseRecord {
+    const rec: ExpenseRecord = {
+      id: `exp-${crypto.randomUUID().slice(0, 8)}`,
+      category: input.category,
+      amountPesewas: input.amountPesewas,
+      incurredOn: input.incurredOn,
+      description: input.description,
+      recordedBy: input.recordedBy,
+      status: "pending",
+    };
+    this.expenses.unshift(rec);
+    this.logAudit(
+      input.recordedBy,
+      input.actorRole,
+      "expense.recorded",
+      "expense",
+      rec.id,
+      `Recorded ${rec.category} expense (${rec.amountPesewas} pesewas) awaiting Owner approval`
+    );
+    return rec;
+  }
+
+  requestRefund(input: {
+    paymentId: string;
+    amountPesewas: number;
+    reason: string;
+    requestedBy: string;
+    actorRole: RoleName;
+  }): RefundRecord {
+    const pay = this.payments.find((p) => p.id === input.paymentId);
+    if (!pay) throw new DomainError(404, "payment.not_found", "Payment not found");
+    if (pay.decision !== "approved") {
+      throw new DomainError(409, "refund.not_approved_payment", "Only approved payments can be refunded");
+    }
+    if (input.amountPesewas > pay.amountPesewas) {
+      throw new DomainError(400, "refund.exceeds_payment", "Refund amount cannot exceed original payment");
+    }
+    const rec: RefundRecord = {
+      id: `ref-${crypto.randomUUID().slice(0, 8)}`,
+      paymentId: pay.id,
+      invoiceId: pay.invoiceId,
+      amountPesewas: input.amountPesewas,
+      reason: input.reason,
+      status: "pending",
+      requestedBy: input.requestedBy,
+      createdAt: new Date().toISOString(),
+    };
+    this.refunds.unshift(rec);
+    this.logAudit(
+      input.requestedBy,
+      input.actorRole,
+      "refund.requested",
+      "refund",
+      rec.id,
+      `Requested refund of ${rec.amountPesewas} pesewas on payment ${pay.id} (awaiting Owner approval)`
+    );
+    return rec;
+  }
+
+  publishAnnouncement(input: {
+    title: string;
+    body: string;
+    audience: string;
+    actorId: string;
+    actorRole: RoleName;
+  }): AnnouncementRecord {
+    const rec: AnnouncementRecord = {
+      id: `ann-${crypto.randomUUID().slice(0, 8)}`,
+      title: input.title,
+      body: input.body,
+      audience: input.audience,
+      publishedAt: new Date().toISOString(),
+    };
+    this.announcements.unshift(rec);
+    this.logAudit(
+      input.actorId,
+      input.actorRole,
+      "announcement.published",
+      "announcement",
+      rec.id,
+      `Published announcement "${rec.title}" to ${rec.audience}`
+    );
+    return rec;
+  }
+
+  deleteAnnouncement(announcementId: string, actorId: string, actorRole: RoleName): void {
+    const idx = this.announcements.findIndex((a) => a.id === announcementId);
+    if (idx === -1) throw new DomainError(404, "announcement.not_found", "Announcement not found");
+    const [removed] = this.announcements.splice(idx, 1);
+    this.logAudit(
+      actorId,
+      actorRole,
+      "announcement.deleted",
+      "announcement",
+      announcementId,
+      `Removed announcement "${removed?.title ?? announcementId}"`
+    );
+  }
+
   logInspection(input: {
     roomNumber: string;
     inspectorId: string;
@@ -1990,6 +2168,7 @@ export const tewuEngine: TewuEngine =
   Array.isArray(existingEngine.incidents) &&
   Array.isArray(existingEngine.visitorPasses) &&
   typeof existingEngine.createVisitorPass === "function" &&
-  typeof existingEngine.lookupVisitorPass === "function"
+  typeof existingEngine.verifyDocument === "function" &&
+  typeof existingEngine.publishAnnouncement === "function"
     ? existingEngine
     : (globalForEngine.__tewuEngine = new TewuEngine());

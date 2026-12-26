@@ -215,3 +215,51 @@ export const createComplaintSchema = z.object({
   subject: z.string().trim().min(4, "Enter a short subject (min 4 characters)").max(120),
   description: z.string().trim().min(10, "Describe your concern clearly (min 10 characters)").max(1000),
 });
+
+export const verifyDocumentSchema = z
+  .object({
+    documentId: z.string().min(1, "Document ID is required"),
+    decision: z.enum(["verified", "rejected"]),
+    reason: z.string().trim().optional(),
+  })
+  .refine((v) => v.decision === "verified" || (v.reason && v.reason.length >= 3), {
+    message: "Provide a clear rejection reason (min 3 characters)",
+    path: ["reason"],
+  });
+
+export const updateMaintenanceStatusSchema = z.object({
+  ticketId: z.string().min(1),
+  status: z.enum(["open", "in_progress", "resolved", "closed"]),
+});
+
+export const updateComplaintStatusSchema = z.object({
+  complaintId: z.string().min(1),
+  status: z.enum(["open", "in_review", "resolved"]),
+});
+
+export const recordExpenseSchema = z.object({
+  category: z.enum([
+    "Utilities (ECG & Water)",
+    "Maintenance Supplies",
+    "Generator & Fuel",
+    "Cleaning & Sanitation",
+    "Security & Operations",
+    "Internet & Telecoms",
+    "Other",
+  ]),
+  amountGhs: z.number().positive("Amount must be greater than GH₵ 0"),
+  incurredOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Select the expense date"),
+  description: z.string().trim().min(5, "Describe the expense clearly").max(300),
+});
+
+export const requestRefundSchema = z.object({
+  paymentId: z.string().min(1, "Select an approved payment"),
+  amountGhs: z.number().positive("Refund amount must be greater than GH₵ 0"),
+  reason: z.string().trim().min(6, "Provide a clear refund justification").max(400),
+});
+
+export const createAnnouncementSchema = z.object({
+  title: z.string().trim().min(4, "Enter a clear title (min 4 characters)").max(120),
+  body: z.string().trim().min(10, "Write the announcement message (min 10 characters)").max(1000),
+  audience: z.enum(["All Residents", "Ground – 2nd Floor", "3rd – 5th Floor", "New Applicants"]),
+});

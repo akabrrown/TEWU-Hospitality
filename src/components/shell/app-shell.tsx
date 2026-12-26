@@ -80,7 +80,11 @@ const ROLE_NAV: Record<RoleName, NavItem[]> = {
     { href: "/manager", label: "Overview", mobileLabel: "Home", group: "Operations", icon: "home" },
     { href: "/manager/floor-map", label: "Floor Map", mobileLabel: "Map", group: "Operations", icon: "map" },
     { href: "/manager/payments", label: "Payment Queue", mobileLabel: "Queue", group: "Finance", icon: "pay" },
+    { href: "/manager/students", label: "Students & Docs", mobileLabel: "Students", group: "Residents", icon: "users" },
+    { href: "/manager/maintenance", label: "Maintenance & Cases", mobileLabel: "Repairs", group: "Operations", icon: "wrench" },
+    { href: "/manager/expenses", label: "Expenses & Refunds", mobileLabel: "Expenses", group: "Finance", icon: "docs" },
     { href: "/manager/reconciliation", label: "Reconciliation", mobileLabel: "Recon", group: "Finance", icon: "chart" },
+    { href: "/manager/announcements", label: "Announcements", mobileLabel: "Notices", group: "Residents", icon: "bell" },
     { href: "/laundry", label: "Laundry", mobileLabel: "Laundry", group: "Operations", icon: "laundry" },
   ],
   owner: [
