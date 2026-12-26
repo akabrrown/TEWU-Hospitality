@@ -16,6 +16,13 @@ interface MaintenanceItem {
   createdAt: string;
 }
 
+const PRIORITIES = [
+  { id: "low", label: "Low" },
+  { id: "medium", label: "Medium" },
+  { id: "high", label: "High" },
+  { id: "urgent", label: "Urgent" },
+];
+
 export default function StudentMaintenancePage() {
   const [items, setItems] = useState<MaintenanceItem[]>([]);
   const [roomNumber, setRoomNumber] = useState("034");
@@ -52,56 +59,78 @@ export default function StudentMaintenancePage() {
   }
 
   return (
-    <AppShell role="student" userName="Student">
+    <AppShell role="student" userName="Resident">
       <div className="space-y-6">
         <div>
-          <h1 className="font-heading text-2xl font-bold text-[#0E4A46]">Maintenance &amp; Complaints</h1>
-          <p className="text-sm text-[#4B5955]">Report room faults directly to hostel maintenance and track resolution.</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#B34E28]">
+            Room Care &amp; Support
+          </p>
+          <h1 className="mt-1 font-heading text-2xl sm:text-3xl font-bold text-[#1B2321]">
+            Maintenance &amp; Faults
+          </h1>
         </div>
 
-        <form onSubmit={handleSubmit} className="rounded-[10px] border border-[#DFD6C5] bg-white p-5 space-y-4">
-          <div className="grid gap-4 sm:grid-cols-3">
+        <form
+          onSubmit={handleSubmit}
+          className="rounded-[14px] border border-[#DFD6C5] bg-white p-6 space-y-5"
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="roomNumber" className="block text-sm font-medium mb-1">Room number</label>
+              <label htmlFor="roomNumber" className="block text-sm font-medium mb-1.5">
+                Room number
+              </label>
               <input
                 id="roomNumber"
                 required
                 value={roomNumber}
                 onChange={(e) => setRoomNumber(e.target.value)}
-                className="w-full min-h-[44px] rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-3.5"
+                className="w-full min-h-[46px] rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-4 font-semibold tabular-nums"
               />
             </div>
             <div>
-              <label htmlFor="category" className="block text-sm font-medium mb-1">Category</label>
+              <label htmlFor="category" className="block text-sm font-medium mb-1.5">
+                Fault category
+              </label>
               <select
                 id="category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full min-h-[44px] rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-3"
+                className="w-full min-h-[46px] rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-3.5"
               >
                 {["Plumbing", "Electrical", "Furniture", "Air Conditioning", "Security", "Other"].map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>
             </div>
-            <div>
-              <label htmlFor="priority" className="block text-sm font-medium mb-1">Urgency</label>
-              <select
-                id="priority"
-                value={priority}
-                onChange={(e) => setPriority(e.target.value)}
-                className="w-full min-h-[44px] rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-3"
-              >
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-                <option value="urgent">Urgent</option>
-              </select>
+          </div>
+
+          <div className="space-y-2">
+            <span className="block text-sm font-medium">Urgency</span>
+            <div className="grid grid-cols-4 gap-2">
+              {PRIORITIES.map((p) => {
+                const active = priority === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setPriority(p.id)}
+                    className={`min-h-[40px] rounded-[8px] border text-xs font-semibold transition-colors ${
+                      active
+                        ? "border-[#0E4A46] bg-[#0E4A46] text-white"
+                        : "border-[#DFD6C5] bg-[#FAF6EF] text-[#1B2321] hover:border-[#0E4A46]"
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           <div>
-            <label htmlFor="desc" className="block text-sm font-medium mb-1">Description</label>
+            <label htmlFor="desc" className="block text-sm font-medium mb-1.5">
+              Describe the issue
+            </label>
             <textarea
               id="desc"
               rows={3}
@@ -109,15 +138,15 @@ export default function StudentMaintenancePage() {
               minLength={5}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Describe the fault and exact location inside the room"
-              className="w-full rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] p-3"
+              placeholder="e.g. Bathroom tap dripping or desk socket loose"
+              className="w-full rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] p-3.5"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="min-h-[44px] inline-flex items-center gap-2 rounded-[8px] bg-[#0E4A46] px-5 py-2 text-sm font-semibold text-white hover:bg-[#0A3835]"
+            className="min-h-[46px] inline-flex items-center gap-2 rounded-full bg-[#0E4A46] px-6 text-sm font-semibold text-white hover:bg-[#0A3835]"
           >
             {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wrench className="h-4 w-4" />}
             <span>Log Maintenance Ticket</span>
@@ -125,22 +154,38 @@ export default function StudentMaintenancePage() {
         </form>
 
         <div className="space-y-3">
-          {items.map((m) => (
-            <div key={m.id} className="rounded-[10px] border border-[#DFD6C5] bg-white p-4 flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="text-sm font-semibold text-[#1B2321]">
-                  Room {m.roomNumber} · {m.category}
-                </p>
-                <p className="text-sm text-[#4B5955] mt-0.5">{m.description}</p>
-                <p className="text-xs text-[#4B5955] mt-1">{formatAccraDateTime(m.createdAt)}</p>
-              </div>
-              <StatusChip
-                label={m.status.replace("_", " ")}
-                tone={m.status === "resolved" || m.status === "closed" ? "moss" : "amber"}
-                icon="alert"
-              />
+          {items.length === 0 ? (
+            <div className="rounded-[14px] border border-[#DFD6C5] bg-white p-8 text-center space-y-2">
+              <Wrench className="mx-auto h-8 w-8 text-[#0E4A46]/50" aria-hidden="true" />
+              <p className="font-heading text-base font-bold text-[#1B2321]">No open tickets</p>
+              <p className="text-xs text-[#4B5955]">
+                Everything in your room is reported clear. Log any fault above for rapid repair.
+              </p>
             </div>
-          ))}
+          ) : (
+            items.map((m) => (
+              <article
+                key={m.id}
+                className="rounded-[14px] border border-[#DFD6C5] bg-white p-5 flex flex-wrap items-start justify-between gap-3"
+              >
+                <div className="space-y-1">
+                  <p className="font-heading text-sm font-bold text-[#1B2321]">
+                    Room {m.roomNumber} · {m.category}{" "}
+                    <span className="ml-1 rounded-full bg-[#F2ECE0] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#4B5955]">
+                      {m.priority}
+                    </span>
+                  </p>
+                  <p className="text-sm text-[#4B5955]">{m.description}</p>
+                  <p className="text-[11px] text-[#4B5955]">{formatAccraDateTime(m.createdAt)}</p>
+                </div>
+                <StatusChip
+                  label={m.status.replace("_", " ")}
+                  tone={m.status === "resolved" || m.status === "closed" ? "moss" : "amber"}
+                  icon={m.status === "resolved" || m.status === "closed" ? "check" : "alert"}
+                />
+              </article>
+            ))
+          )}
         </div>
       </div>
     </AppShell>

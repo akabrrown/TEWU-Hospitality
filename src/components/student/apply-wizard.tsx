@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { BedDouble, CheckCircle2, Loader2 } from "lucide-react";
 import { formatGhs } from "@/lib/format";
 import { StatusChip } from "@/components/ui/status-chip";
@@ -25,6 +26,19 @@ interface OpenRoomOption {
   freeCount: number;
   beds: { id: string; bedNumber: string; state: string }[];
 }
+
+const CATEGORY_PHOTOS: Record<string, string> = {
+  "2-in-1-standard":
+    "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=700&q=80",
+  "1-in-1-standard":
+    "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=700&q=80",
+  "2-in-1-standard-kitchen":
+    "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=700&q=80",
+  "1-in-1-standard-kitchen":
+    "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=700&q=80",
+  "2-in-1-big-kitchen":
+    "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=700&q=80",
+};
 
 const DRAFT_KEY = "tewu_application_draft_v1";
 
@@ -79,7 +93,6 @@ export function ApplyWizard({
     }
   }, [categorySlug, floorPreference, notes]);
 
-  // Load live open rooms & beds when role has enabled direct student picking
   useEffect(() => {
     if (allocationMode !== "student_picks") return;
     let cancelled = false;
@@ -103,19 +116,28 @@ export function ApplyWizard({
 
   if (hasActiveBooking) {
     return (
-      <div className="rounded-[10px] border border-[#DFD6C5] bg-white p-6 space-y-3">
-        <h2 className="font-heading text-lg font-bold text-[#0E4A46]">
-          Application Already Submitted
-        </h2>
+      <div className="rounded-[16px] border border-[#DFD6C5] bg-white p-8 space-y-4 max-w-xl">
+        <StatusChip label="Application active" tone="moss" icon="check" />
+        <h1 className="font-heading text-2xl font-bold text-[#0E4A46]">
+          You already have a booking for this semester.
+        </h1>
         <p className="text-sm text-[#4B5955]">
-          You already have an active application for this semester. Track status and payments from Student Home.
+          View your room, bed hold timer, and payment timeline from your Resident Overview.
         </p>
-        <Link
-          href="/student"
-          className="inline-flex min-h-[42px] items-center rounded-[8px] bg-[#0E4A46] px-4 py-2 text-sm font-semibold text-white"
-        >
-          Back to Student Home
-        </Link>
+        <div className="flex flex-wrap gap-3 pt-1">
+          <Link
+            href="/student"
+            className="inline-flex min-h-[44px] items-center rounded-full bg-[#0E4A46] px-5 text-sm font-semibold text-white hover:bg-[#0A3835]"
+          >
+            Back to Overview
+          </Link>
+          <Link
+            href="/student/pay"
+            className="inline-flex min-h-[44px] items-center rounded-full border border-[#DFD6C5] bg-white px-5 text-sm font-semibold text-[#1B2321] hover:border-[#0E4A46]"
+          >
+            Payments &amp; Receipts
+          </Link>
+        </div>
       </div>
     );
   }
@@ -145,29 +167,27 @@ export function ApplyWizard({
       router.push("/student");
       router.refresh();
     } catch {
-      setError("Network error while submitting application.");
+      setError("Connection error while submitting application.");
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <form onSubmit={handleSubmit} className="space-y-7">
+      <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="font-heading text-2xl font-bold text-[#0E4A46]">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#B34E28]">
+            2026/2027 · Semester 1
+          </p>
+          <h1 className="mt-1 font-heading text-2xl sm:text-3xl font-bold text-[#1B2321]">
             {allocationMode === "student_picks"
-              ? "Book Your Room & Bed"
+              ? "Choose Your Room & Bed"
               : "Reserve a Room Category"}
           </h1>
-          <p className="text-sm text-[#4B5955]">
-            {allocationMode === "student_picks"
-              ? "Pick an open room & bed below to lock a 48-hour hold, or leave blank for automatic assignment."
-              : "Choose your category and floor preference. Management assigns your exact bed on approval."}
-          </p>
         </div>
         {savedAt && (
-          <span className="text-xs text-[#2F7D4F] flex items-center gap-1">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F3EB] px-3 py-1 text-xs font-medium text-[#1E5936]">
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{savedAt}</span>
           </span>
@@ -175,70 +195,92 @@ export function ApplyWizard({
       </div>
 
       {error && (
-        <div role="alert" className="rounded-[8px] border border-[#E8BDBD] bg-[#FBEAEA] px-4 py-3 text-sm text-[#8B2323]">
+        <div role="alert" className="rounded-[10px] border border-[#E8BDBD] bg-[#FBEAEA] px-4 py-3 text-sm text-[#8B2323]">
           {error}
         </div>
       )}
 
-      {/* Step 1: Room Category */}
+      {/* Photo-Led Room Category Grid */}
       <fieldset className="space-y-3">
-        <legend className="text-sm font-semibold text-[#1B2321]">
-          1. Select Room Category
+        <legend className="font-heading text-sm font-bold text-[#0E4A46]">
+          1. Select Room Type
         </legend>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((cat) => {
             const selected = categorySlug === cat.slug;
+            const photo = CATEGORY_PHOTOS[cat.slug] ?? CATEGORY_PHOTOS["2-in-1-standard"]!;
             return (
               <label
                 key={cat.id}
-                className={`cursor-pointer rounded-[10px] border p-4 transition-colors ${
+                className={`cursor-pointer overflow-hidden rounded-[14px] border bg-white transition-all flex flex-col ${
                   selected
-                    ? "border-[#0E4A46] bg-[#E4F0EF]/40 ring-1 ring-[#0E4A46]"
-                    : "border-[#DFD6C5] bg-white hover:border-[#0E4A46]/60"
+                    ? "border-[#0E4A46] ring-2 ring-[#0E4A46] shadow-[0_8px_24px_rgba(14,74,70,0.1)]"
+                    : "border-[#DFD6C5] hover:border-[#0E4A46]/60"
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                <div className="relative aspect-[16/10] bg-[#F2ECE0]">
+                  <Image
+                    src={photo}
+                    alt={cat.name}
+                    fill
+                    sizes="(max-width: 640px) 100vw, 33vw"
+                    className="object-cover"
+                  />
+                  <div className="absolute top-2.5 right-2.5">
+                    <StatusChip
+                      label={`${cat.freeBeds} open`}
+                      tone={cat.freeBeds > 0 ? "moss" : "brick"}
+                      icon="bed"
+                    />
+                  </div>
+                </div>
+                <div className="p-4 flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
                     <input
                       type="radio"
                       name="categorySlug"
                       value={cat.slug}
                       checked={selected}
                       onChange={() => setCategorySlug(cat.slug)}
-                      className="h-4 w-4 accent-[#0E4A46]"
+                      className="mt-1 h-4 w-4 accent-[#0E4A46]"
                     />
-                    <span className="font-heading text-sm font-bold text-[#1B2321]">
-                      {cat.name}
-                    </span>
+                    <div>
+                      <span className="block font-heading text-sm font-bold text-[#1B2321]">
+                        {cat.name}
+                      </span>
+                      <span className="block text-xs text-[#4B5955]">
+                        {cat.bedsPerRoom === 1 ? "Private room" : "2 beds · Shared"}
+                      </span>
+                    </div>
                   </div>
-                  <StatusChip
-                    label={`${cat.freeBeds} free`}
-                    tone={cat.freeBeds > 0 ? "moss" : "brick"}
-                    icon="bed"
-                  />
+                  <span className="font-heading text-sm font-bold text-[#0E4A46] tabular-nums shrink-0">
+                    {formatGhs(cat.pricePesewas)}
+                  </span>
                 </div>
-                <p className="mt-2 font-heading text-lg font-bold text-[#0E4A46] tabular-nums">
-                  {formatGhs(cat.pricePesewas)}
-                </p>
               </label>
             );
           })}
         </div>
       </fieldset>
 
-      {/* Step 2: Conditional Live Room & Bed Picker (when student_picks mode is active) */}
+      {/* Step 2: Live Room & Bed Picker */}
       {allocationMode === "student_picks" ? (
-        <section className="rounded-[10px] border border-[#DFD6C5] bg-white p-5 space-y-3">
+        <section className="rounded-[14px] border border-[#DFD6C5] bg-white p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-[#1B2321] flex items-center gap-2">
-              <BedDouble className="h-4 w-4 text-[#0E4A46]" aria-hidden="true" />
-              <span>2. Pick Your Exact Room &amp; Bed (48-hour hold)</span>
-            </h2>
+            <div>
+              <h2 className="font-heading text-sm font-bold text-[#0E4A46] flex items-center gap-2">
+                <BedDouble className="h-4 w-4" aria-hidden="true" />
+                <span>2. Pick Your Exact Room &amp; Bed (48-hour hold)</span>
+              </h2>
+              <p className="text-xs text-[#4B5955] mt-0.5">
+                Green beds are open right now. Click one to lock it on submission.
+              </p>
+            </div>
             {selectedBedId && (
               <button
                 type="button"
                 onClick={() => setSelectedBedId("")}
-                className="text-xs font-medium text-[#B34E28] hover:underline"
+                className="text-xs font-semibold text-[#B34E28] hover:underline"
               >
                 Clear selection
               </button>
@@ -246,9 +288,9 @@ export function ApplyWizard({
           </div>
 
           {loadingRooms ? (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="h-16 animate-pulse rounded-[8px] bg-[#F2ECE0]" />
+                <div key={i} className="h-20 animate-pulse rounded-[10px] bg-[#F2ECE0]" />
               ))}
             </div>
           ) : openRooms.length === 0 ? (
@@ -256,15 +298,15 @@ export function ApplyWizard({
               No open beds right now in this category. Submit to join the priority waitlist.
             </p>
           ) : (
-            <div className="grid gap-2.5 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 max-h-72 overflow-y-auto pr-1">
+            <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 max-h-80 overflow-y-auto pr-1">
               {openRooms.map((room) => (
                 <div
                   key={room.id}
-                  className="rounded-[8px] border border-[#DFD6C5] bg-[#FAF6EF] p-2.5 space-y-2"
+                  className="rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] p-3 space-y-2"
                 >
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-heading font-bold text-[#1B2321] tabular-nums">
-                      Rm {room.roomNumber}
+                      Room {room.roomNumber}
                     </span>
                     <span className="text-[10px] text-[#4B5955]">{room.floor}</span>
                   </div>
@@ -278,12 +320,12 @@ export function ApplyWizard({
                           type="button"
                           disabled={!isFree}
                           onClick={() => setSelectedBedId(bed.id)}
-                          className={`flex-1 min-h-[34px] rounded-[6px] border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                          className={`flex-1 min-h-[36px] rounded-[7px] border px-2 py-1 text-[11px] font-semibold transition-colors ${
                             isPicked
                               ? "border-[#B34E28] bg-[#B34E28] text-white"
                               : isFree
                                 ? "border-[#2F7D4F] bg-white text-[#1E5936] hover:bg-[#E6F3EB]"
-                                : "border-[#DFD6C5] bg-[#F2ECE0] text-[#4B5955]/60 cursor-not-allowed line-through"
+                                : "border-[#DFD6C5] bg-[#F2ECE0] text-[#4B5955]/50 cursor-not-allowed line-through"
                           }`}
                         >
                           {bed.bedNumber}
@@ -297,16 +339,16 @@ export function ApplyWizard({
           )}
         </section>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 rounded-[10px] border border-[#DFD6C5] bg-white p-5">
+        <div className="grid gap-4 sm:grid-cols-2 rounded-[14px] border border-[#DFD6C5] bg-white p-5">
           <div>
-            <label htmlFor="floorPref" className="block text-sm font-medium mb-1">
+            <label htmlFor="floorPref" className="block text-sm font-medium mb-1.5">
               2. Floor Preference (optional)
             </label>
             <select
               id="floorPref"
               value={floorPreference}
               onChange={(e) => setFloorPreference(e.target.value)}
-              className="w-full min-h-[44px] rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-3"
+              className="w-full min-h-[46px] rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-3.5"
             >
               <option value="any">No preference (fastest assignment)</option>
               <option value="Ground Floor">Ground Floor</option>
@@ -318,7 +360,7 @@ export function ApplyWizard({
             </select>
           </div>
           <div>
-            <label htmlFor="notes" className="block text-sm font-medium mb-1">
+            <label htmlFor="notes" className="block text-sm font-medium mb-1.5">
               Notes (optional)
             </label>
             <input
@@ -326,24 +368,24 @@ export function ApplyWizard({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="e.g. Ground floor needed for mobility"
-              className="w-full min-h-[44px] rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-3.5"
+              className="w-full min-h-[46px] rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-3.5"
             />
           </div>
         </div>
       )}
 
       {/* House Rules & Submit */}
-      <div className="rounded-[10px] border border-[#DFD6C5] bg-white p-5 space-y-4">
-        <label className="flex items-start gap-2.5 text-sm cursor-pointer">
+      <div className="rounded-[14px] border border-[#DFD6C5] bg-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <label className="flex items-start gap-2.5 text-sm cursor-pointer max-w-xl">
           <input
             type="checkbox"
             checked={acceptHouseRules}
             onChange={(e) => setAcceptHouseRules(e.target.checked)}
             className="mt-1 h-4 w-4 accent-[#0E4A46]"
           />
-          <span>
+          <span className="text-[#4B5955]">
             I accept the{" "}
-            <Link href="/house-rules" className="font-medium text-[#0E4A46] underline">
+            <Link href="/house-rules" className="font-semibold text-[#0E4A46] underline">
               House Rules
             </Link>{" "}
             and understand beds are held for 48 hours pending initial payment approval.
@@ -353,7 +395,7 @@ export function ApplyWizard({
         <button
           type="submit"
           disabled={submitting || !acceptHouseRules}
-          className="min-h-[46px] inline-flex items-center justify-center gap-2 rounded-[8px] bg-[#B34E28] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#963F1E] transition-colors disabled:opacity-50"
+          className="min-h-[48px] shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-[#B34E28] px-7 py-2.5 text-sm font-semibold text-white hover:bg-[#963F1E] transition-colors disabled:opacity-50"
         >
           {submitting ? (
             <>
@@ -363,7 +405,7 @@ export function ApplyWizard({
           ) : (
             <span>
               {allocationMode === "student_picks" && selectedBedId
-                ? "Hold Selected Bed & Submit"
+                ? "Hold Bed & Submit"
                 : "Submit Application"}
             </span>
           )}
