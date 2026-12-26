@@ -8,6 +8,7 @@ import {
   BedDouble,
   Bell,
   Building2,
+  ChevronRight,
   ClipboardCheck,
   CreditCard,
   FileCheck2,
@@ -457,7 +458,7 @@ export function AppShell({
       </div>
 
       {/* Mobile Split Liquid-Glass Architectural Dock */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[max(0.85rem,env(safe-area-inset-bottom))] z-30 flex md:hidden justify-center px-3.5">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[max(0.85rem,env(safe-area-inset-bottom))] z-50 flex md:hidden justify-center px-3.5">
         <div className="pointer-events-auto flex w-full max-w-[420px] items-center gap-2.5">
           {/* Primary Frosted Glass Capsule with Expanding Active Pill */}
           <nav
@@ -470,6 +471,7 @@ export function AppShell({
                 <Link
                   key={item.href}
                   href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
                   aria-label={item.label}
                   aria-current={active ? "page" : undefined}
                   className={`flex min-h-[44px] items-center justify-center rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 ${
@@ -521,99 +523,151 @@ export function AppShell({
         </div>
       </div>
 
-      {/* Mobile Warm Ivory Bottom Sheet (Airbnb / iOS Style) */}
-      {mobileMenuOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="More portal destinations"
-          onClick={() => setMobileMenuOpen(false)}
-          className="fixed inset-0 z-50 flex items-end bg-black/45 backdrop-blur-[2px] md:hidden"
-        >
+      {/* Floating Liquid-Glass Popover Card (Anchored Above the Dock) */}
+      {mobileMenuOpen && (() => {
+        const profileNav = role === "student" ? navItems.find((n) => n.href === "/student/profile") : undefined;
+        const secondaryItems = navItems
+          .slice(4)
+          .filter((item) => !profileNav || item.href !== profileNav.href);
+
+        return (
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full rounded-t-[24px] border-t border-[#DFD6C5] bg-[#FAF6EF] px-5 pt-3 pb-6 shadow-[0_-16px_44px_rgba(14,74,70,0.22)] space-y-5 max-h-[82dvh] overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-label="More portal destinations"
+            onClick={() => setMobileMenuOpen(false)}
+            className="fixed inset-0 z-40 flex items-end justify-center bg-[#0A2E2B]/26 backdrop-blur-[4px] px-3.5 pb-[calc(max(0.85rem,env(safe-area-inset-bottom))+4.5rem)] md:hidden"
           >
-            {/* Drag Handle */}
-            <div className="mx-auto h-1 w-10 rounded-full bg-[#D5CBB7]" aria-hidden="true" />
-
-            {/* Resident Header */}
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0E4A46] text-xs font-bold text-white">
-                  {getInitials(userName)}
-                </span>
-                <div className="min-w-0 leading-tight">
-                  <p className="font-heading text-sm font-bold text-[#1B2321] truncate">
-                    {userName}
-                  </p>
-                  <p className="text-xs text-[#4B5955] capitalize">
-                    {role === "student" ? "Resident Portal" : role.replace("_", " ")}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                aria-label="Close menu"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#DFD6C5] bg-white text-[#1B2321]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {/* Clean 2-Column Destination Grid */}
-            <nav className="grid grid-cols-2 gap-2.5">
-              {navItems.map((item) => {
-                const active = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center gap-2.5 rounded-[12px] border p-3 text-xs font-semibold transition-colors ${
-                      active
-                        ? "border-[#0E4A46] bg-[#0E4A46] text-white"
-                        : "border-[#DFD6C5] bg-white text-[#1B2321] hover:border-[#0E4A46]"
-                    }`}
-                  >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-[420px] rounded-[28px] border border-white/80 bg-[#FAF6EF]/82 p-4 shadow-[0_24px_60px_rgba(14,74,70,0.24),inset_0_1px_1px_rgba(255,255,255,0.95)] ring-1 ring-[#0E4A46]/10 backdrop-blur-2xl backdrop-saturate-150 space-y-3.5 max-h-[70dvh] overflow-y-auto"
+            >
+              {/* Resident / Account Profile Card */}
+              {profileNav ? (
+                <Link
+                  href={profileNav.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center justify-between gap-3 rounded-[20px] border p-3 transition-all active:scale-[0.98] ${
+                    pathname === profileNav.href
+                      ? "border-[#0E4A46] bg-[#0E4A46] text-[#FAF6EF] shadow-[0_8px_20px_rgba(14,74,70,0.24)]"
+                      : "border-white/80 bg-white/72 text-[#1B2321] hover:bg-white/95"
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
                     <span
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] ${
-                        active ? "bg-white/15 text-white" : "bg-[#F2ECE0] text-[#0E4A46]"
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                        pathname === profileNav.href
+                          ? "bg-[#C8A252] text-[#0E4A46]"
+                          : "bg-[#0E4A46] text-white"
                       }`}
                     >
-                      <NavIcon name={item.icon} />
+                      {getInitials(userName)}
                     </span>
-                    <span className="truncate">{item.label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
-
-            {/* Footer Actions */}
-            <div className="flex items-center gap-2.5 border-t border-[#DFD6C5] pt-4">
-              {role === "student" && (
-                <a
-                  href="tel:+233244100001"
-                  className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full border border-[#DFD6C5] bg-white px-4 text-xs font-semibold text-[#0E4A46]"
-                >
-                  <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>24/7 Desk</span>
-                </a>
+                    <div className="min-w-0 leading-tight">
+                      <p className="font-heading text-sm font-bold truncate">{userName}</p>
+                      <p
+                        className={`mt-0.5 text-[11px] ${
+                          pathname === profileNav.href ? "text-[#FAF6EF]/80" : "text-[#4B5955]"
+                        }`}
+                      >
+                        Profile, emergency contact & privacy
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight
+                    className={`h-4 w-4 shrink-0 ${
+                      pathname === profileNav.href ? "text-[#EBD2A4]" : "text-[#4B5955]"
+                    }`}
+                    aria-hidden="true"
+                  />
+                </Link>
+              ) : (
+                <div className="flex items-center gap-3 rounded-[20px] border border-white/80 bg-white/70 p-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0E4A46] text-xs font-bold text-white">
+                    {getInitials(userName)}
+                  </span>
+                  <div className="min-w-0 leading-tight">
+                    <p className="font-heading text-sm font-bold text-[#1B2321] truncate">
+                      {userName}
+                    </p>
+                    <p className="text-[11px] text-[#4B5955] capitalize">
+                      {role.replace("_", " ")}
+                    </p>
+                  </div>
+                </div>
               )}
-              <button
-                type="button"
-                onClick={handleSignOut}
-                disabled={signingOut}
-                className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full border border-[#E8BDBD] bg-[#FBEAEA] px-4 text-xs font-semibold text-[#8B2323]"
-              >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{signingOut ? "Signing out…" : "Sign out"}</span>
-              </button>
+
+              {/* Symmetrical Frosted Destination Tiles */}
+              {secondaryItems.length > 0 && (
+                <nav
+                  aria-label="Additional portal pages"
+                  className={`grid gap-2.5 ${
+                    secondaryItems.length === 1 ? "grid-cols-1" : "grid-cols-2"
+                  }`}
+                >
+                  {secondaryItems.map((item) => {
+                    const active = pathname === item.href;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={`flex flex-col items-start gap-2.5 rounded-[20px] border p-3.5 transition-all active:scale-[0.97] ${
+                          active
+                            ? "border-[#0E4A46] bg-[#0E4A46] text-[#FAF6EF] shadow-[0_8px_20px_rgba(14,74,70,0.24)]"
+                            : "border-white/80 bg-white/68 text-[#1B2321] hover:bg-white/95"
+                        }`}
+                      >
+                        <span
+                          className={`flex h-9 w-9 items-center justify-center rounded-full ${
+                            active
+                              ? "bg-white/15 text-[#EBD2A4]"
+                              : "bg-[#0E4A46]/10 text-[#0E4A46]"
+                          }`}
+                        >
+                          <NavIcon name={item.icon} />
+                        </span>
+                        <div className="min-w-0 leading-tight">
+                          <span className="block text-xs font-semibold truncate">{item.label}</span>
+                          <span
+                            className={`mt-0.5 block text-[10px] ${
+                              active ? "text-[#FAF6EF]/75" : "text-[#4B5955]"
+                            }`}
+                          >
+                            {item.group}
+                          </span>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </nav>
+              )}
+
+              {/* Quick Utility Pills */}
+              <div className="flex items-center gap-2 pt-1">
+                {role === "student" && (
+                  <a
+                    href="tel:+233244100001"
+                    className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full border border-white/80 bg-white/75 px-4 text-xs font-semibold text-[#0E4A46] transition-all active:scale-95 hover:bg-white"
+                  >
+                    <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>24/7 Desk</span>
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  disabled={signingOut}
+                  className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full border border-[#E8BDBD]/80 bg-[#FBEAEA]/85 px-4 text-xs font-semibold text-[#8B2323] transition-all active:scale-95 hover:bg-[#FBEAEA]"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{signingOut ? "Signing out…" : "Sign out"}</span>
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Command Palette (Ctrl/Cmd + K) */}
       {paletteOpen && (
