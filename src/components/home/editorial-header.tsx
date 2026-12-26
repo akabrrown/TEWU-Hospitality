@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 
 const LEFT_LINKS = [
+  { href: "/", label: "Home" },
   { href: "/rooms", label: "Rooms" },
   { href: "/about", label: "About Us" },
   { href: "/gallery", label: "Gallery" },
