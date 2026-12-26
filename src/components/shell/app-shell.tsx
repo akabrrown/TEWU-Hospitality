@@ -35,6 +35,7 @@ import type { RoleName } from "@/lib/auth/permissions";
 interface NavItem {
   href: string;
   label: string;
+  mobileLabel: string;
   group: string;
   icon:
     | "home"
@@ -56,38 +57,38 @@ interface NavItem {
 
 const ROLE_NAV: Record<RoleName, NavItem[]> = {
   student: [
-    { href: "/student", label: "Overview", group: "Stay", icon: "home" },
-    { href: "/student/room", label: "My Room", group: "Stay", icon: "room" },
-    { href: "/student/apply", label: "Application", group: "Stay", icon: "apply" },
-    { href: "/student/documents", label: "Documents", group: "Stay", icon: "docs" },
-    { href: "/student/pay", label: "Pay & Receipts", group: "Services", icon: "pay" },
-    { href: "/student/laundry", label: "Laundry", group: "Services", icon: "laundry" },
-    { href: "/student/maintenance", label: "Maintenance", group: "Services", icon: "wrench" },
-    { href: "/student/announcements", label: "Announcements", group: "Account", icon: "bell" },
-    { href: "/student/profile", label: "Profile & Privacy", group: "Account", icon: "user" },
+    { href: "/student", label: "Overview", mobileLabel: "Home", group: "Stay", icon: "home" },
+    { href: "/student/room", label: "My Room", mobileLabel: "Room", group: "Stay", icon: "room" },
+    { href: "/student/pay", label: "Pay & Receipts", mobileLabel: "Pay", group: "Services", icon: "pay" },
+    { href: "/student/laundry", label: "Laundry", mobileLabel: "Laundry", group: "Services", icon: "laundry" },
+    { href: "/student/apply", label: "Application", mobileLabel: "Apply", group: "Stay", icon: "apply" },
+    { href: "/student/documents", label: "Documents", mobileLabel: "Docs", group: "Stay", icon: "docs" },
+    { href: "/student/maintenance", label: "Maintenance", mobileLabel: "Repairs", group: "Services", icon: "wrench" },
+    { href: "/student/announcements", label: "Announcements", mobileLabel: "Notices", group: "Account", icon: "bell" },
+    { href: "/student/profile", label: "Profile & Privacy", mobileLabel: "Profile", group: "Account", icon: "user" },
   ],
   porter: [
-    { href: "/porter", label: "Desk & Ops", group: "Operations", icon: "map" },
-    { href: "/manager/floor-map", label: "Floor Map", group: "Operations", icon: "inspect" },
+    { href: "/porter", label: "Desk & Ops", mobileLabel: "Desk", group: "Operations", icon: "map" },
+    { href: "/manager/floor-map", label: "Floor Map", mobileLabel: "Map", group: "Operations", icon: "inspect" },
   ],
   manager: [
-    { href: "/manager", label: "Overview", group: "Operations", icon: "home" },
-    { href: "/manager/floor-map", label: "Floor Map", group: "Operations", icon: "map" },
-    { href: "/manager/payments", label: "Payment Queue", group: "Finance", icon: "pay" },
-    { href: "/manager/reconciliation", label: "Reconciliation", group: "Finance", icon: "chart" },
-    { href: "/laundry", label: "Laundry", group: "Operations", icon: "laundry" },
+    { href: "/manager", label: "Overview", mobileLabel: "Home", group: "Operations", icon: "home" },
+    { href: "/manager/floor-map", label: "Floor Map", mobileLabel: "Map", group: "Operations", icon: "map" },
+    { href: "/manager/payments", label: "Payment Queue", mobileLabel: "Queue", group: "Finance", icon: "pay" },
+    { href: "/manager/reconciliation", label: "Reconciliation", mobileLabel: "Recon", group: "Finance", icon: "chart" },
+    { href: "/laundry", label: "Laundry", mobileLabel: "Laundry", group: "Operations", icon: "laundry" },
   ],
   owner: [
-    { href: "/owner", label: "Financials", group: "Oversight", icon: "chart" },
-    { href: "/manager/reconciliation", label: "Reconciliation", group: "Oversight", icon: "pay" },
-    { href: "/manager/floor-map", label: "Occupancy Map", group: "Oversight", icon: "map" },
-    { href: "/admin", label: "Audit Log", group: "Governance", icon: "shield" },
+    { href: "/owner", label: "Financials", mobileLabel: "Finance", group: "Oversight", icon: "chart" },
+    { href: "/manager/reconciliation", label: "Reconciliation", mobileLabel: "Recon", group: "Oversight", icon: "pay" },
+    { href: "/manager/floor-map", label: "Occupancy Map", mobileLabel: "Map", group: "Oversight", icon: "map" },
+    { href: "/admin", label: "Audit Log", mobileLabel: "Audit", group: "Governance", icon: "shield" },
   ],
-  laundry_staff: [{ href: "/laundry", label: "Laundry Board", group: "Operations", icon: "laundry" }],
+  laundry_staff: [{ href: "/laundry", label: "Laundry Board", mobileLabel: "Board", group: "Operations", icon: "laundry" }],
   super_admin: [
-    { href: "/admin", label: "System & Audit", group: "Admin", icon: "settings" },
-    { href: "/manager/floor-map", label: "Floor Map", group: "Operations", icon: "map" },
-    { href: "/owner", label: "Owner View", group: "Oversight", icon: "chart" },
+    { href: "/admin", label: "System & Audit", mobileLabel: "Admin", group: "Admin", icon: "settings" },
+    { href: "/manager/floor-map", label: "Floor Map", mobileLabel: "Map", group: "Operations", icon: "map" },
+    { href: "/owner", label: "Owner View", mobileLabel: "Owner", group: "Oversight", icon: "chart" },
   ],
 };
 
@@ -222,26 +223,43 @@ export function AppShell({
         </div>
       )}
 
-      {/* Mobile Top Header */}
+      {/* Clean Mobile Top Header (No Redundant Hamburger) */}
       <header className="sticky top-0 z-30 flex md:hidden items-center justify-between border-b border-[#DFD6C5] bg-[#FAF6EF]/95 backdrop-blur-md px-4 py-3">
         <Link href="/" className="flex items-center gap-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#0E4A46] text-white">
             <Building2 className="h-4 w-4" aria-hidden="true" />
           </span>
-          <span className="font-heading text-sm font-bold tracking-[0.14em] uppercase text-[#0E4A46]">
-            TEWU
-          </span>
+          <div className="leading-none">
+            <span className="block font-heading text-sm font-bold tracking-[0.14em] uppercase text-[#0E4A46]">
+              TEWU
+            </span>
+            <span className="mt-0.5 block text-[10px] font-medium text-[#4B5955]">
+              {activeNav?.label ?? "Portal"}
+            </span>
+          </div>
         </Link>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            aria-label="Open navigation menu"
-            onClick={() => setMobileMenuOpen(true)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#DFD6C5] bg-white text-[#1B2321]"
-          >
-            <Menu className="h-4 w-4" />
-          </button>
+          {role === "student" ? (
+            <Link
+              href="/student/profile"
+              aria-label="Open profile"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0E4A46] text-[11px] font-bold text-white shadow-xs"
+            >
+              {getInitials(userName)}
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={signingOut}
+              aria-label="Sign out"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#DFD6C5] bg-white px-3 text-xs font-semibold text-[#1B2321]"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Sign out</span>
+            </button>
+          )}
         </div>
       </header>
 
@@ -455,7 +473,7 @@ export function AppShell({
               }`}
             >
               <NavIcon name={item.icon} />
-              <span className="truncate max-w-[66px]">{item.label.split(" ")[0]}</span>
+              <span className="truncate max-w-[66px]">{item.mobileLabel}</span>
             </Link>
           );
         })}
@@ -471,57 +489,97 @@ export function AppShell({
         )}
       </nav>
 
-      {/* Mobile Full Drawer for All Role Links */}
+      {/* Mobile Warm Ivory Bottom Sheet (Airbnb / iOS Style) */}
       {mobileMenuOpen && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Full navigation menu"
-          className="fixed inset-0 z-50 flex flex-col justify-between bg-[#0E4A46] p-6 text-white md:hidden"
+          aria-label="More portal destinations"
+          onClick={() => setMobileMenuOpen(false)}
+          className="fixed inset-0 z-50 flex items-end bg-black/45 backdrop-blur-[2px] md:hidden"
         >
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-heading text-base font-bold tracking-[0.2em] uppercase">TEWU</p>
-              <p className="text-[11px] text-[#EBD2A4]">{userName}</p>
-            </div>
-            <button
-              type="button"
-              aria-label="Close navigation menu"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
-          <nav className="my-6 flex-1 overflow-y-auto space-y-1.5">
-            {navItems.map((item) => {
-              const active = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center gap-3 rounded-[12px] px-4 py-3 text-base font-semibold ${
-                    active ? "bg-[#FAF6EF] text-[#0E4A46]" : "text-white/90 hover:bg-white/10"
-                  }`}
-                >
-                  <NavIcon name={item.icon} />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-
-          <button
-            type="button"
-            onClick={handleSignOut}
-            disabled={signingOut}
-            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-white/15 text-sm font-semibold text-white"
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full rounded-t-[24px] border-t border-[#DFD6C5] bg-[#FAF6EF] px-5 pt-3 pb-6 shadow-[0_-16px_44px_rgba(14,74,70,0.22)] space-y-5 max-h-[82dvh] overflow-y-auto"
           >
-            <LogOut className="h-4 w-4" />
-            <span>{signingOut ? "Signing out…" : "Sign out"}</span>
-          </button>
+            {/* Drag Handle */}
+            <div className="mx-auto h-1 w-10 rounded-full bg-[#D5CBB7]" aria-hidden="true" />
+
+            {/* Resident Header */}
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0E4A46] text-xs font-bold text-white">
+                  {getInitials(userName)}
+                </span>
+                <div className="min-w-0 leading-tight">
+                  <p className="font-heading text-sm font-bold text-[#1B2321] truncate">
+                    {userName}
+                  </p>
+                  <p className="text-xs text-[#4B5955] capitalize">
+                    {role === "student" ? "Resident Portal" : role.replace("_", " ")}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close menu"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#DFD6C5] bg-white text-[#1B2321]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Clean 2-Column Destination Grid */}
+            <nav className="grid grid-cols-2 gap-2.5">
+              {navItems.map((item) => {
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`flex items-center gap-2.5 rounded-[12px] border p-3 text-xs font-semibold transition-colors ${
+                      active
+                        ? "border-[#0E4A46] bg-[#0E4A46] text-white"
+                        : "border-[#DFD6C5] bg-white text-[#1B2321] hover:border-[#0E4A46]"
+                    }`}
+                  >
+                    <span
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] ${
+                        active ? "bg-white/15 text-white" : "bg-[#F2ECE0] text-[#0E4A46]"
+                      }`}
+                    >
+                      <NavIcon name={item.icon} />
+                    </span>
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* Footer Actions */}
+            <div className="flex items-center gap-2.5 border-t border-[#DFD6C5] pt-4">
+              {role === "student" && (
+                <a
+                  href="tel:+233244100001"
+                  className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full border border-[#DFD6C5] bg-white px-4 text-xs font-semibold text-[#0E4A46]"
+                >
+                  <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>24/7 Desk</span>
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={handleSignOut}
+                disabled={signingOut}
+                className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full border border-[#E8BDBD] bg-[#FBEAEA] px-4 text-xs font-semibold text-[#8B2323]"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{signingOut ? "Signing out…" : "Sign out"}</span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
