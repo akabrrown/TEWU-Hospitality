@@ -47,10 +47,12 @@ const ROLE_NAV: Record<RoleName, NavItem[]> = {
     { href: "/manager", label: "Overview", icon: "home" },
     { href: "/manager/floor-map", label: "Floor Map", icon: "map" },
     { href: "/manager/payments", label: "Payment Queue", icon: "pay" },
+    { href: "/manager/reconciliation", label: "Reconciliation", icon: "chart" },
     { href: "/laundry", label: "Laundry", icon: "laundry" },
   ],
   owner: [
     { href: "/owner", label: "Financials", icon: "chart" },
+    { href: "/manager/reconciliation", label: "Reconciliation", icon: "pay" },
     { href: "/manager/floor-map", label: "Occupancy Map", icon: "map" },
     { href: "/admin", label: "Audit Log", icon: "shield" },
   ],
