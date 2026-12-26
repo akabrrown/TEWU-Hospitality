@@ -94,6 +94,7 @@ export class TewuEngine {
   notificationPrefs = new Map<string, NotificationPrefs>();
   complaints: ComplaintRecord[] = [];
   auditLogs: AuditLogRecord[] = [];
+  categoryPriceOverrides = new Map<RoomCategorySlug, number>();
   idempotencyStore = new Map<string, PaymentRecord>();
   webhookEvents = new Set<string>();
   settings: SystemSettings;
@@ -1884,6 +1885,80 @@ export class TewuEngine {
     );
   }
 
+  // ---- Owner Governance: Expense & Refund Sign-Offs, Category Rate Pricing ----
+  decideExpense(
+    expenseId: string,
+    decision: "approved" | "rejected",
+    actorId: string,
+    actorRole: RoleName
+  ): ExpenseRecord {
+    const exp = this.expenses.find((e) => e.id === expenseId);
+    if (!exp) throw new DomainError(404, "expense.not_found", "Expense record not found");
+    if (exp.status !== "pending") {
+      throw new DomainError(409, "expense.already_decided", "This expense has already been decided");
+    }
+    exp.status = decision;
+    exp.approvedBy = actorId;
+    this.logAudit(
+      actorId,
+      actorRole,
+      `expense.${decision}`,
+      "expense",
+      exp.id,
+      `Owner ${decision} ${exp.category} expense (${exp.amountPesewas} pesewas)`
+    );
+    return exp;
+  }
+
+  decideRefund(
+    refundId: string,
+    decision: "approved" | "rejected",
+    actorId: string,
+    actorRole: RoleName
+  ): RefundRecord {
+    const ref = this.refunds.find((r) => r.id === refundId);
+    if (!ref) throw new DomainError(404, "refund.not_found", "Refund request not found");
+    if (ref.status !== "pending") {
+      throw new DomainError(409, "refund.already_decided", "This refund request has already been decided");
+    }
+    ref.status = decision;
+    ref.approvedBy = actorId;
+    ref.approvedAt = new Date().toISOString();
+    this.logAudit(
+      actorId,
+      actorRole,
+      `refund.${decision}`,
+      "refund",
+      ref.id,
+      `Owner ${decision} refund of ${ref.amountPesewas} pesewas on payment ${ref.paymentId}`
+    );
+    return ref;
+  }
+
+  getCategoryPricePesewas(slug: RoomCategorySlug): number {
+    return this.categoryPriceOverrides.get(slug) ?? getCategoryBySlug(slug)?.pricePesewas ?? 0;
+  }
+
+  updateCategoryRate(
+    slug: RoomCategorySlug,
+    pricePesewas: number,
+    actorId: string,
+    actorRole: RoleName
+  ): { slug: RoomCategorySlug; name: string; pricePesewas: number } {
+    const cat = getCategoryBySlug(slug);
+    if (!cat) throw new DomainError(404, "category.not_found", "Room category not found");
+    this.categoryPriceOverrides.set(slug, pricePesewas);
+    this.logAudit(
+      actorId,
+      actorRole,
+      "fees.rate_updated",
+      "room_category",
+      slug,
+      `Updated ${cat.name} rate to ${pricePesewas} pesewas (applies to new bookings; existing snapshots preserved)`
+    );
+    return { slug, name: cat.name, pricePesewas };
+  }
+
   logInspection(input: {
     roomNumber: string;
     inspectorId: string;
@@ -2169,6 +2244,7 @@ export const tewuEngine: TewuEngine =
   Array.isArray(existingEngine.visitorPasses) &&
   typeof existingEngine.createVisitorPass === "function" &&
   typeof existingEngine.verifyDocument === "function" &&
-  typeof existingEngine.publishAnnouncement === "function"
+  typeof existingEngine.decideExpense === "function" &&
+  typeof existingEngine.updateCategoryRate === "function"
     ? existingEngine
     : (globalForEngine.__tewuEngine = new TewuEngine());

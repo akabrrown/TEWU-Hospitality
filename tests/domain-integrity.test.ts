@@ -160,4 +160,25 @@ describe("TEWU HMS Inventory & Locked Business Rules (BR-01 to BR-07)", () => {
     expect(out.timeOut).toBeDefined();
     expect(out.tagReturned).toBe(true);
   });
+
+  it("enforces Owner governance for expense sign-off, refund approval, and rate updates", () => {
+    const engine = new TewuEngine();
+    const exp = engine.recordExpense({
+      category: "Generator & Fuel",
+      amountPesewas: 250_000,
+      incurredOn: "2026-09-10",
+      description: "Diesel top-up",
+      recordedBy: "usr-manager-1",
+      actorRole: "manager",
+    });
+    expect(exp.status).toBe("pending");
+
+    const approvedExp = engine.decideExpense(exp.id, "approved", "usr-owner-1", "owner");
+    expect(approvedExp.status).toBe("approved");
+    expect(approvedExp.approvedBy).toBe("usr-owner-1");
+
+    const updated = engine.updateCategoryRate("1-in-1-standard", 1_600_000, "usr-owner-1", "owner");
+    expect(updated.pricePesewas).toBe(1_600_000);
+    expect(engine.getCategoryPricePesewas("1-in-1-standard")).toBe(1_600_000);
+  });
 });

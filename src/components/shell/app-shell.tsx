@@ -87,10 +87,13 @@ const ROLE_NAV: Record<RoleName, NavItem[]> = {
     { href: "/manager/announcements", label: "Announcements", mobileLabel: "Notices", group: "Residents", icon: "bell" },
   ],
   owner: [
-    { href: "/owner", label: "Financials", mobileLabel: "Finance", group: "Oversight", icon: "chart" },
-    { href: "/manager/reconciliation", label: "Reconciliation", mobileLabel: "Recon", group: "Oversight", icon: "pay" },
+    { href: "/owner", label: "Executive Overview", mobileLabel: "Overview", group: "Oversight", icon: "home" },
+    { href: "/owner/approvals", label: "Approvals Queue", mobileLabel: "Approve", group: "Governance", icon: "inspect" },
+    { href: "/owner/reports", label: "Financial Reports", mobileLabel: "Reports", group: "Oversight", icon: "chart" },
+    { href: "/owner/rates", label: "Room Rates & Fees", mobileLabel: "Rates", group: "Governance", icon: "pay" },
+    { href: "/manager/reconciliation", label: "Reconciliation", mobileLabel: "Recon", group: "Oversight", icon: "docs" },
     { href: "/manager/floor-map", label: "Occupancy Map", mobileLabel: "Map", group: "Oversight", icon: "map" },
-    { href: "/admin", label: "Audit Log", mobileLabel: "Audit", group: "Governance", icon: "shield" },
+    { href: "/owner/audit", label: "Audit Trail", mobileLabel: "Audit", group: "Governance", icon: "shield" },
   ],
   laundry_staff: [{ href: "/laundry", label: "Laundry Board", mobileLabel: "Board", group: "Operations", icon: "laundry" }],
   super_admin: [

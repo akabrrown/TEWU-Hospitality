@@ -263,3 +263,24 @@ export const createAnnouncementSchema = z.object({
   body: z.string().trim().min(10, "Write the announcement message (min 10 characters)").max(1000),
   audience: z.enum(["All Residents", "Ground – 2nd Floor", "3rd – 5th Floor", "New Applicants"]),
 });
+
+export const ownerDecideExpenseSchema = z.object({
+  expenseId: z.string().min(1),
+  decision: z.enum(["approved", "rejected"]),
+});
+
+export const ownerDecideRefundSchema = z.object({
+  refundId: z.string().min(1),
+  decision: z.enum(["approved", "rejected"]),
+});
+
+export const updateCategoryRateSchema = z.object({
+  categorySlug: z.enum([
+    "2-in-1-standard",
+    "1-in-1-standard",
+    "2-in-1-standard-kitchen",
+    "1-in-1-standard-kitchen",
+    "2-in-1-big-kitchen",
+  ]),
+  priceGhs: z.number().min(1000, "Rate must be at least GH₵ 1,000").max(100000, "Rate exceeds maximum limit"),
+});
