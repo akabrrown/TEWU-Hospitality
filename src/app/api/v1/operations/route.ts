@@ -90,11 +90,15 @@ export async function GET(req: NextRequest) {
       categoryName: getCategoryBySlug(r.categorySlug)?.name ?? r.categorySlug,
     }));
 
+    const incidentsList = tewuEngine.incidents ?? [];
+    const visitorsList = tewuEngine.visitors ?? [];
+    const inspectionsList = tewuEngine.inspections ?? [];
+
     return jsonOk(
       {
-        visitors: tewuEngine.visitors,
-        inspections: tewuEngine.inspections,
-        incidents: tewuEngine.incidents,
+        visitors: visitorsList,
+        inspections: inspectionsList,
+        incidents: incidentsList,
         residents,
         checkInQueue,
         activeStays,
@@ -102,10 +106,12 @@ export async function GET(req: NextRequest) {
         stats: {
           checkedInCount: activeStays.length,
           pendingCheckIns: checkInQueue.length,
-          activeVisitors: tewuEngine.visitors.filter((v) => !v.timeOut).length,
-          inspectionsCount: tewuEngine.inspections.length,
-          openIncidents: tewuEngine.incidents.filter((i) => i.status !== "resolved").length,
-          openMaintenance: tewuEngine.maintenanceRequests.filter((m) => m.status === "open" || m.status === "in_progress").length,
+          activeVisitors: visitorsList.filter((v) => !v.timeOut).length,
+          inspectionsCount: inspectionsList.length,
+          openIncidents: incidentsList.filter((i) => i.status !== "resolved").length,
+          openMaintenance: tewuEngine.maintenanceRequests.filter(
+            (m) => m.status === "open" || m.status === "in_progress"
+          ).length,
         },
       },
       "/api/v1/operations",

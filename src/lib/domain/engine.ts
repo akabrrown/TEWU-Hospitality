@@ -1861,7 +1861,14 @@ export class TewuEngine {
   }
 }
 
-// Singleton instance persisted across Next.js hot reloads
+// Singleton instance persisted across Next.js hot reloads (auto-upgrades if schema evolves)
 const globalForEngine = globalThis as unknown as { __tewuEngine?: TewuEngine };
+const existingEngine = globalForEngine.__tewuEngine;
 export const tewuEngine: TewuEngine =
-  globalForEngine.__tewuEngine ?? (globalForEngine.__tewuEngine = new TewuEngine());
+  existingEngine &&
+  Array.isArray(existingEngine.incidents) &&
+  typeof existingEngine.logIncident === "function" &&
+  typeof existingEngine.checkOutVisitor === "function" &&
+  typeof existingEngine.checkOutAllocation === "function"
+    ? existingEngine
+    : (globalForEngine.__tewuEngine = new TewuEngine());

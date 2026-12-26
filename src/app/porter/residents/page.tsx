@@ -36,19 +36,27 @@ export default function PorterResidentsDirectoryPage() {
   const [search, setSearch] = useState("");
   const [floor, setFloor] = useState("All Floors");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  async function load() {
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/v1/operations", { credentials: "same-origin" });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.detail ?? "Could not load resident directory.");
+      }
+      const json = await res.json();
+      setResidents(json.data.residents ?? []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load resident directory.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    async function load() {
-      try {
-        const res = await fetch("/api/v1/operations");
-        if (res.ok) {
-          const json = await res.json();
-          setResidents(json.data.residents ?? []);
-        }
-      } finally {
-        setLoading(false);
-      }
-    }
     void load();
   }, []);
 
@@ -120,6 +128,22 @@ export default function PorterResidentsDirectoryPage() {
             </div>
           </div>
         </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#E8BDBD] bg-[#FBEAEA] px-4 py-3 text-xs font-medium text-[#8B2323]"
+          >
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="rounded-full bg-[#8B2323] px-3 py-1 text-xs font-semibold text-white"
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
         {loading ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
