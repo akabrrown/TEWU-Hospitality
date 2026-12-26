@@ -1,72 +1,101 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, BedDouble, Building2, Check, MapPin, QrCode, ShieldCheck, Smartphone, Utensils } from "lucide-react";
+import { ArrowRight, Building2, MapPin, Shield, Wifi, Zap } from "lucide-react";
 import { tewuEngine } from "@/lib/domain/engine";
-import { formatGhs } from "@/lib/format";
 import { SiteFooter } from "@/components/ui/footer";
-import { StatusChip } from "@/components/ui/status-chip";
+import { RoomShowcase, type ShowcaseCategory } from "@/components/home/room-showcase";
 import type { RoomCategorySlug } from "@/lib/data/tewu-rooms";
 
 export const revalidate = 60;
 
-const CATEGORY_PHOTOS: Record<RoomCategorySlug, { url: string; alt: string }> = {
+const CATEGORY_META: Record<
+  RoomCategorySlug,
+  { url: string; alt: string; floorRange: string }
+> = {
   "2-in-1-standard": {
     url: "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=900&q=80",
-    alt: "Bright two-bed student residence room with study desks",
+    alt: "Two-bed shared room with study desks",
+    floorRange: "Ground – 5th Floor",
   },
   "1-in-1-standard": {
     url: "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=900&q=80",
-    alt: "Private single student bedroom with warm lighting and desk",
+    alt: "Private single room with natural light",
+    floorRange: "Ground & 1st Floor",
   },
   "2-in-1-standard-kitchen": {
     url: "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=900&q=80",
-    alt: "Modern shared student suite with private kitchenette",
+    alt: "Shared two-bed suite with private kitchen",
+    floorRange: "3rd – 5th Floor",
   },
   "1-in-1-standard-kitchen": {
     url: "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=900&q=80",
-    alt: "Self-contained private studio room with kitchen and bath",
+    alt: "Private studio room with kitchenette",
+    floorRange: "3rd – 5th Floor",
   },
   "2-in-1-big-kitchen": {
     url: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=900&q=80",
     alt: "Spacious upper-floor two-bed suite with kitchen",
+    floorRange: "4th & 5th Floor",
   },
 };
 
 export default function LandingPage() {
-  const categories = tewuEngine.getCategoryAvailability();
-  const totalFree = categories.reduce((sum, c) => sum + c.freeBeds, 0);
+  const rawCategories = tewuEngine.getCategoryAvailability();
+  const totalFree = rawCategories.reduce((sum, c) => sum + c.freeBeds, 0);
+
+  const showcaseCategories: ShowcaseCategory[] = rawCategories.map((c) => ({
+    id: c.id,
+    slug: c.slug,
+    name: c.name,
+    bedsPerRoom: c.bedsPerRoom,
+    hasKitchen: c.hasKitchen,
+    totalRooms: c.totalRooms,
+    freeBeds: c.freeBeds,
+    pricePesewas: c.pricePesewas,
+    photoUrl: CATEGORY_META[c.slug].url,
+    photoAlt: CATEGORY_META[c.slug].alt,
+    floorRange: CATEGORY_META[c.slug].floorRange,
+  }));
 
   return (
     <div className="min-h-dvh flex flex-col bg-[#FAF6EF] text-[#1B2321]">
-      {/* Clean Top Bar */}
-      <header className="sticky top-0 z-20 border-b border-[#DFD6C5] bg-[#FAF6EF]/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-[1200px] items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
+      {/* Minimal Editorial Header */}
+      <header className="sticky top-0 z-20 border-b border-[#DFD6C5]/80 bg-[#FAF6EF]/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-[1240px] items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
           <Link href="/" className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-[#0E4A46] text-white">
               <Building2 className="h-5 w-5" aria-hidden="true" />
             </span>
-            <span className="font-heading text-base font-bold text-[#0E4A46]">
+            <span className="font-heading text-base font-bold tracking-tight text-[#0E4A46]">
               Tewu Hospitality
             </span>
           </Link>
 
+          <nav aria-label="Primary" className="hidden md:flex items-center gap-7 text-sm font-medium text-[#4B5955]">
+            <Link href="#rooms" className="hover:text-[#0E4A46] transition-colors">
+              Rooms
+            </Link>
+            <Link href="#spaces" className="hover:text-[#0E4A46] transition-colors">
+              Spaces
+            </Link>
+            <Link href="#location" className="hover:text-[#0E4A46] transition-colors">
+              Location
+            </Link>
+            <Link href="/house-rules" className="hover:text-[#0E4A46] transition-colors">
+              House Rules
+            </Link>
+          </nav>
+
           <div className="flex items-center gap-2.5">
             <Link
-              href="/receipts/verify/TEWU-VRF-8841A"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-[8px] px-3 py-2 text-xs font-medium text-[#4B5955] hover:text-[#0E4A46]"
-            >
-              <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Verify Receipt</span>
-            </Link>
-            <Link
               href="/login"
-              className="inline-flex min-h-[40px] items-center rounded-[8px] border border-[#DFD6C5] bg-white px-4 py-2 text-sm font-medium text-[#1B2321] hover:border-[#0E4A46]"
+              className="inline-flex min-h-[40px] items-center rounded-[8px] px-3.5 py-2 text-sm font-semibold text-[#1B2321] hover:bg-[#F2ECE0] transition-colors"
             >
               Sign in
             </Link>
             <Link
               href="/register"
-              className="inline-flex min-h-[40px] items-center rounded-[8px] bg-[#B34E28] px-4 py-2 text-sm font-semibold text-white hover:bg-[#963F1E]"
+              className="inline-flex min-h-[40px] items-center rounded-[8px] bg-[#0E4A46] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0A3835] transition-colors"
             >
               Book a bed
             </Link>
@@ -75,193 +104,188 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-1">
-        {/* Visual-First Full-Bleed Residence Hero */}
-        <section className="mx-auto max-w-[1200px] px-4 pt-6 pb-10 sm:px-6 lg:px-8">
-          <div className="relative h-[420px] sm:h-[480px] overflow-hidden rounded-[14px] border border-[#DFD6C5] bg-[#0E4A46]">
-            <Image
-              src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1600&q=85"
-              alt="Tewu Hospitality student residence exterior in Accra"
-              fill
-              priority
-              sizes="(max-width: 1200px) 100vw, 1200px"
-              className="object-cover opacity-55"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0E4A46]/95 via-[#0E4A46]/45 to-transparent" />
+        {/* Editorial Hero + Architectural 3-Photo Bento */}
+        <section className="mx-auto max-w-[1240px] px-4 pt-10 pb-8 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between mb-8">
+            <div className="max-w-2xl space-y-3">
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#B34E28]">
+                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Accra · 2026/2027 Admissions Open</span>
+              </p>
+              <h1 className="font-heading text-4xl font-bold tracking-tight text-[#1B2321] sm:text-5xl lg:text-[54px] lg:leading-[1.06]">
+                A quieter, sharper place to live while you study.
+              </h1>
+            </div>
 
-            <div className="absolute inset-x-0 bottom-0 p-6 sm:p-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-              <div className="max-w-xl space-y-3 text-white">
-                <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur-sm">
-                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Accra · {tewuEngine.settings.activeSemesterName}</span>
-                </div>
-                <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-5xl leading-[1.1]">
-                  Your own bed in Accra, reserved in minutes.
-                </h1>
-                <p className="text-sm sm:text-base text-white/90">
-                  79 modern rooms across 6 floors. Live bed availability and Mobile Money billing.
-                </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/register"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-[10px] bg-[#B34E28] px-6 py-3 text-sm font-semibold text-white hover:bg-[#963F1E] transition-colors"
+              >
+                <span>Reserve your bed</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link
+                href="#rooms"
+                className="inline-flex min-h-[48px] items-center rounded-[10px] border border-[#DFD6C5] bg-white px-5 py-3 text-sm font-semibold text-[#1B2321] hover:border-[#0E4A46] transition-colors"
+              >
+                View rooms
+              </Link>
+            </div>
+          </div>
+
+          {/* Unfiltered 3-Photo Architectural Mosaic */}
+          <div className="grid gap-3 md:grid-cols-12 h-[380px] sm:h-[460px]">
+            <div className="relative md:col-span-8 overflow-hidden rounded-[16px] bg-[#F2ECE0]">
+              <Image
+                src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1600&q=85"
+                alt="Tewu Hospitality student residence building"
+                fill
+                priority
+                sizes="(max-width: 768px) 100vw, 66vw"
+                className="object-cover"
+              />
+            </div>
+            <div className="hidden md:grid md:col-span-4 grid-rows-2 gap-3">
+              <div className="relative overflow-hidden rounded-[16px] bg-[#F2ECE0]">
+                <Image
+                  src="https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=900&q=80"
+                  alt="Private student bedroom interior"
+                  fill
+                  priority
+                  sizes="33vw"
+                  className="object-cover"
+                />
               </div>
-
-              <div className="flex flex-wrap items-center gap-3">
-                <Link
-                  href="/register"
-                  className="inline-flex min-h-[48px] items-center gap-2 rounded-[8px] bg-[#B34E28] px-6 py-3 text-sm font-semibold text-white hover:bg-[#963F1E] transition-colors"
-                >
-                  <span>Apply ({totalFree} beds open)</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-                <Link
-                  href="#rooms"
-                  className="inline-flex min-h-[48px] items-center rounded-[8px] bg-white px-5 py-3 text-sm font-semibold text-[#0E4A46] hover:bg-[#FAF6EF] transition-colors"
-                >
-                  Explore rooms
-                </Link>
+              <div className="relative overflow-hidden rounded-[16px] bg-[#F2ECE0]">
+                <Image
+                  src="https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=900&q=80"
+                  alt="Upper-floor student suite with kitchenette"
+                  fill
+                  sizes="33vw"
+                  className="object-cover"
+                />
               </div>
             </div>
           </div>
 
-          {/* Compact Human Trust Strip */}
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[
-              { icon: BedDouble, label: "150 numbered beds", sub: "Zero double-booking" },
-              { icon: Smartphone, label: "MTN MoMo & Card", sub: "Plus bank transfer proof" },
-              { icon: ShieldCheck, label: "48-hour bed hold", sub: "Locked on approval" },
-              { icon: QrCode, label: "QR receipts", sub: "Instant verification" },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="flex items-center gap-3 rounded-[10px] border border-[#DFD6C5] bg-white px-4 py-3"
-              >
-                <item.icon className="h-5 w-5 shrink-0 text-[#0E4A46]" aria-hidden="true" />
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#1B2321] truncate">{item.label}</p>
-                  <p className="text-[11px] text-[#4B5955] truncate">{item.sub}</p>
-                </div>
-              </div>
-            ))}
+          {/* Clean Typographic Residence Numbers (No Cluttered Boxes) */}
+          <div className="mt-8 grid grid-cols-2 gap-6 border-y border-[#DFD6C5] py-6 sm:grid-cols-4">
+            <div>
+              <p className="font-heading text-2xl font-bold text-[#0E4A46] tabular-nums">79</p>
+              <p className="text-xs text-[#4B5955]">Ensuite rooms across 6 floors</p>
+            </div>
+            <div>
+              <p className="font-heading text-2xl font-bold text-[#0E4A46] tabular-nums">
+                {totalFree}
+              </p>
+              <p className="text-xs text-[#4B5955]">Open beds for Semester 1</p>
+            </div>
+            <div>
+              <p className="font-heading text-2xl font-bold text-[#0E4A46]">MoMo &amp; Card</p>
+              <p className="text-xs text-[#4B5955]">Pay online or by bank slip</p>
+            </div>
+            <div>
+              <p className="font-heading text-2xl font-bold text-[#0E4A46]">24 / 7</p>
+              <p className="text-xs text-[#4B5955]">On-site porters &amp; backup power</p>
+            </div>
           </div>
         </section>
 
-        {/* Photo-Led Room Categories (Airbnb / Hostelworld Benchmark) */}
-        <section id="rooms" className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6 lg:px-8">
-          <div className="flex items-end justify-between gap-4 mb-6">
-            <h2 className="font-heading text-2xl font-bold text-[#0E4A46]">
-              Choose your room
+        {/* Interactive Room Showcase */}
+        <RoomShowcase categories={showcaseCategories} />
+
+        {/* Shared Spaces Photo Strip */}
+        <section id="spaces" className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6 lg:px-8">
+          <div className="mb-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#B34E28]">
+              Everyday Living
+            </p>
+            <h2 className="mt-1 font-heading text-2xl sm:text-3xl font-bold text-[#1B2321]">
+              Built for real semester life.
             </h2>
-            <span className="text-xs font-medium text-[#4B5955] tabular-nums">
-              Ground – 5th Floor · 5 room types
-            </span>
           </div>
 
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {categories.map((cat) => {
-              const photo = CATEGORY_PHOTOS[cat.slug];
-              return (
-                <article
-                  key={cat.id}
-                  className="group overflow-hidden rounded-[12px] border border-[#DFD6C5] bg-white flex flex-col"
-                >
-                  <div className="relative aspect-[16/10] overflow-hidden bg-[#F2ECE0]">
-                    <Image
-                      src={photo.url}
-                      alt={photo.alt}
-                      fill
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                      className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
-                    <div className="absolute top-3 left-3">
-                      <StatusChip
-                        label={cat.freeBeds > 0 ? `${cat.freeBeds} beds free` : "Waitlist"}
-                        tone={cat.freeBeds > 5 ? "moss" : cat.freeBeds > 0 ? "amber" : "brick"}
-                        icon="bed"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex flex-1 flex-col justify-between p-4 space-y-3">
-                    <div>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <h3 className="font-heading text-base font-bold text-[#1B2321]">
-                          {cat.name}
-                        </h3>
-                        <span className="font-heading text-lg font-bold text-[#0E4A46] tabular-nums shrink-0">
-                          {formatGhs(cat.pricePesewas)}
-                        </span>
-                      </div>
-
-                      <div className="mt-2 flex flex-wrap gap-2 text-xs text-[#4B5955]">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF6EF] px-2.5 py-0.5 border border-[#DFD6C5]">
-                          <BedDouble className="h-3 w-3 text-[#0E4A46]" aria-hidden="true" />
-                          {cat.bedsPerRoom} {cat.bedsPerRoom === 1 ? "bed" : "beds"}
-                        </span>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF6EF] px-2.5 py-0.5 border border-[#DFD6C5]">
-                          <Check className="h-3 w-3 text-[#2F7D4F]" aria-hidden="true" />
-                          Ensuite
-                        </span>
-                        {cat.hasKitchen && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF6EF] px-2.5 py-0.5 border border-[#DFD6C5]">
-                            <Utensils className="h-3 w-3 text-[#B34E28]" aria-hidden="true" />
-                            Kitchen
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between border-t border-[#F2ECE0] pt-3">
-                      <span className="text-xs text-[#4B5955] tabular-nums">
-                        {cat.totalRooms} rooms
-                      </span>
-                      <Link
-                        href={`/register?category=${cat.slug}`}
-                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[8px] bg-[#0E4A46] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#0A3835] transition-colors"
-                      >
-                        <span>Reserve</span>
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Visual Residence Spaces Gallery */}
-        <section className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6 lg:px-8">
-          <h2 className="font-heading text-2xl font-bold text-[#0E4A46] mb-5">
-            Life at Tewu Hospitality
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-3">
             {[
               {
-                img: "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80",
-                caption: "Quiet study spaces & fiber Wi-Fi",
+                img: "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=80",
+                title: "Quiet study floors",
+                sub: "High-speed fiber Wi-Fi and backup power.",
               },
               {
-                img: "https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=800&q=80",
-                caption: "In-room kitchenettes on upper floors",
+                img: "https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=900&q=80",
+                title: "Private kitchenettes",
+                sub: "Available on 3rd, 4th, and 5th floor suites.",
               },
               {
-                img: "https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?auto=format&fit=crop&w=800&q=80",
-                caption: "On-site laundry & 24/7 porter desk",
+                img: "https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?auto=format&fit=crop&w=900&q=80",
+                title: "On-site laundry",
+                sub: "Drop off and get notified when ready.",
               },
             ].map((item) => (
-              <figure
-                key={item.caption}
-                className="relative overflow-hidden rounded-[12px] border border-[#DFD6C5] aspect-[4/3] bg-[#F2ECE0]"
-              >
-                <Image
-                  src={item.img}
-                  alt={item.caption}
-                  fill
-                  sizes="(max-width: 640px) 100vw, 33vw"
-                  className="object-cover"
-                />
-                <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-4 py-3 text-xs font-semibold text-white">
-                  {item.caption}
+              <figure key={item.title} className="space-y-3">
+                <div className="relative aspect-[4/3] overflow-hidden rounded-[14px] bg-[#F2ECE0]">
+                  <Image
+                    src={item.img}
+                    alt={item.title}
+                    fill
+                    sizes="(max-width: 640px) 100vw, 33vw"
+                    className="object-cover"
+                  />
+                </div>
+                <figcaption>
+                  <p className="font-heading text-base font-bold text-[#1B2321]">
+                    {item.title}
+                  </p>
+                  <p className="text-xs text-[#4B5955]">{item.sub}</p>
                 </figcaption>
               </figure>
             ))}
+          </div>
+        </section>
+
+        {/* Campus Proximity & Essentials (What Ghanaian Students & Parents Actually Ask) */}
+        <section id="location" className="mx-auto max-w-[1240px] px-4 py-14 sm:px-6 lg:px-8">
+          <div className="rounded-[16px] bg-[#0E4A46] p-8 sm:p-12 text-white grid gap-8 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-7 space-y-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#EBD2A4]">
+                Accra Campus Access
+              </p>
+              <h2 className="font-heading text-3xl font-bold leading-tight">
+                Minutes from Legon, UPSA, GIMPA &amp; GCTU.
+              </h2>
+              <div className="flex flex-wrap gap-5 pt-2 text-xs text-white/85">
+                <span className="inline-flex items-center gap-1.5">
+                  <Wifi className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
+                  Fiber Wi-Fi
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Zap className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
+                  Standby Generator
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Shield className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
+                  24/7 Porter Desk
+                </span>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 flex flex-col sm:flex-row lg:justify-end gap-3">
+              <Link
+                href="/register"
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[10px] bg-[#B34E28] px-6 py-3 text-sm font-semibold text-white hover:bg-[#963F1E] transition-colors"
+              >
+                <span>Apply for 2026/2027</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/login"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-[10px] bg-white/10 px-5 py-3 text-sm font-semibold text-white hover:bg-white/20 transition-colors"
+              >
+                Resident sign in
+              </Link>
+            </div>
           </div>
         </section>
       </main>
