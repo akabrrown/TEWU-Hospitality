@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Navigation, Shield, Wifi, Zap } from "lucide-react";
+import { ArrowRight, Mail, MapPin, Navigation, Phone, Shield, Wifi, Zap } from "lucide-react";
 import { tewuEngine } from "@/lib/domain/engine";
 import { SiteFooter } from "@/components/ui/footer";
 import { EditorialHeader } from "@/components/home/editorial-header";
@@ -60,7 +60,6 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-dvh flex flex-col bg-[#FAF6EF] text-[#1B2321]">
-      {/* Adaptive Centered-Wordmark Floating Header */}
       <EditorialHeader />
 
       <main className="flex-1">
@@ -68,7 +67,7 @@ export default function LandingPage() {
         <section className="relative min-h-[88dvh] flex flex-col justify-end overflow-hidden bg-[#0E4A46]">
           <Image
             src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1800&q=85"
-            alt="Tewu Hospitality student residence in Accra"
+            alt="Tewu Hospitality student residence on Kinshasha Avenue, Accra"
             fill
             priority
             sizes="100vw"
@@ -128,20 +127,81 @@ export default function LandingPage() {
         {/* Interactive Room Showcase */}
         <RoomShowcase categories={showcaseCategories} />
 
-        {/* Asymmetric Editorial "Inside the Residence" Photo Spread */}
-        <section id="spaces" className="mx-auto max-w-[1240px] px-4 py-12 sm:px-6 lg:px-8">
+        {/* About Us — Editorial Visual Split */}
+        <section id="about" className="mx-auto max-w-[1240px] px-4 py-12 sm:px-6 lg:px-8">
+          <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-6 relative aspect-[4/3] overflow-hidden rounded-[16px] bg-[#F2ECE0]">
+              <Image
+                src="https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=1200&q=85"
+                alt="Sunlit residence room at Tewu Hospitality"
+                fill
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-cover"
+              />
+            </div>
+
+            <div className="lg:col-span-6 space-y-5 lg:pl-6">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B34E28]">
+                About Us
+              </p>
+              <h2 className="font-heading text-3xl sm:text-4xl font-bold text-[#1B2321] leading-tight">
+                A student residence run with hotel discipline.
+              </h2>
+              <p className="text-sm sm:text-base text-[#4B5955] leading-relaxed">
+                Located on Kinshasha Avenue in Accra, Tewu Hospitality houses 150 residents across 79 ensuite rooms. Every floor is staffed around the clock, backed by standby power, fiber Wi-Fi, and on-site laundry.
+              </p>
+
+              <div className="grid grid-cols-3 gap-4 border-y border-[#DFD6C5] py-5">
+                <div>
+                  <p className="font-heading text-2xl font-bold text-[#0E4A46] tabular-nums">79</p>
+                  <p className="text-xs text-[#4B5955]">Ensuite rooms</p>
+                </div>
+                <div>
+                  <p className="font-heading text-2xl font-bold text-[#0E4A46] tabular-nums">6</p>
+                  <p className="text-xs text-[#4B5955]">Residence floors</p>
+                </div>
+                <div>
+                  <p className="font-heading text-2xl font-bold text-[#0E4A46]">24/7</p>
+                  <p className="text-xs text-[#4B5955]">Porter &amp; security</p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-3 pt-1">
+                <Link
+                  href="/register"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#0E4A46] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#0A3835] transition-colors"
+                >
+                  <span>Reserve a room</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="#contact"
+                  className="inline-flex min-h-[44px] items-center rounded-full border border-[#DFD6C5] bg-white px-5 py-2.5 text-sm font-semibold text-[#1B2321] hover:border-[#0E4A46] transition-colors"
+                >
+                  Schedule a visit
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Visual Gallery */}
+        <section id="gallery" className="mx-auto max-w-[1240px] px-4 py-12 sm:px-6 lg:px-8">
           <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B34E28]">
-                Inside Tewu
+                Gallery
               </p>
               <h2 className="mt-1 font-heading text-2xl sm:text-3xl font-bold text-[#1B2321]">
-                Designed around calm daily routines.
+                Inside Tewu Hospitality.
               </h2>
             </div>
-            <p className="text-xs text-[#4B5955]">
-              79 ensuite rooms · 6 floors · 24/7 porters
-            </p>
+            <Link
+              href="/register"
+              className="text-xs font-semibold uppercase tracking-[0.12em] text-[#0E4A46] hover:text-[#B34E28]"
+            >
+              Book your space →
+            </Link>
           </div>
 
           <div className="grid gap-4 md:grid-cols-12">
@@ -154,7 +214,7 @@ export default function LandingPage() {
                 className="object-cover"
               />
               <figcaption className="absolute bottom-4 left-4 rounded-full bg-[#FAF6EF]/95 px-3.5 py-1.5 text-xs font-semibold text-[#1B2321]">
-                Quiet study spaces · Fiber Wi-Fi
+                Study lounge · Fiber Wi-Fi
               </figcaption>
             </figure>
 
@@ -188,18 +248,38 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Location & Live Embedded Google Map */}
-        <section id="location" className="mx-auto max-w-[1240px] px-4 py-14 sm:px-6 lg:px-8">
+        {/* Contact Us & Live Google Map */}
+        <section id="contact" className="mx-auto max-w-[1240px] px-4 py-14 sm:px-6 lg:px-8">
           <div className="overflow-hidden rounded-[16px] bg-[#0E4A46] text-white grid lg:grid-cols-12">
-            <div className="lg:col-span-6 p-8 sm:p-12 flex flex-col justify-between gap-6">
+            <div className="lg:col-span-6 p-8 sm:p-12 flex flex-col justify-between gap-7">
               <div className="space-y-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#EBD2A4]">
-                  Kinshasha Avenue · Accra
+                  Contact Us · Kinshasha Avenue
                 </p>
                 <h2 className="font-heading text-3xl font-bold leading-tight">
-                  Find us on Kinshasha Avenue.
+                  Visit us on Kinshasha Avenue.
                 </h2>
-                <div className="flex flex-wrap gap-5 pt-1 text-xs text-white/85">
+
+                <ul className="space-y-3 pt-2 text-sm text-white/90">
+                  <li className="flex items-center gap-3">
+                    <MapPin className="h-4 w-4 text-[#EBD2A4] shrink-0" aria-hidden="true" />
+                    <span>Kinshasha Avenue, Accra, Ghana</span>
+                  </li>
+                  <li className="flex items-center gap-3">
+                    <Phone className="h-4 w-4 text-[#EBD2A4] shrink-0" aria-hidden="true" />
+                    <a href="tel:+233244100001" className="hover:underline">
+                      +233 24 410 0001 (Front Desk · 08:00–20:00)
+                    </a>
+                  </li>
+                  <li className="flex items-center gap-3">
+                    <Mail className="h-4 w-4 text-[#EBD2A4] shrink-0" aria-hidden="true" />
+                    <a href="mailto:info@tewuhospitality.gh" className="hover:underline">
+                      info@tewuhospitality.gh
+                    </a>
+                  </li>
+                </ul>
+
+                <div className="flex flex-wrap gap-5 pt-2 text-xs text-white/80">
                   <span className="inline-flex items-center gap-1.5">
                     <Wifi className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
                     Fiber Wi-Fi
@@ -235,13 +315,13 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="lg:col-span-6 min-h-[300px] lg:min-h-[360px] bg-[#0A3835]">
+            <div className="lg:col-span-6 min-h-[320px] lg:min-h-[380px] bg-[#0A3835]">
               <iframe
-                title="Tewu Hospitality location on Google Maps"
+                title="Tewu Hospitality location on Kinshasha Avenue, Accra"
                 src="https://maps.google.com/maps?q=5.637792,-0.165228&z=16&output=embed"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
-                className="h-full w-full min-h-[300px] lg:min-h-[360px] border-0"
+                className="h-full w-full min-h-[320px] lg:min-h-[380px] border-0"
               />
             </div>
           </div>

@@ -6,8 +6,8 @@ import { Menu, X } from "lucide-react";
 
 const LEFT_LINKS = [
   { href: "#rooms", label: "Rooms" },
-  { href: "#spaces", label: "Spaces" },
-  { href: "#location", label: "Location" },
+  { href: "#about", label: "About Us" },
+  { href: "#gallery", label: "Gallery" },
 ];
 
 export function EditorialHeader() {
@@ -28,38 +28,38 @@ export function EditorialHeader() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  const pillClass = scrolled
+    ? "border border-[#D5CBB7] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-[#0E4A46] hover:text-[#0E4A46]"
+    : "border border-[#DFD6C5]/85 bg-white/80 hover:border-[#0E4A46] hover:bg-white hover:text-[#0E4A46]";
+
   return (
     <>
       <header className="fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
         <div
           className={`mx-auto flex items-center justify-between rounded-full border border-[#DFD6C5] bg-[#FAF6EF]/96 backdrop-blur-md transition-all duration-300 ${
             scrolled
-              ? "max-w-[1060px] px-4 py-2 shadow-[0_12px_32px_rgba(14,74,70,0.14)]"
-              : "max-w-[1220px] px-5 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.16)]"
+              ? "max-w-[1140px] px-4 py-2 shadow-[0_12px_32px_rgba(14,74,70,0.14)]"
+              : "max-w-[1260px] px-5 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.16)]"
           }`}
         >
-          {/* Left: Bordered Pill Nav Links (Desktop) / Menu Trigger (Mobile) */}
+          {/* Left: Rooms · About Us · Gallery */}
           <div className="flex flex-1 items-center gap-2">
             <button
               type="button"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((v) => !v)}
-              className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#DFD6C5] bg-white text-[#1B2321] hover:border-[#0E4A46] transition-colors"
+              className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#DFD6C5] bg-white text-[#1B2321] hover:border-[#0E4A46] transition-colors"
             >
               {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
 
-            <nav aria-label="Primary" className="hidden md:flex items-center gap-2">
+            <nav aria-label="Primary" className="hidden lg:flex items-center gap-2">
               {LEFT_LINKS.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`inline-flex min-h-[36px] items-center rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#1B2321] transition-all ${
-                    scrolled
-                      ? "border border-[#D5CBB7] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-[#0E4A46] hover:text-[#0E4A46]"
-                      : "border border-[#DFD6C5]/80 bg-white/75 hover:border-[#0E4A46] hover:bg-white hover:text-[#0E4A46]"
-                  }`}
+                  className={`inline-flex min-h-[36px] items-center rounded-full px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.11em] text-[#1B2321] whitespace-nowrap transition-all ${pillClass}`}
                 >
                   {item.label}
                 </Link>
@@ -67,10 +67,10 @@ export function EditorialHeader() {
             </nav>
           </div>
 
-          {/* Center: High-Contrast Boutique Residence Wordmark */}
+          {/* Center: Boutique Residence Wordmark */}
           <Link
             href="/"
-            className="flex flex-col items-center text-center leading-none shrink-0 px-2"
+            className="flex flex-col items-center text-center leading-none shrink-0 px-3"
           >
             <span className="font-heading text-lg sm:text-xl font-bold tracking-[0.22em] uppercase text-[#0E4A46]">
               TEWU
@@ -80,21 +80,23 @@ export function EditorialHeader() {
             </span>
           </Link>
 
-          {/* Right: Bordered Sign In + Solid Reserve Pill */}
+          {/* Right: Contact Us · Sign in · Reserve */}
           <div className="flex flex-1 items-center justify-end gap-2">
             <Link
+              href="#contact"
+              className={`hidden lg:inline-flex min-h-[36px] items-center rounded-full px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.11em] text-[#1B2321] whitespace-nowrap transition-all ${pillClass}`}
+            >
+              Contact Us
+            </Link>
+            <Link
               href="/login"
-              className={`hidden sm:inline-flex min-h-[38px] items-center rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#1B2321] transition-all ${
-                scrolled
-                  ? "border border-[#0E4A46]/40 bg-white hover:border-[#0E4A46] hover:text-[#0E4A46]"
-                  : "border border-[#DFD6C5] bg-white/85 hover:border-[#0E4A46] hover:bg-white hover:text-[#0E4A46]"
-              }`}
+              className={`hidden sm:inline-flex min-h-[36px] items-center rounded-full px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.11em] text-[#1B2321] whitespace-nowrap transition-all ${pillClass}`}
             >
               Sign in
             </Link>
             <Link
               href="/register"
-              className="inline-flex min-h-[38px] items-center rounded-full border border-[#0E4A46] bg-[#0E4A46] px-4 sm:px-5 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-white hover:bg-[#0A3835] transition-colors"
+              className="inline-flex min-h-[38px] items-center rounded-full border border-[#0E4A46] bg-[#0E4A46] px-4 sm:px-5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.11em] text-white whitespace-nowrap hover:bg-[#0A3835] transition-colors"
             >
               Reserve
             </Link>
@@ -102,13 +104,13 @@ export function EditorialHeader() {
         </div>
       </header>
 
-      {/* Mobile Full-Screen Editorial Drawer */}
+      {/* Mobile & Tablet Full-Screen Editorial Drawer */}
       {menuOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Mobile navigation"
-          className="fixed inset-0 z-50 flex flex-col justify-between bg-[#0E4A46] p-6 text-white md:hidden"
+          className="fixed inset-0 z-50 flex flex-col justify-between bg-[#0E4A46] p-6 text-white lg:hidden"
         >
           <div className="flex items-center justify-between">
             <span className="font-heading text-lg font-bold tracking-[0.22em] uppercase">
@@ -127,8 +129,9 @@ export function EditorialHeader() {
           <nav className="flex flex-col gap-5">
             {[
               { href: "#rooms", label: "Rooms" },
-              { href: "#spaces", label: "Spaces" },
-              { href: "#location", label: "Location" },
+              { href: "#about", label: "About Us" },
+              { href: "#gallery", label: "Gallery" },
+              { href: "#contact", label: "Contact Us" },
               { href: "/house-rules", label: "House Rules" },
               { href: "/login", label: "Resident Sign In" },
             ].map((item) => (
