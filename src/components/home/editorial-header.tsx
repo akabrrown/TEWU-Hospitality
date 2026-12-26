@@ -15,7 +15,14 @@ export function EditorialHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 48);
+    const onScroll = () => {
+      const y =
+        window.scrollY ||
+        document.documentElement.scrollTop ||
+        document.body.scrollTop ||
+        0;
+      setScrolled(y > 32);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -23,39 +30,35 @@ export function EditorialHeader() {
 
   return (
     <>
-      <header
-        className={`fixed inset-x-0 top-0 z-40 transition-all duration-300 ${
-          scrolled ? "px-3 pt-3 sm:px-6" : "px-4 pt-5 sm:px-8"
-        }`}
-      >
+      <header className="fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
         <div
-          className={`mx-auto flex items-center justify-between rounded-full border transition-all duration-300 backdrop-blur-md ${
+          className={`mx-auto flex items-center justify-between rounded-full border border-[#DFD6C5] bg-[#FAF6EF]/96 backdrop-blur-md transition-all duration-300 ${
             scrolled
-              ? "max-w-[1040px] border-[#DFD6C5] bg-[#FAF6EF]/96 px-5 py-2.5 text-[#1B2321] shadow-[0_10px_30px_rgba(14,74,70,0.1)]"
-              : "max-w-[1220px] border-white/18 bg-[#0E4A46]/82 px-5 py-2.5 text-white shadow-[0_10px_32px_rgba(0,0,0,0.24)]"
+              ? "max-w-[1060px] px-4 py-2 shadow-[0_12px_32px_rgba(14,74,70,0.14)]"
+              : "max-w-[1220px] px-5 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.16)]"
           }`}
         >
-          {/* Left: Architectural Nav Links (Desktop) / Menu Trigger (Mobile) */}
-          <div className="flex flex-1 items-center gap-6">
+          {/* Left: Bordered Pill Nav Links (Desktop) / Menu Trigger (Mobile) */}
+          <div className="flex flex-1 items-center gap-2">
             <button
               type="button"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((v) => !v)}
-              className={`md:hidden inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
-                scrolled ? "hover:bg-[#F2ECE0]" : "hover:bg-white/15"
-              }`}
+              className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#DFD6C5] bg-white text-[#1B2321] hover:border-[#0E4A46] transition-colors"
             >
               {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
 
-            <nav aria-label="Primary" className="hidden md:flex items-center gap-7 text-xs font-semibold uppercase tracking-[0.14em]">
+            <nav aria-label="Primary" className="hidden md:flex items-center gap-2">
               {LEFT_LINKS.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`transition-opacity hover:opacity-70 ${
-                    scrolled ? "text-[#1B2321]" : "text-white/95"
+                  className={`inline-flex min-h-[36px] items-center rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#1B2321] transition-all ${
+                    scrolled
+                      ? "border border-[#D5CBB7] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-[#0E4A46] hover:text-[#0E4A46]"
+                      : "border border-[#DFD6C5]/80 bg-white/75 hover:border-[#0E4A46] hover:bg-white hover:text-[#0E4A46]"
                   }`}
                 >
                   {item.label}
@@ -64,44 +67,34 @@ export function EditorialHeader() {
             </nav>
           </div>
 
-          {/* Center: Boutique Residence Wordmark */}
+          {/* Center: High-Contrast Boutique Residence Wordmark */}
           <Link
             href="/"
-            className="flex flex-col items-center text-center leading-none shrink-0"
+            className="flex flex-col items-center text-center leading-none shrink-0 px-2"
           >
-            <span
-              className={`font-heading text-lg sm:text-xl font-bold tracking-[0.22em] uppercase transition-colors ${
-                scrolled ? "text-[#0E4A46]" : "text-white"
-              }`}
-            >
+            <span className="font-heading text-lg sm:text-xl font-bold tracking-[0.22em] uppercase text-[#0E4A46]">
               TEWU
             </span>
-            <span
-              className={`mt-0.5 text-[9px] font-medium uppercase tracking-[0.28em] transition-colors ${
-                scrolled ? "text-[#4B5955]" : "text-white/75"
-              }`}
-            >
+            <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.24em] text-[#4B5955]">
               Hospitality · Accra
             </span>
           </Link>
 
-          {/* Right: Minimal Actions */}
-          <div className="flex flex-1 items-center justify-end gap-2 sm:gap-4">
+          {/* Right: Bordered Sign In + Solid Reserve Pill */}
+          <div className="flex flex-1 items-center justify-end gap-2">
             <Link
               href="/login"
-              className={`hidden sm:inline-flex min-h-[38px] items-center px-3 text-xs font-semibold uppercase tracking-[0.12em] transition-opacity hover:opacity-75 ${
-                scrolled ? "text-[#1B2321]" : "text-white"
+              className={`hidden sm:inline-flex min-h-[38px] items-center rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#1B2321] transition-all ${
+                scrolled
+                  ? "border border-[#0E4A46]/40 bg-white hover:border-[#0E4A46] hover:text-[#0E4A46]"
+                  : "border border-[#DFD6C5] bg-white/85 hover:border-[#0E4A46] hover:bg-white hover:text-[#0E4A46]"
               }`}
             >
               Sign in
             </Link>
             <Link
               href="/register"
-              className={`inline-flex min-h-[38px] items-center rounded-full px-4 sm:px-5 py-2 text-xs font-semibold uppercase tracking-[0.1em] transition-colors ${
-                scrolled
-                  ? "bg-[#0E4A46] text-white hover:bg-[#0A3835]"
-                  : "bg-[#FAF6EF] text-[#0E4A46] hover:bg-white"
-              }`}
+              className="inline-flex min-h-[38px] items-center rounded-full border border-[#0E4A46] bg-[#0E4A46] px-4 sm:px-5 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-white hover:bg-[#0A3835] transition-colors"
             >
               Reserve
             </Link>
@@ -125,7 +118,7 @@ export function EditorialHeader() {
               type="button"
               aria-label="Close navigation"
               onClick={() => setMenuOpen(false)}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15"
             >
               <X className="h-5 w-5" />
             </button>
