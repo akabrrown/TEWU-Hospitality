@@ -10,7 +10,15 @@ export function SiteFooter() {
               Tewu Hospitality
             </p>
             <p className="text-xs text-[#4B5955]">
-              Student Hostel Management System · Accra, Ghana
+              Student Residence ·{" "}
+              <a
+                href="https://maps.app.goo.gl/8b1irWJBDijt8i5H6"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline hover:text-[#0E4A46]"
+              >
+                Accra, Ghana (View Map)
+              </a>
             </p>
           </div>
           <nav aria-label="Legal and policies" className="flex flex-wrap gap-x-5 gap-y-2 text-xs">

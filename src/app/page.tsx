@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Building2, MapPin, Shield, Wifi, Zap } from "lucide-react";
+import { ArrowRight, Building2, MapPin, Navigation, Shield, Wifi, Zap } from "lucide-react";
 import { tewuEngine } from "@/lib/domain/engine";
 import { SiteFooter } from "@/components/ui/footer";
 import { RoomShowcase, type ShowcaseCategory } from "@/components/home/room-showcase";
@@ -245,46 +245,61 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Campus Proximity & Essentials (What Ghanaian Students & Parents Actually Ask) */}
+        {/* Campus Proximity & Real Embedded Map */}
         <section id="location" className="mx-auto max-w-[1240px] px-4 py-14 sm:px-6 lg:px-8">
-          <div className="rounded-[16px] bg-[#0E4A46] p-8 sm:p-12 text-white grid gap-8 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-7 space-y-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#EBD2A4]">
-                Accra Campus Access
-              </p>
-              <h2 className="font-heading text-3xl font-bold leading-tight">
-                Minutes from Legon, UPSA, GIMPA &amp; GCTU.
-              </h2>
-              <div className="flex flex-wrap gap-5 pt-2 text-xs text-white/85">
-                <span className="inline-flex items-center gap-1.5">
-                  <Wifi className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
-                  Fiber Wi-Fi
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Zap className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
-                  Standby Generator
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Shield className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
-                  24/7 Porter Desk
-                </span>
+          <div className="overflow-hidden rounded-[16px] bg-[#0E4A46] text-white grid lg:grid-cols-12">
+            <div className="lg:col-span-6 p-8 sm:p-12 flex flex-col justify-between gap-6">
+              <div className="space-y-4">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#EBD2A4]">
+                  Location · Accra
+                </p>
+                <h2 className="font-heading text-3xl font-bold leading-tight">
+                  Minutes from Legon, UPSA, GIMPA &amp; GCTU.
+                </h2>
+                <div className="flex flex-wrap gap-5 pt-1 text-xs text-white/85">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Wifi className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
+                    Fiber Wi-Fi
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Zap className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
+                    Standby Generator
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Shield className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
+                    24/7 Porter Desk
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  href="/register"
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[10px] bg-[#B34E28] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#963F1E] transition-colors"
+                >
+                  <span>Apply for 2026/2027</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <a
+                  href="https://maps.app.goo.gl/8b1irWJBDijt8i5H6"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[10px] bg-white/12 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/20 transition-colors"
+                >
+                  <Navigation className="h-4 w-4" aria-hidden="true" />
+                  <span>Get directions</span>
+                </a>
               </div>
             </div>
 
-            <div className="lg:col-span-5 flex flex-col sm:flex-row lg:justify-end gap-3">
-              <Link
-                href="/register"
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[10px] bg-[#B34E28] px-6 py-3 text-sm font-semibold text-white hover:bg-[#963F1E] transition-colors"
-              >
-                <span>Apply for 2026/2027</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/login"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-[10px] bg-white/10 px-5 py-3 text-sm font-semibold text-white hover:bg-white/20 transition-colors"
-              >
-                Resident sign in
-              </Link>
+            <div className="lg:col-span-6 min-h-[300px] lg:min-h-[360px] bg-[#0A3835]">
+              <iframe
+                title="Tewu Hospitality location on Google Maps"
+                src="https://maps.google.com/maps?q=5.637792,-0.165228&z=16&output=embed"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="h-full w-full min-h-[300px] lg:min-h-[360px] border-0"
+              />
             </div>
           </div>
         </section>
