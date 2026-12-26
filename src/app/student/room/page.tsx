@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   KeyRound,
   Shield,
+  Users,
   Wrench,
 } from "lucide-react";
 import { getServerSession } from "@/lib/auth/session";
@@ -47,6 +48,28 @@ export default async function StudentRoomPage() {
   const inspection = room
     ? tewuEngine.inspections.find((i) => i.roomNumber === room.roomNumber)
     : undefined;
+
+  // Privacy-safe roommate view for 2-in-1 rooms (name, institution, bed only — zero contact/ID/finance PII)
+  const otherBeds =
+    room && allocation && room.capacity > 1
+      ? tewuEngine.beds
+          .filter((b) => b.roomId === room.id && b.id !== allocation.bedId)
+          .map((bed) => {
+            const st = tewuEngine.getBedState(bed.id);
+            return {
+              id: bed.id,
+              bedNumber: bed.bedNumber,
+              state: st.state,
+              roommate: st.student
+                ? {
+                    fullName: st.student.fullName,
+                    institutionName: st.student.institutionName,
+                    level: st.student.level,
+                  }
+                : null,
+            };
+          })
+      : [];
 
   return (
     <AppShell role="student" userName={session.name}>
@@ -152,6 +175,67 @@ export default async function StudentRoomPage() {
                 </div>
               </div>
             </section>
+
+            {/* Privacy-Safe Roommate Card (2-in-1 Rooms Only) */}
+            {otherBeds.length > 0 && (
+              <section className="rounded-[14px] border border-[#DFD6C5] bg-white p-5 sm:p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-heading text-base font-bold text-[#0E4A46] flex items-center gap-2">
+                    <Users className="h-4 w-4" aria-hidden="true" />
+                    <span>Roommate &amp; Shared Bed</span>
+                  </h2>
+                  <span className="text-[11px] text-[#4B5955]">
+                    Contact &amp; financial details kept private
+                  </span>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {otherBeds.map((bed) => (
+                    <div
+                      key={bed.id}
+                      className="rounded-[12px] border border-[#DFD6C5] bg-[#FAF6EF] p-4 flex items-center justify-between gap-3"
+                    >
+                      {bed.roommate ? (
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0E4A46] text-xs font-bold text-white">
+                            {bed.roommate.fullName
+                              .split(/\s+/)
+                              .map((p) => p[0])
+                              .slice(0, 2)
+                              .join("")
+                              .toUpperCase()}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-heading text-sm font-bold text-[#1B2321] truncate">
+                              {bed.roommate.fullName}
+                            </p>
+                            <p className="text-xs text-[#4B5955] truncate">
+                              {bed.bedNumber} · {bed.roommate.institutionName} ({bed.roommate.level})
+                            </p>
+                          </div>
+                        </div>
+                      ) : (
+                        <div>
+                          <p className="font-heading text-sm font-bold text-[#1B2321]">
+                            {bed.bedNumber}
+                          </p>
+                          <p className="text-xs text-[#4B5955]">
+                            {bed.state === "free"
+                              ? "Currently open — no roommate assigned yet."
+                              : "Bed currently unavailable."}
+                          </p>
+                        </div>
+                      )}
+                      <StatusChip
+                        label={bed.state === "free" ? "Open" : bed.state}
+                        tone={bed.state === "occupied" ? "teal" : bed.state === "held" ? "amber" : "moss"}
+                        icon="bed"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
 
             {/* Check-In & Condition Record */}
             <div className="grid gap-5 md:grid-cols-2">
