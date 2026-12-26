@@ -14,6 +14,8 @@ import {
   Loader2,
   ShieldAlert,
 } from "lucide-react";
+import { registerStudentSchema } from "@/lib/domain/schemas";
+import { FieldError, fieldInputClass } from "@/components/ui/field-error";
 
 const INSTITUTIONS = [
   { id: "inst-ug", name: "University of Ghana, Legon", short: "UG Legon" },
@@ -29,11 +31,31 @@ const STEPS = [
   { num: 3, title: "Safety" },
 ];
 
+type RegisterFormState = {
+  fullName: string;
+  email: string;
+  phone: string;
+  password: string;
+  institutionId: string;
+  programme: string;
+  level: string;
+  studentNumber: string;
+  dateOfBirth: string;
+  emergencyContactName: string;
+  emergencyContactPhone: string;
+  guardianName: string;
+  guardianPhone: string;
+  acceptTerms: boolean;
+  acceptPrivacy: boolean;
+};
+
+type FieldErrorMap = Partial<Record<keyof RegisterFormState, string>>;
+
 export default function RegisterPage() {
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [showPassword, setShowPassword] = useState(false);
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<RegisterFormState>({
     fullName: "",
     email: "",
     phone: "",
@@ -50,6 +72,7 @@ export default function RegisterPage() {
     acceptTerms: false,
     acceptPrivacy: false,
   });
+  const [fieldErrors, setFieldErrors] = useState<FieldErrorMap>({});
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -63,27 +86,60 @@ export default function RegisterPage() {
     return age < 18;
   }, [form.dateOfBirth]);
 
+  function validateFields(keys: (keyof RegisterFormState)[], nextState = form): boolean {
+    const parsed = registerStudentSchema.safeParse(nextState);
+    const zodErrs = parsed.success ? {} : parsed.error.flatten().fieldErrors;
+    const updates: FieldErrorMap = {};
+    let valid = true;
+
+    for (const key of keys) {
+      let msg = zodErrs[key]?.[0];
+      if (!msg && isMinor && key === "guardianName" && nextState.guardianName.trim().length < 2) {
+        msg = "Enter parent or guardian full name";
+      }
+      if (!msg && isMinor && key === "guardianPhone" && nextState.guardianPhone.trim().length < 10) {
+        msg = "Enter a valid guardian phone number";
+      }
+      updates[key] = msg;
+      if (msg) valid = false;
+    }
+
+    setFieldErrors((prev) => ({ ...prev, ...updates }));
+    return valid;
+  }
+
+  function updateField<K extends keyof RegisterFormState>(key: K, value: RegisterFormState[K]) {
+    const next = { ...form, [key]: value };
+    setForm(next);
+    if (fieldErrors[key]) {
+      validateFields([key], next);
+    }
+  }
+
   function nextStep() {
     setError(null);
     if (step === 1) {
-      if (form.fullName.trim().length < 2) return setError("Enter your full legal name.");
-      if (!form.email.includes("@")) return setError("Enter a valid email address.");
-      if (!/^0\d{9}$|^\+233\d{9}$/.test(form.phone.trim())) {
-        return setError("Enter a valid 10-digit Ghana phone number (e.g. 0241234567).");
-      }
-      if (form.password.length < 8) return setError("Password must be at least 8 characters.");
-      setStep(2);
+      if (validateFields(["fullName", "email", "phone", "password"])) setStep(2);
     } else if (step === 2) {
-      if (form.programme.trim().length < 2) return setError("Enter your programme of study.");
-      if (form.studentNumber.trim().length < 3) return setError("Enter your student ID number.");
-      setStep(3);
+      if (validateFields(["institutionId", "programme", "studentNumber", "level"])) setStep(3);
     }
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSubmitting(true);
     setError(null);
+
+    const step3Keys: (keyof RegisterFormState)[] = [
+      "dateOfBirth",
+      "emergencyContactName",
+      "emergencyContactPhone",
+      "acceptTerms",
+      "acceptPrivacy",
+      ...(isMinor ? (["guardianName", "guardianPhone"] as const) : []),
+    ];
+    if (!validateFields(step3Keys)) return;
+
+    setSubmitting(true);
     try {
       const res = await fetch("/api/v1/auth/register", {
         method: "POST",
@@ -92,7 +148,14 @@ export default function RegisterPage() {
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.detail ?? "Check your details and try again.");
+        if (json.errors) {
+          const mapped: FieldErrorMap = {};
+          for (const [k, v] of Object.entries(json.errors as Record<string, string[]>)) {
+            if (v[0]) mapped[k as keyof RegisterFormState] = v[0];
+          }
+          setFieldErrors((prev) => ({ ...prev, ...mapped }));
+        }
+        setError(json.detail ?? "Check the highlighted fields and try again.");
         return;
       }
       router.push(json.data.redirectTo);
@@ -103,6 +166,8 @@ export default function RegisterPage() {
       setSubmitting(false);
     }
   }
+
+  const pwdHasLen = form.password.length >= 8;
 
   return (
     <div className="min-h-dvh grid lg:grid-cols-12 bg-[#FAF6EF] text-[#1B2321]">
@@ -152,25 +217,23 @@ export default function RegisterPage() {
 
       {/* Right Onboarding Column */}
       <div className="lg:col-span-7 flex flex-col justify-between px-4 py-6 sm:px-10 lg:px-16">
-        <div className="flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 lg:invisible">
-            <span className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-[#0E4A46] text-white">
-              <Building2 className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span className="font-heading text-base font-bold text-[#0E4A46]">
-              Tewu Hospitality
-            </span>
+        <div className="flex items-center justify-between gap-2">
+          <Link
+            href="/"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[8px] border border-[#DFD6C5] bg-white px-3 py-1.5 text-xs font-semibold text-[#1B2321] hover:border-[#0E4A46] hover:text-[#0E4A46] transition-colors"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Back to home</span>
           </Link>
           <Link
             href="/login"
             className="text-sm font-semibold text-[#0E4A46] hover:text-[#B34E28] transition-colors"
           >
-            Have an account? Sign in →
+            Sign in →
           </Link>
         </div>
 
         <main className="mx-auto w-full max-w-[480px] py-8 space-y-6">
-          {/* Compact 3-Step Indicator */}
           <div className="space-y-4">
             <ol className="flex items-center gap-2">
               {STEPS.map((s) => {
@@ -213,68 +276,79 @@ export default function RegisterPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             {step === 1 && (
               <>
-                <div className="space-y-1.5">
-                  <label htmlFor="fullName" className="block text-sm font-medium">
+                <div>
+                  <label htmlFor="fullName" className="block text-sm font-medium mb-1.5">
                     Full legal name
                   </label>
                   <input
                     id="fullName"
-                    required
+                    aria-invalid={Boolean(fieldErrors.fullName)}
+                    aria-describedby={fieldErrors.fullName ? "fullName-err" : undefined}
                     value={form.fullName}
-                    onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+                    onChange={(e) => updateField("fullName", e.target.value)}
+                    onBlur={() => validateFields(["fullName"])}
                     placeholder="Ama Asante"
-                    className="w-full min-h-[48px] rounded-[10px] border border-[#DFD6C5] bg-white px-4"
+                    className={fieldInputClass(Boolean(fieldErrors.fullName))}
                   />
+                  <FieldError id="fullName-err" message={fieldErrors.fullName} />
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <label htmlFor="email" className="block text-sm font-medium">
+                  <div>
+                    <label htmlFor="email" className="block text-sm font-medium mb-1.5">
                       Email address
                     </label>
                     <input
                       id="email"
                       type="email"
-                      required
+                      aria-invalid={Boolean(fieldErrors.email)}
+                      aria-describedby={fieldErrors.email ? "email-err" : undefined}
                       value={form.email}
-                      onChange={(e) => setForm({ ...form, email: e.target.value })}
+                      onChange={(e) => updateField("email", e.target.value)}
+                      onBlur={() => validateFields(["email"])}
                       placeholder="you@ug.edu.gh"
-                      className="w-full min-h-[48px] rounded-[10px] border border-[#DFD6C5] bg-white px-4"
+                      className={fieldInputClass(Boolean(fieldErrors.email))}
                     />
+                    <FieldError id="email-err" message={fieldErrors.email} />
                   </div>
-                  <div className="space-y-1.5">
-                    <label htmlFor="phone" className="block text-sm font-medium">
+                  <div>
+                    <label htmlFor="phone" className="block text-sm font-medium mb-1.5">
                       Ghana mobile
                     </label>
                     <input
                       id="phone"
                       type="tel"
-                      required
+                      inputMode="tel"
+                      aria-invalid={Boolean(fieldErrors.phone)}
+                      aria-describedby={fieldErrors.phone ? "phone-err" : undefined}
                       value={form.phone}
-                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                      onChange={(e) => updateField("phone", e.target.value)}
+                      onBlur={() => validateFields(["phone"])}
                       placeholder="0241234567"
-                      className="w-full min-h-[48px] rounded-[10px] border border-[#DFD6C5] bg-white px-4"
+                      className={fieldInputClass(Boolean(fieldErrors.phone))}
                     />
+                    <FieldError id="phone-err" message={fieldErrors.phone} />
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label htmlFor="password" className="block text-sm font-medium">
-                    Password (min 8 characters)
+                <div>
+                  <label htmlFor="password" className="block text-sm font-medium mb-1.5">
+                    Password
                   </label>
                   <div className="relative">
                     <input
                       id="password"
                       type={showPassword ? "text" : "password"}
-                      required
-                      minLength={8}
+                      aria-invalid={Boolean(fieldErrors.password)}
+                      aria-describedby={fieldErrors.password ? "password-err" : "password-hint"}
                       value={form.password}
-                      onChange={(e) => setForm({ ...form, password: e.target.value })}
-                      placeholder="Create a strong password"
-                      className="w-full min-h-[48px] rounded-[10px] border border-[#DFD6C5] bg-white pl-4 pr-12"
+                      onChange={(e) => updateField("password", e.target.value)}
+                      onBlur={() => validateFields(["password"])}
+                      placeholder="At least 8 characters"
+                      className={fieldInputClass(Boolean(fieldErrors.password), "pr-12")}
                     />
                     <button
                       type="button"
@@ -285,6 +359,13 @@ export default function RegisterPage() {
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
+                  <p
+                    id="password-hint"
+                    className={`mt-1.5 text-xs ${pwdHasLen ? "text-[#2F7D4F]" : "text-[#4B5955]"}`}
+                  >
+                    {pwdHasLen ? "✓ At least 8 characters" : "Minimum 8 characters"}
+                  </p>
+                  <FieldError id="password-err" message={fieldErrors.password} />
                 </div>
 
                 <button
@@ -309,7 +390,7 @@ export default function RegisterPage() {
                         <button
                           key={inst.id}
                           type="button"
-                          onClick={() => setForm({ ...form, institutionId: inst.id })}
+                          onClick={() => updateField("institutionId", inst.id)}
                           className={`min-h-[44px] rounded-[8px] border px-3 py-2 text-xs font-semibold transition-colors ${
                             active
                               ? "border-[#0E4A46] bg-[#0E4A46] text-white"
@@ -323,43 +404,49 @@ export default function RegisterPage() {
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label htmlFor="programme" className="block text-sm font-medium">
+                <div>
+                  <label htmlFor="programme" className="block text-sm font-medium mb-1.5">
                     Programme of study
                   </label>
                   <input
                     id="programme"
-                    required
+                    aria-invalid={Boolean(fieldErrors.programme)}
+                    aria-describedby={fieldErrors.programme ? "programme-err" : undefined}
                     value={form.programme}
-                    onChange={(e) => setForm({ ...form, programme: e.target.value })}
+                    onChange={(e) => updateField("programme", e.target.value)}
+                    onBlur={() => validateFields(["programme"])}
                     placeholder="BSc Computer Science"
-                    className="w-full min-h-[48px] rounded-[10px] border border-[#DFD6C5] bg-white px-4"
+                    className={fieldInputClass(Boolean(fieldErrors.programme))}
                   />
+                  <FieldError id="programme-err" message={fieldErrors.programme} />
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <label htmlFor="studentNumber" className="block text-sm font-medium">
+                  <div>
+                    <label htmlFor="studentNumber" className="block text-sm font-medium mb-1.5">
                       Student ID number
                     </label>
                     <input
                       id="studentNumber"
-                      required
+                      aria-invalid={Boolean(fieldErrors.studentNumber)}
+                      aria-describedby={fieldErrors.studentNumber ? "studentNumber-err" : undefined}
                       value={form.studentNumber}
-                      onChange={(e) => setForm({ ...form, studentNumber: e.target.value })}
+                      onChange={(e) => updateField("studentNumber", e.target.value)}
+                      onBlur={() => validateFields(["studentNumber"])}
                       placeholder="UG10928411"
-                      className="w-full min-h-[48px] rounded-[10px] border border-[#DFD6C5] bg-white px-4"
+                      className={fieldInputClass(Boolean(fieldErrors.studentNumber))}
                     />
+                    <FieldError id="studentNumber-err" message={fieldErrors.studentNumber} />
                   </div>
-                  <div className="space-y-1.5">
-                    <label htmlFor="level" className="block text-sm font-medium">
+                  <div>
+                    <label htmlFor="level" className="block text-sm font-medium mb-1.5">
                       Level
                     </label>
                     <select
                       id="level"
                       value={form.level}
-                      onChange={(e) => setForm({ ...form, level: e.target.value })}
-                      className="w-full min-h-[48px] rounded-[10px] border border-[#DFD6C5] bg-white px-3.5"
+                      onChange={(e) => updateField("level", e.target.value)}
+                      className={fieldInputClass(false)}
                     >
                       {["Level 100", "Level 200", "Level 300", "Level 400", "Postgraduate"].map((lvl) => (
                         <option key={lvl} value={lvl}>{lvl}</option>
@@ -391,47 +478,57 @@ export default function RegisterPage() {
 
             {step === 3 && (
               <>
-                <div className="space-y-1.5">
-                  <label htmlFor="dob" className="block text-sm font-medium">
+                <div>
+                  <label htmlFor="dob" className="block text-sm font-medium mb-1.5">
                     Date of birth
                   </label>
                   <input
                     id="dob"
                     type="date"
-                    required
+                    aria-invalid={Boolean(fieldErrors.dateOfBirth)}
+                    aria-describedby={fieldErrors.dateOfBirth ? "dob-err" : undefined}
                     value={form.dateOfBirth}
-                    onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })}
-                    className="w-full min-h-[48px] rounded-[10px] border border-[#DFD6C5] bg-white px-4"
+                    onChange={(e) => updateField("dateOfBirth", e.target.value)}
+                    onBlur={() => validateFields(["dateOfBirth"])}
+                    className={fieldInputClass(Boolean(fieldErrors.dateOfBirth))}
                   />
+                  <FieldError id="dob-err" message={fieldErrors.dateOfBirth} />
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <label htmlFor="emergencyName" className="block text-sm font-medium">
+                  <div>
+                    <label htmlFor="emergencyName" className="block text-sm font-medium mb-1.5">
                       Emergency contact
                     </label>
                     <input
                       id="emergencyName"
-                      required
+                      aria-invalid={Boolean(fieldErrors.emergencyContactName)}
+                      aria-describedby={fieldErrors.emergencyContactName ? "emName-err" : undefined}
                       value={form.emergencyContactName}
-                      onChange={(e) => setForm({ ...form, emergencyContactName: e.target.value })}
+                      onChange={(e) => updateField("emergencyContactName", e.target.value)}
+                      onBlur={() => validateFields(["emergencyContactName"])}
                       placeholder="Parent or next of kin"
-                      className="w-full min-h-[48px] rounded-[10px] border border-[#DFD6C5] bg-white px-4"
+                      className={fieldInputClass(Boolean(fieldErrors.emergencyContactName))}
                     />
+                    <FieldError id="emName-err" message={fieldErrors.emergencyContactName} />
                   </div>
-                  <div className="space-y-1.5">
-                    <label htmlFor="emergencyPhone" className="block text-sm font-medium">
+                  <div>
+                    <label htmlFor="emergencyPhone" className="block text-sm font-medium mb-1.5">
                       Emergency phone
                     </label>
                     <input
                       id="emergencyPhone"
                       type="tel"
-                      required
+                      inputMode="tel"
+                      aria-invalid={Boolean(fieldErrors.emergencyContactPhone)}
+                      aria-describedby={fieldErrors.emergencyContactPhone ? "emPhone-err" : undefined}
                       value={form.emergencyContactPhone}
-                      onChange={(e) => setForm({ ...form, emergencyContactPhone: e.target.value })}
+                      onChange={(e) => updateField("emergencyContactPhone", e.target.value)}
+                      onBlur={() => validateFields(["emergencyContactPhone"])}
                       placeholder="0209998877"
-                      className="w-full min-h-[48px] rounded-[10px] border border-[#DFD6C5] bg-white px-4"
+                      className={fieldInputClass(Boolean(fieldErrors.emergencyContactPhone))}
                     />
+                    <FieldError id="emPhone-err" message={fieldErrors.emergencyContactPhone} />
                   </div>
                 </div>
 
@@ -442,57 +539,72 @@ export default function RegisterPage() {
                       <span>Guardian details required (under 18)</span>
                     </p>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <input
-                        aria-label="Guardian full name"
-                        required={isMinor}
-                        placeholder="Guardian full name"
-                        value={form.guardianName}
-                        onChange={(e) => setForm({ ...form, guardianName: e.target.value })}
-                        className="w-full min-h-[44px] rounded-[8px] border border-[#DFD6C5] bg-white px-3.5 text-sm"
-                      />
-                      <input
-                        aria-label="Guardian phone"
-                        required={isMinor}
-                        placeholder="Guardian phone"
-                        value={form.guardianPhone}
-                        onChange={(e) => setForm({ ...form, guardianPhone: e.target.value })}
-                        className="w-full min-h-[44px] rounded-[8px] border border-[#DFD6C5] bg-white px-3.5 text-sm"
-                      />
+                      <div>
+                        <input
+                          aria-label="Guardian full name"
+                          aria-invalid={Boolean(fieldErrors.guardianName)}
+                          placeholder="Guardian full name"
+                          value={form.guardianName}
+                          onChange={(e) => updateField("guardianName", e.target.value)}
+                          onBlur={() => validateFields(["guardianName"])}
+                          className={fieldInputClass(Boolean(fieldErrors.guardianName), "min-h-[44px]")}
+                        />
+                        <FieldError id="gName-err" message={fieldErrors.guardianName} />
+                      </div>
+                      <div>
+                        <input
+                          aria-label="Guardian phone"
+                          aria-invalid={Boolean(fieldErrors.guardianPhone)}
+                          placeholder="Guardian phone"
+                          value={form.guardianPhone}
+                          onChange={(e) => updateField("guardianPhone", e.target.value)}
+                          onBlur={() => validateFields(["guardianPhone"])}
+                          className={fieldInputClass(Boolean(fieldErrors.guardianPhone), "min-h-[44px]")}
+                        />
+                        <FieldError id="gPhone-err" message={fieldErrors.guardianPhone} />
+                      </div>
                     </div>
                   </div>
                 )}
 
                 <div className="space-y-2.5 pt-1 text-xs text-[#4B5955]">
-                  <label className="flex items-start gap-2.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={form.acceptTerms}
-                      onChange={(e) => setForm({ ...form, acceptTerms: e.target.checked })}
-                      className="mt-0.5 h-4 w-4 accent-[#0E4A46]"
-                    />
-                    <span>
-                      I accept the{" "}
-                      <Link href="/terms" className="font-semibold text-[#0E4A46] underline">
-                        Accommodation Terms
-                      </Link>
-                      .
-                    </span>
-                  </label>
-                  <label className="flex items-start gap-2.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={form.acceptPrivacy}
-                      onChange={(e) => setForm({ ...form, acceptPrivacy: e.target.checked })}
-                      className="mt-0.5 h-4 w-4 accent-[#0E4A46]"
-                    />
-                    <span>
-                      I accept the{" "}
-                      <Link href="/privacy" className="font-semibold text-[#0E4A46] underline">
-                        Privacy Notice
-                      </Link>
-                      .
-                    </span>
-                  </label>
+                  <div>
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={form.acceptTerms}
+                        onChange={(e) => updateField("acceptTerms", e.target.checked)}
+                        className="mt-0.5 h-4 w-4 accent-[#0E4A46]"
+                      />
+                      <span>
+                        I accept the{" "}
+                        <Link href="/terms" className="font-semibold text-[#0E4A46] underline">
+                          Accommodation Terms
+                        </Link>
+                        .
+                      </span>
+                    </label>
+                    <FieldError id="terms-err" message={fieldErrors.acceptTerms} />
+                  </div>
+
+                  <div>
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={form.acceptPrivacy}
+                        onChange={(e) => updateField("acceptPrivacy", e.target.checked)}
+                        className="mt-0.5 h-4 w-4 accent-[#0E4A46]"
+                      />
+                      <span>
+                        I accept the{" "}
+                        <Link href="/privacy" className="font-semibold text-[#0E4A46] underline">
+                          Privacy Notice
+                        </Link>
+                        .
+                      </span>
+                    </label>
+                    <FieldError id="privacy-err" message={fieldErrors.acceptPrivacy} />
+                  </div>
                 </div>
 
                 <div className="flex gap-3 pt-1">
@@ -506,7 +618,7 @@ export default function RegisterPage() {
                   </button>
                   <button
                     type="submit"
-                    disabled={submitting || !form.acceptTerms || !form.acceptPrivacy}
+                    disabled={submitting}
                     className="flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#B34E28] px-5 text-sm font-semibold text-white hover:bg-[#963F1E] disabled:opacity-50"
                   >
                     {submitting ? (

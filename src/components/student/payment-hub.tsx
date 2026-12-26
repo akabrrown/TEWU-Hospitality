@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, Clock, Loader2, QrCode, Smartphone, XCircle } from "lucide-react";
 import { formatAccraDateTime, formatGhs } from "@/lib/format";
 import { StatusChip } from "@/components/ui/status-chip";
+import { FieldError, fieldInputClass } from "@/components/ui/field-error";
 
 interface PaymentItem {
   id: string;
@@ -47,6 +48,7 @@ export function PaymentHub({
     balancePesewas > 0 ? String(balancePesewas / 100) : ""
   );
   const [proofRef, setProofRef] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<{ amount?: string; proofRef?: string }>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -57,10 +59,18 @@ export function PaymentHub({
     e.preventDefault();
     if (!invoiceId) return;
     const pesewas = Math.round(Number(amountGhs) * 100);
-    if (!Number.isFinite(pesewas) || pesewas <= 0) {
-      setError("Enter a valid amount in Ghana cedis.");
+    const nextErrs: { amount?: string; proofRef?: string } = {};
+    if (!Number.isFinite(pesewas) || pesewas < 100) {
+      nextErrs.amount = "Enter a valid amount of at least GH₵ 1.00.";
+    }
+    if (method === "bank_transfer" && proofRef.trim().length < 4) {
+      nextErrs.proofRef = "Enter your bank slip or transfer reference (min 4 characters).";
+    }
+    if (nextErrs.amount || nextErrs.proofRef) {
+      setFieldErrors(nextErrs);
       return;
     }
+    setFieldErrors({});
 
     setSubmitting(true);
     setError(null);
@@ -139,7 +149,7 @@ export function PaymentHub({
 
       {/* MoMo-First Payment Form */}
       {invoiceId && balancePesewas > 0 && (
-        <form onSubmit={handleSubmit} className="rounded-[10px] border border-[#DFD6C5] bg-white p-6 space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="rounded-[10px] border border-[#DFD6C5] bg-white p-6 space-y-5">
           <h2 className="font-heading text-lg font-bold text-[#0E4A46] flex items-center gap-2">
             <Smartphone className="h-5 w-5" aria-hidden="true" />
             <span>Make a Payment</span>
@@ -203,11 +213,16 @@ export function PaymentHub({
               type="number"
               step="0.01"
               min="1"
-              required
+              aria-invalid={Boolean(fieldErrors.amount)}
+              aria-describedby={fieldErrors.amount ? "amount-err" : undefined}
               value={amountGhs}
-              onChange={(e) => setAmountGhs(e.target.value)}
-              className="w-full sm:max-w-xs min-h-[44px] rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-3.5 tabular-nums font-semibold"
+              onChange={(e) => {
+                setAmountGhs(e.target.value);
+                if (fieldErrors.amount) setFieldErrors((p) => ({ ...p, amount: undefined }));
+              }}
+              className={fieldInputClass(Boolean(fieldErrors.amount), "sm:max-w-xs tabular-nums font-semibold")}
             />
+            <FieldError id="amount-err" message={fieldErrors.amount} />
           </div>
 
           {method === "bank_transfer" && (
@@ -217,12 +232,17 @@ export function PaymentHub({
               </label>
               <input
                 id="proofRef"
-                required
+                aria-invalid={Boolean(fieldErrors.proofRef)}
+                aria-describedby={fieldErrors.proofRef ? "proof-err" : undefined}
                 placeholder="e.g. GCB-SLIP-998120"
                 value={proofRef}
-                onChange={(e) => setProofRef(e.target.value)}
-                className="w-full sm:max-w-md min-h-[44px] rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-3.5"
+                onChange={(e) => {
+                  setProofRef(e.target.value);
+                  if (fieldErrors.proofRef) setFieldErrors((p) => ({ ...p, proofRef: undefined }));
+                }}
+                className={fieldInputClass(Boolean(fieldErrors.proofRef), "sm:max-w-md")}
               />
+              <FieldError id="proof-err" message={fieldErrors.proofRef} />
             </div>
           )}
 

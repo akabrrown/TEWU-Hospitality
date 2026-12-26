@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
+  ArrowLeft,
   ArrowRight,
   Building2,
   ChevronDown,
@@ -13,6 +14,8 @@ import {
   Loader2,
   MapPin,
 } from "lucide-react";
+import { loginSchema } from "@/lib/domain/schemas";
+import { FieldError, fieldInputClass } from "@/components/ui/field-error";
 
 const DEMO_ACCOUNTS = [
   { label: "Student (Checked In)", email: "ama.asante@ug.edu.gh", sub: "Room 034 · Paid" },
@@ -25,26 +28,66 @@ const DEMO_ACCOUNTS = [
   { label: "Super Admin", email: "admin@tewuhospitality.gh", sub: "Settings & Audit Log" },
 ];
 
+type LoginFieldErrors = {
+  identifier?: string;
+  password?: string;
+};
+
 export default function LoginPage() {
   const router = useRouter();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
   const [showPassword, setShowPassword] = useState(false);
   const [showRoles, setShowRoles] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  function validateField(field: keyof LoginFieldErrors, value: string) {
+    const candidate = {
+      identifier: field === "identifier" ? value : identifier,
+      password: field === "password" ? value : password,
+    };
+    const parsed = loginSchema.safeParse(candidate);
+    if (parsed.success) {
+      setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
+      return;
+    }
+    const errs = parsed.error.flatten().fieldErrors;
+    setFieldErrors((prev) => ({
+      ...prev,
+      [field]: errs[field]?.[0],
+    }));
+  }
+
   async function doLogin(id: string, pwd: string) {
+    const parsed = loginSchema.safeParse({ identifier: id, password: pwd });
+    if (!parsed.success) {
+      const errs = parsed.error.flatten().fieldErrors;
+      setFieldErrors({
+        identifier: errs.identifier?.[0],
+        password: errs.password?.[0],
+      });
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
+    setFieldErrors({});
     try {
       const res = await fetch("/api/v1/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier: id, password: pwd }),
+        body: JSON.stringify(parsed.data),
       });
       const json = await res.json();
       if (!res.ok) {
+        if (json.errors) {
+          setFieldErrors({
+            identifier: json.errors.identifier?.[0],
+            password: json.errors.password?.[0],
+          });
+        }
         setError(json.detail ?? "Check your email/phone and password.");
         return;
       }
@@ -103,30 +146,25 @@ export default function LoginPage() {
 
       {/* Right Form Column */}
       <div className="lg:col-span-6 flex flex-col justify-between px-4 py-6 sm:px-10 lg:px-16">
-        {/* Top Nav */}
-        <div className="flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 lg:invisible">
-            <span className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-[#0E4A46] text-white">
-              <Building2 className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span className="font-heading text-base font-bold text-[#0E4A46]">
-              Tewu Hospitality
-            </span>
+        <div className="flex items-center justify-between gap-2">
+          <Link
+            href="/"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[8px] border border-[#DFD6C5] bg-white px-3 py-1.5 text-xs font-semibold text-[#1B2321] hover:border-[#0E4A46] hover:text-[#0E4A46] transition-colors"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Back to home</span>
           </Link>
           <Link
             href="/register"
             className="text-sm font-semibold text-[#0E4A46] hover:text-[#B34E28] transition-colors"
           >
-            New student? Create account →
+            Create account →
           </Link>
         </div>
 
-        {/* Centered Form */}
         <main className="mx-auto w-full max-w-[420px] py-10 space-y-6">
           <div className="space-y-1.5">
-            <h1 className="font-heading text-3xl font-bold text-[#0E4A46]">
-              Sign in
-            </h1>
+            <h1 className="font-heading text-3xl font-bold text-[#0E4A46]">Sign in</h1>
             <p className="text-sm text-[#4B5955]">
               Use your registered email or 10-digit Ghana mobile number.
             </p>
@@ -141,9 +179,9 @@ export default function LoginPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1.5">
-              <label htmlFor="identifier" className="block text-sm font-medium text-[#1B2321]">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            <div>
+              <label htmlFor="identifier" className="block text-sm font-medium text-[#1B2321] mb-1.5">
                 Email or phone
               </label>
               <input
@@ -151,16 +189,22 @@ export default function LoginPage() {
                 name="identifier"
                 type="text"
                 autoComplete="username"
-                required
+                aria-invalid={Boolean(fieldErrors.identifier)}
+                aria-describedby={fieldErrors.identifier ? "identifier-error" : undefined}
                 value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
+                onChange={(e) => {
+                  setIdentifier(e.target.value);
+                  if (fieldErrors.identifier) validateField("identifier", e.target.value);
+                }}
+                onBlur={(e) => validateField("identifier", e.target.value)}
                 placeholder="ama.asante@ug.edu.gh or 0551002001"
-                className="w-full min-h-[48px] rounded-[10px] border border-[#DFD6C5] bg-white px-4 text-[#1B2321] placeholder:text-[#4B5955]/60 focus:border-[#0E4A46]"
+                className={fieldInputClass(Boolean(fieldErrors.identifier))}
               />
+              <FieldError id="identifier-error" message={fieldErrors.identifier} />
             </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="password" className="block text-sm font-medium text-[#1B2321]">
+            <div>
+              <label htmlFor="password" className="block text-sm font-medium text-[#1B2321] mb-1.5">
                 Password
               </label>
               <div className="relative">
@@ -169,11 +213,16 @@ export default function LoginPage() {
                   name="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
-                  required
+                  aria-invalid={Boolean(fieldErrors.password)}
+                  aria-describedby={fieldErrors.password ? "password-error" : undefined}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldErrors.password) validateField("password", e.target.value);
+                  }}
+                  onBlur={(e) => validateField("password", e.target.value)}
                   placeholder="••••••••"
-                  className="w-full min-h-[48px] rounded-[10px] border border-[#DFD6C5] bg-white pl-4 pr-12 text-[#1B2321] focus:border-[#0E4A46]"
+                  className={fieldInputClass(Boolean(fieldErrors.password), "pr-12")}
                 />
                 <button
                   type="button"
@@ -184,6 +233,7 @@ export default function LoginPage() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
+              <FieldError id="password-error" message={fieldErrors.password} />
             </div>
 
             <button
@@ -205,7 +255,6 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Clean Collapsible Staging Role Switcher */}
           <div className="border-t border-[#DFD6C5] pt-5">
             <button
               type="button"
@@ -239,7 +288,6 @@ export default function LoginPage() {
           </div>
         </main>
 
-        {/* Subtle Footer */}
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DFD6C5] pt-4 text-xs text-[#4B5955]">
           <div className="flex gap-4">
             <Link href="/terms" className="hover:text-[#0E4A46]">Terms</Link>
