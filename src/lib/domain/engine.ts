@@ -1959,6 +1959,107 @@ export class TewuEngine {
     return { slug, name: cat.name, pricePesewas };
   }
 
+  // ---- Super Admin: Staff Provisioning, Account Governance, System Settings, Act 843 DSR ----
+  createStaffUser(input: {
+    name: string;
+    email: string;
+    phone: string;
+    role: Exclude<RoleName, "student">;
+    password: string;
+    actorId: string;
+    actorRole: RoleName;
+  }): UserRecord {
+    const emailNorm = input.email.trim().toLowerCase();
+    if (this.users.some((u) => u.email.toLowerCase() === emailNorm)) {
+      throw new DomainError(409, "auth.email_exists", "An account with this email already exists");
+    }
+    const user: UserRecord = {
+      id: `usr-${input.role}-${crypto.randomUUID().slice(0, 6)}`,
+      email: emailNorm,
+      phone: input.phone.trim(),
+      name: input.name.trim(),
+      role: input.role,
+      passwordHash: hashPassword(input.password),
+      mfaEnabled: true,
+      status: "active",
+      createdAt: new Date().toISOString(),
+    };
+    this.users.unshift(user);
+    this.logAudit(
+      input.actorId,
+      input.actorRole,
+      "admin.user_created",
+      "user",
+      user.id,
+      `Provisioned ${user.role} account for ${user.name} (${user.email})`
+    );
+    return user;
+  }
+
+  updateUserAccount(input: {
+    userId: string;
+    status?: "active" | "suspended";
+    role?: RoleName;
+    actorId: string;
+    actorRole: RoleName;
+  }): UserRecord {
+    const user = this.users.find((u) => u.id === input.userId);
+    if (!user) throw new DomainError(404, "user.not_found", "User account not found");
+    if (user.id === input.actorId) {
+      throw new DomainError(409, "admin.self_modify_blocked", "You cannot suspend or change your own Super Admin account");
+    }
+    if (input.status) user.status = input.status;
+    if (input.role) user.role = input.role;
+    this.logAudit(
+      input.actorId,
+      input.actorRole,
+      "admin.user_updated",
+      "user",
+      user.id,
+      `Updated ${user.name} (${user.role} · ${user.status})`
+    );
+    return user;
+  }
+
+  updateSystemSettings(
+    patch: Partial<SystemSettings>,
+    actorId: string,
+    actorRole: RoleName
+  ): SystemSettings {
+    this.settings = { ...this.settings, ...patch };
+    this.logAudit(
+      actorId,
+      actorRole,
+      "admin.settings_updated",
+      "system_settings",
+      "global",
+      `Updated system settings (${this.settings.activeSemesterName}, hold ${this.settings.bedHoldHours}h, min deposit ${this.settings.minCheckinPercent}%)`
+    );
+    return this.settings;
+  }
+
+  decideDataRequest(
+    requestId: string,
+    status: "in_review" | "completed" | "declined",
+    outcomeNote: string,
+    actorId: string,
+    actorRole: RoleName
+  ): DataRequestRecord {
+    const req = this.dataRequests.find((r) => r.id === requestId);
+    if (!req) throw new DomainError(404, "privacy.request_not_found", "Data subject request not found");
+    req.status = status;
+    req.outcomeNote = outcomeNote;
+    this.logAudit(
+      actorId,
+      actorRole,
+      `privacy.request_${status}`,
+      "data_request",
+      req.id,
+      `Marked Act 843 ${req.requestType} request for ${req.userName} as ${status}`
+    );
+    return req;
+  }
+
   logInspection(input: {
     roomNumber: string;
     inspectorId: string;
@@ -2245,6 +2346,7 @@ export const tewuEngine: TewuEngine =
   typeof existingEngine.createVisitorPass === "function" &&
   typeof existingEngine.verifyDocument === "function" &&
   typeof existingEngine.decideExpense === "function" &&
-  typeof existingEngine.updateCategoryRate === "function"
+  typeof existingEngine.createStaffUser === "function" &&
+  typeof existingEngine.updateSystemSettings === "function"
     ? existingEngine
     : (globalForEngine.__tewuEngine = new TewuEngine());

@@ -1,0 +1,261 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { CheckCircle2, Loader2, Save, Settings } from "lucide-react";
+import { AppShell } from "@/components/shell/app-shell";
+import { AllocationModeToggle } from "@/components/settings/allocation-mode-toggle";
+import { FieldError, fieldInputClass } from "@/components/ui/field-error";
+import { updateSystemSettingsSchema } from "@/lib/domain/schemas";
+import type { AllocationMode, SystemSettings } from "@/lib/domain/types";
+
+export default function AdminSettingsPage() {
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [allocationMode, setAllocationMode] = useState<AllocationMode>("student_picks");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string | undefined>>({});
+
+  const [form, setForm] = useState({
+    activeAcademicYear: "2026/2027",
+    activeSemesterName: "2026/2027 · Semester 1",
+    bedHoldHours: "48",
+    minCheckinPercent: "50",
+    visitingHoursStart: "08:00",
+    visitingHoursEnd: "20:00",
+    allowMinorsWithGuardian: true,
+    policyVersion: "v1.0",
+  });
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const res = await fetch("/api/v1/admin/settings", { credentials: "same-origin" });
+        if (res.ok) {
+          const json = await res.json();
+          const s = json.data as SystemSettings;
+          setAllocationMode(s.allocationMode);
+          setForm({
+            activeAcademicYear: s.activeAcademicYear,
+            activeSemesterName: s.activeSemesterName,
+            bedHoldHours: String(s.bedHoldHours),
+            minCheckinPercent: String(s.minCheckinPercent),
+            visitingHoursStart: s.visitingHoursStart,
+            visitingHoursEnd: s.visitingHoursEnd,
+            allowMinorsWithGuardian: s.allowMinorsWithGuardian,
+            policyVersion: s.policyVersion,
+          });
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+    void load();
+  }, []);
+
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setFeedback(null);
+
+    const parsed = updateSystemSettingsSchema.safeParse({
+      ...form,
+      bedHoldHours: Number(form.bedHoldHours),
+      minCheckinPercent: Number(form.minCheckinPercent),
+    });
+    if (!parsed.success) {
+      const errs = parsed.error.flatten().fieldErrors;
+      setFieldErrors({
+        activeAcademicYear: errs.activeAcademicYear?.[0],
+        activeSemesterName: errs.activeSemesterName?.[0],
+        bedHoldHours: errs.bedHoldHours?.[0],
+        minCheckinPercent: errs.minCheckinPercent?.[0],
+        visitingHoursStart: errs.visitingHoursStart?.[0],
+        visitingHoursEnd: errs.visitingHoursEnd?.[0],
+        policyVersion: errs.policyVersion?.[0],
+      });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const res = await fetch("/api/v1/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsed.data),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.detail ?? "Could not save system settings.");
+        return;
+      }
+      setFeedback("System policies updated and logged to the immutable audit trail.");
+      setFieldErrors({});
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <AppShell role="super_admin" userName="System Admin">
+      <div className="space-y-6">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B34E28]">
+            Global Configuration
+          </p>
+          <h1 className="mt-1 font-heading text-2xl sm:text-3xl font-extrabold text-[#0E4A46]">
+            System Policies &amp; Academic Term
+          </h1>
+          <p className="mt-1 text-sm text-[#4B5955]">
+            Configure active academic periods, bed hold duration, check-in deposit threshold, and visiting hours.
+          </p>
+        </div>
+
+        {!loading && <AllocationModeToggle initialMode={allocationMode} />}
+
+        <form
+          onSubmit={handleSave}
+          noValidate
+          className="rounded-[16px] border border-[#DFD6C5] bg-white p-5 sm:p-6 space-y-5"
+        >
+          <h2 className="font-heading text-base font-bold text-[#0E4A46] flex items-center gap-2">
+            <Settings className="h-4 w-4" aria-hidden="true" />
+            <span>Operational Rules &amp; Term Settings</span>
+          </h2>
+
+          {feedback && (
+            <div
+              role="status"
+              className="flex items-center gap-2 rounded-[10px] border border-[#B9DFC8] bg-[#E6F3EB] px-3.5 py-2.5 text-xs font-medium text-[#1E5936]"
+            >
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{feedback}</span>
+            </div>
+          )}
+
+          {error && (
+            <div
+              role="alert"
+              className="rounded-[10px] border border-[#E8BDBD] bg-[#FBEAEA] px-3.5 py-2.5 text-xs font-medium text-[#8B2323]"
+            >
+              {error}
+            </div>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="acYear" className="block text-xs font-semibold mb-1">
+                Active academic year
+              </label>
+              <input
+                id="acYear"
+                value={form.activeAcademicYear}
+                onChange={(e) => setForm((p) => ({ ...p, activeAcademicYear: e.target.value }))}
+                className={fieldInputClass(Boolean(fieldErrors.activeAcademicYear))}
+              />
+              <FieldError id="acYear-err" message={fieldErrors.activeAcademicYear} />
+            </div>
+            <div>
+              <label htmlFor="acSem" className="block text-xs font-semibold mb-1">
+                Active semester label
+              </label>
+              <input
+                id="acSem"
+                value={form.activeSemesterName}
+                onChange={(e) => setForm((p) => ({ ...p, activeSemesterName: e.target.value }))}
+                className={fieldInputClass(Boolean(fieldErrors.activeSemesterName))}
+              />
+              <FieldError id="acSem-err" message={fieldErrors.activeSemesterName} />
+            </div>
+            <div>
+              <label htmlFor="holdH" className="block text-xs font-semibold mb-1">
+                Bed hold window (hours)
+              </label>
+              <input
+                id="holdH"
+                type="number"
+                min={1}
+                max={168}
+                value={form.bedHoldHours}
+                onChange={(e) => setForm((p) => ({ ...p, bedHoldHours: e.target.value }))}
+                className={fieldInputClass(Boolean(fieldErrors.bedHoldHours))}
+              />
+              <FieldError id="holdH-err" message={fieldErrors.bedHoldHours} />
+            </div>
+            <div>
+              <label htmlFor="minDep" className="block text-xs font-semibold mb-1">
+                Minimum check-in deposit (%)
+              </label>
+              <input
+                id="minDep"
+                type="number"
+                min={10}
+                max={100}
+                value={form.minCheckinPercent}
+                onChange={(e) => setForm((p) => ({ ...p, minCheckinPercent: e.target.value }))}
+                className={fieldInputClass(Boolean(fieldErrors.minCheckinPercent))}
+              />
+              <FieldError id="minDep-err" message={fieldErrors.minCheckinPercent} />
+            </div>
+            <div>
+              <label htmlFor="visStart" className="block text-xs font-semibold mb-1">
+                Visiting hours start (GMT)
+              </label>
+              <input
+                id="visStart"
+                type="time"
+                value={form.visitingHoursStart}
+                onChange={(e) => setForm((p) => ({ ...p, visitingHoursStart: e.target.value }))}
+                className={fieldInputClass(Boolean(fieldErrors.visitingHoursStart))}
+              />
+            </div>
+            <div>
+              <label htmlFor="visEnd" className="block text-xs font-semibold mb-1">
+                Visiting curfew end (GMT)
+              </label>
+              <input
+                id="visEnd"
+                type="time"
+                value={form.visitingHoursEnd}
+                onChange={(e) => setForm((p) => ({ ...p, visitingHoursEnd: e.target.value }))}
+                className={fieldInputClass(Boolean(fieldErrors.visitingHoursEnd))}
+              />
+            </div>
+            <div>
+              <label htmlFor="polVer" className="block text-xs font-semibold mb-1">
+                Active legal policy version
+              </label>
+              <input
+                id="polVer"
+                value={form.policyVersion}
+                onChange={(e) => setForm((p) => ({ ...p, policyVersion: e.target.value }))}
+                className={fieldInputClass(Boolean(fieldErrors.policyVersion))}
+              />
+              <FieldError id="polVer-err" message={fieldErrors.policyVersion} />
+            </div>
+            <label className="flex items-center gap-3 rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-4 py-3 text-xs font-semibold text-[#1B2321] cursor-pointer sm:self-end">
+              <input
+                type="checkbox"
+                checked={form.allowMinorsWithGuardian}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, allowMinorsWithGuardian: e.target.checked }))
+                }
+                className="h-4 w-4 accent-[#0E4A46]"
+              />
+              <span>Allow under-18 applicants with verified guardian consent</span>
+            </label>
+          </div>
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 rounded-full bg-[#0E4A46] px-6 text-sm font-semibold text-white hover:bg-[#0A3835] disabled:opacity-50"
+          >
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" aria-hidden="true" />}
+            <span>Save System Policies</span>
+          </button>
+        </form>
+      </div>
+    </AppShell>
+  );
+}

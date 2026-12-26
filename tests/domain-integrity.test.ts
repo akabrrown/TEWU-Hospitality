@@ -181,4 +181,36 @@ describe("TEWU HMS Inventory & Locked Business Rules (BR-01 to BR-07)", () => {
     expect(updated.pricePesewas).toBe(1_600_000);
     expect(engine.getCategoryPricePesewas("1-in-1-standard")).toBe(1_600_000);
   });
+
+  it("supports Super Admin staff provisioning, self-suspension guard, and policy updates", () => {
+    const engine = new TewuEngine();
+    const staff = engine.createStaffUser({
+      name: "Daniel Ofori",
+      email: "porter2@tewuhospitality.gh",
+      phone: "0244100099",
+      role: "porter",
+      password: "Password#2026",
+      actorId: "usr-admin-1",
+      actorRole: "super_admin",
+    });
+    expect(staff.role).toBe("porter");
+    expect(staff.status).toBe("active");
+
+    expect(() =>
+      engine.updateUserAccount({
+        userId: "usr-admin-1",
+        status: "suspended",
+        actorId: "usr-admin-1",
+        actorRole: "super_admin",
+      })
+    ).toThrowError(/cannot suspend or change your own/);
+
+    const settings = engine.updateSystemSettings(
+      { bedHoldHours: 72, minCheckinPercent: 60 },
+      "usr-admin-1",
+      "super_admin"
+    );
+    expect(settings.bedHoldHours).toBe(72);
+    expect(settings.minCheckinPercent).toBe(60);
+  });
 });

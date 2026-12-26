@@ -284,3 +284,37 @@ export const updateCategoryRateSchema = z.object({
   ]),
   priceGhs: z.number().min(1000, "Rate must be at least GH₵ 1,000").max(100000, "Rate exceeds maximum limit"),
 });
+
+export const createStaffUserSchema = z.object({
+  name: z.string().trim().min(2, "Enter staff full name"),
+  email: z.string().trim().email("Enter a valid email address"),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^0\d{9}$|^\+233\d{9}$/, "Enter a valid 10-digit Ghana phone number"),
+  role: z.enum(["porter", "manager", "owner", "laundry_staff", "super_admin"]),
+  password: z.string().min(8, "Temporary password must be at least 8 characters"),
+});
+
+export const updateUserAccountSchema = z.object({
+  userId: z.string().min(1),
+  status: z.enum(["active", "suspended"]).optional(),
+  role: z.enum(["student", "porter", "manager", "owner", "laundry_staff", "super_admin"]).optional(),
+});
+
+export const updateSystemSettingsSchema = z.object({
+  activeAcademicYear: z.string().trim().min(4, "Enter academic year (e.g. 2026/2027)"),
+  activeSemesterName: z.string().trim().min(4, "Enter semester name"),
+  bedHoldHours: z.number().int().min(1, "Must be 1–168 hours").max(168, "Must be 1–168 hours"),
+  minCheckinPercent: z.number().int().min(10, "Must be 10–100%").max(100, "Must be 10–100%"),
+  visitingHoursStart: z.string().regex(/^\d{2}:\d{2}$/, "Use HH:MM format"),
+  visitingHoursEnd: z.string().regex(/^\d{2}:\d{2}$/, "Use HH:MM format"),
+  allowMinorsWithGuardian: z.boolean(),
+  policyVersion: z.string().trim().min(2, "Enter policy version (e.g. v1.1)"),
+});
+
+export const decideDataRequestSchema = z.object({
+  requestId: z.string().min(1),
+  status: z.enum(["in_review", "completed", "declined"]),
+  outcomeNote: z.string().trim().min(4, "Provide an outcome note for the Act 843 compliance record").max(400),
+});
