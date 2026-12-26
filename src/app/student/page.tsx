@@ -8,10 +8,10 @@ import {
   CheckCircle2,
   CreditCard,
   FileCheck2,
+  Megaphone,
   QrCode,
   Shield,
   Shirt,
-  Sparkles,
   Wrench,
 } from "lucide-react";
 import { getServerSession } from "@/lib/auth/session";
@@ -437,7 +437,7 @@ export default async function StudentHomePage() {
 
             <section className="rounded-[14px] bg-[#0E4A46] p-5 text-white space-y-2.5">
               <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#EBD2A4]">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Residence Notice</span>
               </p>
               <p className="font-heading text-sm font-bold">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Loader2, Shirt, Sparkles } from "lucide-react";
+import { CheckCircle2, Loader2, Shirt } from "lucide-react";
 import { AppShell } from "@/components/shell/app-shell";
 import { StatusChip } from "@/components/ui/status-chip";
 import { formatAccraDateTime } from "@/lib/format";
@@ -82,7 +82,7 @@ export default function StudentLaundryPage() {
           className="rounded-[14px] border border-[#DFD6C5] bg-white p-6 space-y-4"
         >
           <h2 className="font-heading text-base font-bold text-[#0E4A46] flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[#B34E28]" aria-hidden="true" />
+            <Shirt className="h-4 w-4 text-[#0E4A46]" aria-hidden="true" />
             <span>New Laundry Drop-Off</span>
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
