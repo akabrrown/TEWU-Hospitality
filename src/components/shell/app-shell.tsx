@@ -457,10 +457,10 @@ export function AppShell({
         </div>
       </div>
 
-      {/* Mobile Floating Deep-Teal Pill Dock */}
+      {/* Mobile Floating Translucent Glass Pill Dock */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-3 bottom-3 z-30 flex md:hidden items-center justify-between rounded-full bg-[#0E4A46] px-2 py-1.5 text-white shadow-[0_14px_32px_rgba(14,74,70,0.32)]"
+        className="fixed inset-x-3 bottom-3 z-30 flex md:hidden items-center justify-between rounded-full border border-white/65 bg-[#FAF6EF]/68 px-2 py-1.5 text-[#1B2321] shadow-[0_12px_36px_rgba(14,74,70,0.16)] ring-1 ring-[#0E4A46]/12 backdrop-blur-xl supports-[backdrop-filter]:bg-[#FAF6EF]/55"
       >
         {navItems.slice(0, 4).map((item) => {
           const active = pathname === item.href;
@@ -468,8 +468,10 @@ export function AppShell({
             <Link
               key={item.href}
               href={item.href}
-              className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[10px] font-semibold transition-colors ${
-                active ? "bg-[#FAF6EF] text-[#0E4A46]" : "text-white/80"
+              className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[10px] font-semibold transition-all ${
+                active
+                  ? "bg-[#0E4A46] text-white shadow-xs"
+                  : "text-[#1B2321]/80 hover:text-[#0E4A46]"
               }`}
             >
               <NavIcon name={item.icon} />
@@ -481,7 +483,7 @@ export function AppShell({
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
-            className="flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[10px] font-semibold text-white/80"
+            className="flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[10px] font-semibold text-[#1B2321]/80 hover:text-[#0E4A46]"
           >
             <Menu className="h-4 w-4" />
             <span>More</span>
