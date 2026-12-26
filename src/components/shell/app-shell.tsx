@@ -223,43 +223,86 @@ export function AppShell({
         </div>
       )}
 
-      {/* Clean Mobile Top Header (No Redundant Hamburger) */}
-      <header className="sticky top-0 z-30 flex md:hidden items-center justify-between border-b border-[#DFD6C5] bg-[#FAF6EF]/95 backdrop-blur-md px-4 py-3">
-        <Link href="/" className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#0E4A46] text-white">
-            <Building2 className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <div className="leading-none">
-            <span className="block font-heading text-sm font-bold tracking-[0.14em] uppercase text-[#0E4A46]">
-              TEWU
+      {/* Floating Liquid-Glass Mobile Header */}
+      <header className="sticky top-0 z-30 md:hidden px-3.5 pt-[max(0.65rem,env(safe-area-inset-top))] pb-1">
+        <div className="mx-auto flex w-full max-w-[420px] items-center justify-between gap-2 rounded-full border border-white/80 bg-[#FAF6EF]/68 p-1.5 pl-2 shadow-[0_10px_28px_rgba(14,74,70,0.10),inset_0_1px_1px_rgba(255,255,255,0.92)] ring-1 ring-[#0E4A46]/8 backdrop-blur-2xl backdrop-saturate-150">
+          <Link
+            href="/"
+            className="flex min-w-0 items-center gap-2.5 rounded-full pr-2 transition-opacity active:opacity-80"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0E4A46] text-[#EBD2A4] shadow-[0_4px_12px_rgba(14,74,70,0.22)]">
+              <Building2 className="h-4 w-4" aria-hidden="true" />
             </span>
-            <span className="mt-0.5 block text-[10px] font-medium text-[#4B5955]">
-              {activeNav?.label ?? "Portal"}
-            </span>
-          </div>
-        </Link>
+            <div className="min-w-0 leading-tight">
+              <span className="block text-[9px] font-semibold uppercase tracking-[0.18em] text-[#4B5955] truncate">
+                TEWU · {activeNav?.group ?? "Portal"}
+              </span>
+              <span className="block font-heading text-[13px] font-bold text-[#1B2321] truncate">
+                {activeNav?.label ?? "Portal"}
+              </span>
+            </div>
+          </Link>
 
-        <div className="flex items-center gap-2">
-          {role === "student" ? (
-            <Link
-              href="/student/profile"
-              aria-label="Open profile"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0E4A46] text-[11px] font-bold text-white shadow-xs"
-            >
-              {getInitials(userName)}
-            </Link>
-          ) : (
-            <button
-              type="button"
-              onClick={handleSignOut}
-              disabled={signingOut}
-              aria-label="Sign out"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#DFD6C5] bg-white px-3 text-xs font-semibold text-[#1B2321]"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Sign out</span>
-            </button>
-          )}
+          <div className="flex shrink-0 items-center gap-1.5">
+            {role === "student" ? (
+              <>
+                <Link
+                  href="/student/announcements"
+                  aria-label="Announcements and notices"
+                  className={`relative flex h-9 w-9 items-center justify-center rounded-full border transition-all active:scale-95 ${
+                    pathname === "/student/announcements"
+                      ? "border-[#0E4A46] bg-[#0E4A46] text-[#FAF6EF]"
+                      : "border-white/80 bg-white/75 text-[#0E4A46] hover:bg-white"
+                  }`}
+                >
+                  <Bell className="h-4 w-4" aria-hidden="true" />
+                  {pathname !== "/student/announcements" && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-[#B34E28]"
+                    />
+                  )}
+                </Link>
+                <Link
+                  href="/student/profile"
+                  aria-label="Open profile"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0E4A46] text-[11px] font-bold text-[#FAF6EF] ring-2 ring-[#C8A252]/45 shadow-[0_4px_12px_rgba(14,74,70,0.22)] transition-transform active:scale-95"
+                >
+                  {getInitials(userName)}
+                </Link>
+              </>
+            ) : (
+              <>
+                {role === "manager" && pendingCount > 0 && (
+                  <Link
+                    href="/manager/payments"
+                    className="inline-flex h-8 items-center rounded-full bg-[#B34E28] px-2.5 text-[11px] font-semibold text-white"
+                  >
+                    {pendingCount}
+                  </Link>
+                )}
+                {role === "porter" && (
+                  <span className="inline-flex h-8 items-center gap-1 rounded-full border border-white/80 bg-white/75 px-2.5 text-[11px] font-medium text-[#1B2321]">
+                    {online ? (
+                      <Wifi className="h-3 w-3 text-[#2F7D4F]" aria-hidden="true" />
+                    ) : (
+                      <WifiOff className="h-3 w-3 text-[#8F5B0C]" aria-hidden="true" />
+                    )}
+                    <span>{online ? "Synced" : "Offline"}</span>
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  disabled={signingOut}
+                  aria-label="Sign out"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-white/80 bg-white/75 text-[#1B2321] transition-all active:scale-95 hover:bg-white disabled:opacity-50"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </header>
 
