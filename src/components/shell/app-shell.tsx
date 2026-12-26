@@ -5,10 +5,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
+  BedDouble,
+  Bell,
   Building2,
   ClipboardCheck,
   CreditCard,
   FileCheck2,
+  FileText,
   Home,
   LayoutGrid,
   LogOut,
@@ -16,6 +19,7 @@ import {
   Settings,
   Shield,
   Shirt,
+  User,
   Users,
   Wifi,
   WifiOff,
@@ -37,17 +41,24 @@ interface NavItem {
     | "chart"
     | "settings"
     | "inspect"
-    | "apply";
+    | "apply"
+    | "room"
+    | "docs"
+    | "bell"
+    | "user";
 }
 
 const ROLE_NAV: Record<RoleName, NavItem[]> = {
   student: [
     { href: "/student", label: "Overview", icon: "home" },
-    { href: "/student/apply", label: "Room & Booking", icon: "apply" },
-    { href: "/student/pay", label: "Payments & Receipts", icon: "pay" },
+    { href: "/student/room", label: "My Room", icon: "room" },
+    { href: "/student/apply", label: "Application", icon: "apply" },
+    { href: "/student/documents", label: "Documents", icon: "docs" },
+    { href: "/student/pay", label: "Pay & Receipts", icon: "pay" },
     { href: "/student/laundry", label: "Laundry", icon: "laundry" },
     { href: "/student/maintenance", label: "Maintenance", icon: "wrench" },
-    { href: "/student/privacy", label: "Privacy & Consent", icon: "shield" },
+    { href: "/student/announcements", label: "Announcements", icon: "bell" },
+    { href: "/student/profile", label: "Profile & Privacy", icon: "user" },
   ],
   porter: [
     { href: "/porter", label: "Rooms & Ops", icon: "map" },
@@ -99,6 +110,14 @@ function NavIcon({ name }: { name: NavItem["icon"] }) {
       return <ClipboardCheck className={cls} />;
     case "apply":
       return <FileCheck2 className={cls} />;
+    case "room":
+      return <BedDouble className={cls} />;
+    case "docs":
+      return <FileText className={cls} />;
+    case "bell":
+      return <Bell className={cls} />;
+    case "user":
+      return <User className={cls} />;
   }
 }
 

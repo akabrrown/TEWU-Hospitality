@@ -276,6 +276,57 @@ export interface AuditLogRecord {
   createdAt: string;
 }
 
+export type DocumentKind =
+  | "national_id"
+  | "student_id"
+  | "admission_letter"
+  | "passport_photo";
+
+export interface StudentDocumentRecord {
+  id: string;
+  studentId: string;
+  type: DocumentKind;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  scanStatus: "clean" | "pending";
+  verificationStatus: "pending" | "verified" | "rejected";
+  rejectionReason?: string;
+  uploadedAt: string;
+}
+
+export interface AnnouncementRecord {
+  id: string;
+  title: string;
+  body: string;
+  audience: string;
+  publishedAt: string;
+}
+
+export interface NotificationRecord {
+  id: string;
+  userId: string;
+  title: string;
+  body: string;
+  readAt?: string;
+  createdAt: string;
+}
+
+export interface NotificationPrefs {
+  email: boolean;
+  sms: boolean;
+  inApp: boolean;
+}
+
+export interface ComplaintRecord {
+  id: string;
+  studentId: string;
+  subject: string;
+  description: string;
+  status: "open" | "in_review" | "resolved";
+  createdAt: string;
+}
+
 export type AllocationMode = "student_picks" | "manager_assigns";
 
 export interface SystemSettings {

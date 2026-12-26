@@ -4,21 +4,27 @@ import { ROOM_CATEGORIES, TEWU_ROOMS, getCategoryBySlug, type RoomCategorySlug }
 import type { RoleName } from "@/lib/auth/permissions";
 import type {
   AllocationRecord,
+  AnnouncementRecord,
   AuditLogRecord,
   BedRecord,
   BookingRecord,
+  ComplaintRecord,
   ConsentRecord,
   DataRequestRecord,
+  DocumentKind,
   ExpenseRecord,
   InspectionRecord,
   InvoiceRecord,
   LaundryRequestRecord,
   LaundryStatus,
   MaintenanceRecord,
+  NotificationPrefs,
+  NotificationRecord,
   PaymentRecord,
   ReceiptRecord,
   RefundRecord,
   RoomRecord,
+  StudentDocumentRecord,
   StudentRecord,
   SystemSettings,
   UserRecord,
@@ -76,6 +82,11 @@ export class TewuEngine {
   inspections: InspectionRecord[] = [];
   consents: ConsentRecord[] = [];
   dataRequests: DataRequestRecord[] = [];
+  documents: StudentDocumentRecord[] = [];
+  announcements: AnnouncementRecord[] = [];
+  notifications: NotificationRecord[] = [];
+  notificationPrefs = new Map<string, NotificationPrefs>();
+  complaints: ComplaintRecord[] = [];
   auditLogs: AuditLogRecord[] = [];
   idempotencyStore = new Map<string, PaymentRecord>();
   webhookEvents = new Set<string>();
@@ -675,6 +686,102 @@ export class TewuEngine {
       notes: "Excellent condition on check-in inspection.",
       inspectedAt: "2026-09-02T11:30:00Z",
     });
+
+    // 5. Seed student documents, announcements, and in-app notifications
+    this.documents.push(
+      {
+        id: "doc-1",
+        studentId: "stu-1",
+        type: "national_id",
+        fileName: "ama-asante-ghana-card.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 412_800,
+        scanStatus: "clean",
+        verificationStatus: "verified",
+        uploadedAt: "2026-08-15T09:10:00Z",
+      },
+      {
+        id: "doc-2",
+        studentId: "stu-1",
+        type: "admission_letter",
+        fileName: "ug-admission-letter-2026.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 628_400,
+        scanStatus: "clean",
+        verificationStatus: "verified",
+        uploadedAt: "2026-08-15T09:12:00Z",
+      },
+      {
+        id: "doc-3",
+        studentId: "stu-2",
+        type: "national_id",
+        fileName: "kwesi-ghana-card.jpg",
+        mimeType: "image/jpeg",
+        sizeBytes: 310_200,
+        scanStatus: "clean",
+        verificationStatus: "verified",
+        uploadedAt: "2026-08-18T11:00:00Z",
+      },
+      {
+        id: "doc-4",
+        studentId: "stu-4",
+        type: "admission_letter",
+        fileName: "gctu-offer-letter.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 515_000,
+        scanStatus: "clean",
+        verificationStatus: "pending",
+        uploadedAt: "2026-08-22T14:20:00Z",
+      }
+    );
+
+    this.announcements.push(
+      {
+        id: "ann-1",
+        title: "2026/2027 Semester 1 Check-In & Key Handover",
+        body: "Bring your official QR receipt and student ID card to the Kinshasha Avenue porter desk between 08:00 and 20:00 for room condition check and key handover.",
+        audience: "All Residents",
+        publishedAt: "2026-08-28T09:00:00Z",
+      },
+      {
+        id: "ann-2",
+        title: "Standby Generator Routine Maintenance Window",
+        body: "Scheduled 20-minute generator servicing takes place Saturday 10:00–10:20 GMT. Fiber Wi-Fi UPS remains active throughout.",
+        audience: "All Floors",
+        publishedAt: "2026-09-01T08:30:00Z",
+      },
+      {
+        id: "ann-3",
+        title: "On-Site Laundry Drop-Off Hours",
+        body: "Laundry drop-off and collection runs Monday to Saturday, 07:30–19:00. Log your item count in the Laundry tab before dropping off.",
+        audience: "All Residents",
+        publishedAt: "2026-09-03T11:00:00Z",
+      }
+    );
+
+    this.notifications.push(
+      {
+        id: "not-1",
+        userId: "usr-stu-1",
+        title: "Payment Approved & Receipt Issued",
+        body: "Your payment of GH₵ 17,000.00 was approved. Official receipt TW-2026-000101 is ready to print.",
+        createdAt: "2026-08-17T09:15:00Z",
+      },
+      {
+        id: "not-2",
+        userId: "usr-stu-1",
+        title: "Laundry Batch In Washing",
+        body: "Tag TW-L-041 (8 items) is currently washing. You will be notified when ready for collection.",
+        createdAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+      },
+      {
+        id: "not-3",
+        userId: "usr-stu-2",
+        title: "Laundry Ready for Pickup",
+        body: "Tag TW-L-039 (5 items) is pressed and ready for collection at the laundry desk.",
+        createdAt: new Date(Date.now() - 3 * 3_600_000).toISOString(),
+      }
+    );
 
     this.logAudit(
       "usr-admin-1",
@@ -1453,6 +1560,104 @@ export class TewuEngine {
     this.dataRequests.unshift(req);
     this.logAudit(userId, "student", `privacy.request_${requestType}`, "data_request", req.id, `Submitted ${requestType} request`);
     return req;
+  }
+
+  uploadStudentDocument(input: {
+    studentId: string;
+    userId: string;
+    type: DocumentKind;
+    fileName: string;
+    mimeType: string;
+    sizeBytes: number;
+  }): StudentDocumentRecord {
+    const stu = this.students.find((s) => s.id === input.studentId);
+    if (!stu) throw new DomainError(404, "student.not_found", "Student not found");
+    const doc: StudentDocumentRecord = {
+      id: `doc-${crypto.randomUUID().slice(0, 8)}`,
+      studentId: input.studentId,
+      type: input.type,
+      fileName: input.fileName,
+      mimeType: input.mimeType,
+      sizeBytes: input.sizeBytes,
+      scanStatus: "clean",
+      verificationStatus: "pending",
+      uploadedAt: new Date().toISOString(),
+    };
+    this.documents.unshift(doc);
+    if (!stu.documentsUploaded.includes(input.type)) {
+      stu.documentsUploaded.push(input.type);
+    }
+    this.logAudit(
+      input.userId,
+      "student",
+      "document.uploaded",
+      "student_document",
+      doc.id,
+      `Uploaded ${input.type} (${input.fileName})`
+    );
+    return doc;
+  }
+
+  getNotificationPrefs(userId: string): NotificationPrefs {
+    return (
+      this.notificationPrefs.get(userId) ?? {
+        email: true,
+        sms: true,
+        inApp: true,
+      }
+    );
+  }
+
+  updateNotificationPrefs(userId: string, prefs: NotificationPrefs): NotificationPrefs {
+    this.notificationPrefs.set(userId, prefs);
+    return prefs;
+  }
+
+  markNotificationRead(notificationId: string, userId: string): NotificationRecord {
+    const rec = this.notifications.find((n) => n.id === notificationId && n.userId === userId);
+    if (!rec) throw new DomainError(404, "notification.not_found", "Notification not found");
+    rec.readAt = new Date().toISOString();
+    return rec;
+  }
+
+  updateStudentProfile(
+    studentId: string,
+    userId: string,
+    input: {
+      phone: string;
+      emergencyContactName: string;
+      emergencyContactPhone: string;
+      nextOfKin: string;
+    }
+  ): StudentRecord {
+    const stu = this.students.find((s) => s.id === studentId && s.userId === userId);
+    if (!stu) throw new DomainError(404, "student.not_found", "Student profile not found");
+    const usr = this.users.find((u) => u.id === userId);
+    if (usr) usr.phone = input.phone;
+    stu.emergencyContactName = input.emergencyContactName;
+    stu.emergencyContactPhone = input.emergencyContactPhone;
+    stu.nextOfKin = input.nextOfKin;
+    this.logAudit(userId, "student", "profile.updated", "student", stu.id, "Updated emergency contact & phone");
+    return stu;
+  }
+
+  createComplaint(
+    studentId: string,
+    userId: string,
+    subject: string,
+    description: string
+  ): ComplaintRecord {
+    const rec: ComplaintRecord = {
+      id: `cmp-${crypto.randomUUID().slice(0, 8)}`,
+      studentId,
+      subject,
+      description,
+      status: "open",
+      createdAt: new Date().toISOString(),
+    };
+    this.complaints.unshift(rec);
+    this.logAudit(userId, "student", "complaint.created", "complaint", rec.id, `Logged confidential complaint: ${subject}`);
+    return rec;
   }
 
   verifyReceiptByCode(publicCode: string): {

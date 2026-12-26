@@ -1,10 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2, Wrench } from "lucide-react";
+import { Loader2, Lock, Wrench } from "lucide-react";
 import { AppShell } from "@/components/shell/app-shell";
 import { StatusChip } from "@/components/ui/status-chip";
 import { formatAccraDateTime } from "@/lib/format";
+
+interface ComplaintItem {
+  id: string;
+  subject: string;
+  description: string;
+  status: string;
+  createdAt: string;
+}
 
 interface MaintenanceItem {
   id: string;
@@ -24,18 +32,29 @@ const PRIORITIES = [
 ];
 
 export default function StudentMaintenancePage() {
+  const [tab, setTab] = useState<"maintenance" | "complaints">("maintenance");
   const [items, setItems] = useState<MaintenanceItem[]>([]);
+  const [complaints, setComplaints] = useState<ComplaintItem[]>([]);
   const [roomNumber, setRoomNumber] = useState("034");
   const [category, setCategory] = useState("Electrical");
   const [priority, setPriority] = useState("medium");
   const [description, setDescription] = useState("");
+  const [subject, setSubject] = useState("");
+  const [complaintDesc, setComplaintDesc] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   async function load() {
-    const res = await fetch("/api/v1/maintenance");
-    if (res.ok) {
-      const json = await res.json();
+    const [mRes, cRes] = await Promise.all([
+      fetch("/api/v1/maintenance"),
+      fetch("/api/v1/student/complaints"),
+    ]);
+    if (mRes.ok) {
+      const json = await mRes.json();
       setItems(json.data);
+    }
+    if (cRes.ok) {
+      const json = await cRes.json();
+      setComplaints(json.data);
     }
   }
 
@@ -58,17 +77,123 @@ export default function StudentMaintenancePage() {
     setSubmitting(false);
   }
 
+  async function handleComplaintSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSubmitting(true);
+    const res = await fetch("/api/v1/student/complaints", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ subject, description: complaintDesc }),
+    });
+    if (res.ok) {
+      setSubject("");
+      setComplaintDesc("");
+      await load();
+    }
+    setSubmitting(false);
+  }
+
   return (
     <AppShell role="student" userName="Resident">
       <div className="space-y-6">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#B34E28]">
-            Room Care &amp; Support
-          </p>
-          <h1 className="mt-1 font-heading text-2xl sm:text-3xl font-bold text-[#1B2321]">
-            Maintenance &amp; Faults
-          </h1>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#B34E28]">
+              Room Care &amp; Confidential Support
+            </p>
+            <h1 className="mt-1 font-heading text-2xl sm:text-3xl font-bold text-[#1B2321]">
+              Maintenance &amp; Complaints
+            </h1>
+          </div>
+
+          <div className="inline-flex rounded-full border border-[#DFD6C5] bg-white p-1">
+            <button
+              type="button"
+              onClick={() => setTab("maintenance")}
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                tab === "maintenance" ? "bg-[#0E4A46] text-white" : "text-[#4B5955]"
+              }`}
+            >
+              Maintenance ({items.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("complaints")}
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                tab === "complaints" ? "bg-[#0E4A46] text-white" : "text-[#4B5955]"
+              }`}
+            >
+              Private Complaints ({complaints.length})
+            </button>
+          </div>
         </div>
+
+        {tab === "complaints" ? (
+          <>
+            <form
+              onSubmit={handleComplaintSubmit}
+              className="rounded-[14px] border border-[#DFD6C5] bg-white p-6 space-y-4"
+            >
+              <p className="text-xs text-[#4B5955] flex items-center gap-1.5">
+                <Lock className="h-3.5 w-3.5 text-[#0E4A46]" aria-hidden="true" />
+                <span>Confidential — visible only to you and hostel management.</span>
+              </p>
+              <div>
+                <label htmlFor="cmpSubj" className="block text-sm font-medium mb-1.5">Subject</label>
+                <input
+                  id="cmpSubj"
+                  required
+                  minLength={4}
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  placeholder="Brief summary of your concern"
+                  className="w-full min-h-[46px] rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-4"
+                />
+              </div>
+              <div>
+                <label htmlFor="cmpDesc" className="block text-sm font-medium mb-1.5">Details</label>
+                <textarea
+                  id="cmpDesc"
+                  rows={4}
+                  required
+                  minLength={10}
+                  value={complaintDesc}
+                  onChange={(e) => setComplaintDesc(e.target.value)}
+                  placeholder="Share details so management can resolve it promptly"
+                  className="w-full rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] p-3.5"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="min-h-[46px] inline-flex items-center gap-2 rounded-full bg-[#0E4A46] px-6 text-sm font-semibold text-white hover:bg-[#0A3835]"
+              >
+                {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                <span>Submit Private Complaint</span>
+              </button>
+            </form>
+
+            <div className="space-y-3">
+              {complaints.length === 0 ? (
+                <div className="rounded-[14px] border border-[#DFD6C5] bg-white p-6 text-center text-xs text-[#4B5955]">
+                  No complaints submitted.
+                </div>
+              ) : (
+                complaints.map((c) => (
+                  <article key={c.id} className="rounded-[14px] border border-[#DFD6C5] bg-white p-5 flex items-start justify-between gap-3">
+                    <div>
+                      <p className="font-heading text-sm font-bold text-[#1B2321]">{c.subject}</p>
+                      <p className="text-sm text-[#4B5955] mt-1">{c.description}</p>
+                      <p className="text-[11px] text-[#4B5955] mt-1">{formatAccraDateTime(c.createdAt)}</p>
+                    </div>
+                    <StatusChip label={c.status} tone="amber" icon="clock" />
+                  </article>
+                ))
+              )}
+            </div>
+          </>
+        ) : (
+        <>
 
         <form
           onSubmit={handleSubmit}
@@ -187,6 +312,8 @@ export default function StudentMaintenancePage() {
             ))
           )}
         </div>
+        </>
+        )}
       </div>
     </AppShell>
   );

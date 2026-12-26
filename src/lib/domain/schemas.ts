@@ -134,3 +134,34 @@ export const contactInquirySchema = z.object({
   topic: z.enum(["Book a Residence Tour", "Room Availability", "Payments & Billing", "General Inquiry"]),
   message: z.string().trim().min(10, "Write at least 10 characters so our desk can help you"),
 });
+
+export const uploadDocumentSchema = z.object({
+  type: z.enum(["national_id", "student_id", "admission_letter", "passport_photo"]),
+  fileName: z.string().trim().min(3, "Select a file to upload").max(140),
+  mimeType: z.enum(["image/jpeg", "image/png", "image/webp", "application/pdf"], {
+    errorMap: () => ({ message: "Only PDF, JPG, PNG, or WebP files are accepted" }),
+  }),
+  sizeBytes: z
+    .number()
+    .int()
+    .positive("File cannot be empty")
+    .max(5 * 1024 * 1024, "File must be 5 MB or smaller"),
+});
+
+export const updateProfileSchema = z.object({
+  phone: z
+    .string()
+    .trim()
+    .regex(/^0\d{9}$|^\+233\d{9}$/, "Enter a valid 10-digit Ghana phone number"),
+  emergencyContactName: z.string().trim().min(2, "Enter emergency contact name"),
+  emergencyContactPhone: z
+    .string()
+    .trim()
+    .regex(/^0\d{9}$|^\+233\d{9}$/, "Enter a valid 10-digit Ghana phone number"),
+  nextOfKin: z.string().trim().min(2, "Enter next of kin full name"),
+});
+
+export const createComplaintSchema = z.object({
+  subject: z.string().trim().min(4, "Enter a short subject (min 4 characters)").max(120),
+  description: z.string().trim().min(10, "Describe your concern clearly (min 10 characters)").max(1000),
+});
