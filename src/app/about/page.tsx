@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Shield, Shirt, Wifi, Zap } from "lucide-react";
+import { ArrowRight, Car, Shield, Shirt, Wifi, Zap } from "lucide-react";
 import { EditorialHeader } from "@/components/home/editorial-header";
 import { SiteFooter } from "@/components/ui/footer";
 
@@ -52,12 +52,13 @@ export default function AboutPage() {
             </div>
           </div>
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 pt-2">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 pt-2">
             {[
               { icon: Shield, title: "24/7 Porter Desk", desc: "Staffed floors, logged visitors, and rapid issue response." },
               { icon: Zap, title: "Standby Power", desc: "Uninterrupted study nights backed by automatic generator." },
               { icon: Wifi, title: "Fiber Wi-Fi", desc: "Reliable campus-grade connectivity across all 6 floors." },
               { icon: Shirt, title: "On-Site Laundry", desc: "Drop off downstairs and track wash status online." },
+              { icon: Car, title: "Underground Car Park", desc: "Secure covered basement parking for residents and visitors." },
             ].map((item) => (
               <div
                 key={item.title}

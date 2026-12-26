@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Mail, MapPin, Navigation, Phone, Shield, Wifi, Zap } from "lucide-react";
+import { ArrowRight, Car, Mail, MapPin, Navigation, Phone, Shield, Wifi, Zap } from "lucide-react";
 import { tewuEngine } from "@/lib/domain/engine";
 import { SiteFooter } from "@/components/ui/footer";
 import { EditorialHeader } from "@/components/home/editorial-header";
@@ -148,7 +148,7 @@ export default function LandingPage() {
                 A student residence run with hotel discipline.
               </h2>
               <p className="text-[15px] sm:text-base text-[#4B5955] leading-relaxed">
-                Located on Kinshasha Avenue in Accra, Tewu Hospitality houses 150 residents across 79 ensuite rooms. Every floor is staffed around the clock, backed by standby power, fiber Wi-Fi, and on-site laundry.
+                Located on Kinshasha Avenue in Accra, Tewu Hospitality houses 150 residents across 79 ensuite rooms. Every floor is staffed around the clock, backed by standby power, fiber Wi-Fi, on-site laundry, and a secure underground car park.
               </p>
 
               <div className="grid grid-cols-3 gap-3 sm:gap-4 border-y border-[#DFD6C5] py-4 sm:py-5">
@@ -291,6 +291,10 @@ export default function LandingPage() {
                   <span className="inline-flex items-center gap-1.5">
                     <Shield className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
                     24/7 Porter Desk
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Car className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
+                    Underground Car Park
                   </span>
                 </div>
               </div>
