@@ -771,6 +771,31 @@ export async function svcUpdateUserAccount(
   },
   host?: string | null
 ) {
+  if (input.userId === input.actorId) {
+    if (input.status === "suspended") {
+      throw new DomainError(400, "admin.self_suspend_blocked", "You cannot suspend your own account.");
+    }
+    if (input.role && input.role !== input.actorRole) {
+      throw new DomainError(400, "admin.self_role_change_blocked", "You cannot change your own role.");
+    }
+  }
+
+  const users = await svcListUsers(host);
+  const target = users.find((u) => u.id === input.userId);
+  if (!target) {
+    throw new DomainError(404, "user.not_found", "User not found.");
+  }
+  const demotingSuperAdmin = target.role === "super_admin" && (input.role ? input.role !== "super_admin" : false);
+  const suspendingSuperAdmin = target.role === "super_admin" && input.status === "suspended";
+  if (demotingSuperAdmin || suspendingSuperAdmin) {
+    const otherActiveSuperAdmins = users.filter(
+      (u) => u.id !== input.userId && u.role === "super_admin" && u.status === "active"
+    );
+    if (otherActiveSuperAdmins.length === 0) {
+      throw new DomainError(409, "admin.last_super_admin", "Cannot remove or suspend the last active Super Admin.");
+    }
+  }
+
   if (isLiveMode(host)) {
     return liveUpdateUserAccount(input);
   }

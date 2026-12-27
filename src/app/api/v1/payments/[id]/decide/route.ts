@@ -40,7 +40,7 @@ export async function POST(
         receiptNo: result.receipt.receiptNo,
         publicCode: result.receipt.publicCode,
         amountPesewas: result.receipt.amountPesewas,
-        studentEmail: result.payment.studentId,
+        studentEmail: "",
       });
     } else {
       await dbRecordAuditEvent({

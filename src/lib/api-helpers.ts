@@ -96,9 +96,7 @@ export function jsonOk<T>(
   recordRouteMetric(route, dur);
   const headers: Record<string, string> = {
     "Server-Timing": `app;dur=${dur.toFixed(1)}`,
+    "Cache-Control": options?.cacheControl ?? "no-store, max-age=0",
   };
-  if (options?.cacheControl) {
-    headers["Cache-Control"] = options.cacheControl;
-  }
   return NextResponse.json({ data }, { status: options?.status ?? 200, headers });
 }
