@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { tewuEngine } from "@/lib/domain/engine";
 import { dbVerifyReceiptByCode } from "@/lib/db/repository";
+import { isLiveMode } from "@/lib/runtime/env";
+import { headers } from "next/headers";
 import { formatAccraDateTime, formatGhs } from "@/lib/format";
 import { computeReceiptSecurityProof } from "@/lib/receipt-security";
 import { generateReceiptQrDataUrl } from "@/lib/qr";
@@ -21,8 +23,10 @@ export default async function VerifyReceiptPage({
   params: Promise<{ code: string }>;
 }) {
   const { code } = await params;
-  const liveResult = await dbVerifyReceiptByCode(code);
-  const result = liveResult ?? tewuEngine.verifyReceiptByCode(code);
+  const host = (await headers()).get("host");
+  const live = isLiveMode(host);
+  const liveResult = live ? await dbVerifyReceiptByCode(code) : null;
+  const result = liveResult ?? (live ? { valid: false as const } : tewuEngine.verifyReceiptByCode(code));
 
   const proof =
     result.valid && result.receiptNo && result.amountPesewas !== undefined && result.issuedAt

@@ -36,9 +36,12 @@ function mapPgError(err: unknown): never {
     throw new DomainError(409, "db.conflict", "A record with these details already exists.");
   }
   if (e?.code === "23514" && msg.includes("currently occupied by a")) {
+    // Message comes from our own DB trigger (safe, user-meaningful).
     throw new DomainError(409, "room.gender_mismatch", msg);
   }
-  throw new DomainError(500, "db.query_failed", msg);
+  // Never leak raw DB/schema errors to clients; log server-side for diagnosis.
+  console.error("[db] query failed", { code: e?.code, constraint: e?.constraint, message: msg });
+  throw new DomainError(500, "db.query_failed", "The request could not be completed. Please try again.");
 }
 
 async function getHostelAndSemester(client: { query: typeof import("pg").Pool.prototype.query }) {

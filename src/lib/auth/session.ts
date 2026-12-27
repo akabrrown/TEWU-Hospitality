@@ -18,10 +18,17 @@ export interface SessionPayload {
 }
 
 function getSigningSecret(): string {
-  return (
-    process.env.SESSION_SECRET ??
-    "tewu-hms-dev-session-secret-change-in-production-32bytes"
-  );
+  const configured = process.env.SESSION_SECRET?.trim();
+  if (configured && configured.length >= 32) return configured;
+
+  // Fail closed in hosted/production/live deployments to avoid a known shared secret.
+  const isHosted = process.env.VERCEL === "1" || process.env.NODE_ENV === "production";
+  if (isHosted) {
+    throw new Error("SESSION_SECRET must be set to a random value of at least 32 characters.");
+  }
+
+  // Local development / tests only.
+  return "tewu-hms-dev-session-secret-change-in-production-32bytes";
 }
 
 export function hashPassword(password: string): string {
@@ -58,16 +65,23 @@ export function signSessionToken(
   return `${encoded}.${sig}`;
 }
 
+const KNOWN_ROLES = new Set(["student", "porter", "manager", "owner", "laundry_staff", "super_admin"]);
+
 export function verifySessionToken(token: string | undefined): SessionPayload | null {
   if (!token) return null;
   const parts = token.split(".");
   if (parts.length !== 2) return null;
   const [encoded, sig] = parts;
   if (!encoded || !sig) return null;
-  const expected = crypto
-    .createHmac("sha256", getSigningSecret())
-    .update(encoded)
-    .digest("base64url");
+  let expected: string;
+  try {
+    expected = crypto
+      .createHmac("sha256", getSigningSecret())
+      .update(encoded)
+      .digest("base64url");
+  } catch {
+    return null;
+  }
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expected);
   if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
@@ -77,6 +91,17 @@ export function verifySessionToken(token: string | undefined): SessionPayload | 
     const parsed = JSON.parse(
       Buffer.from(encoded, "base64url").toString("utf8")
     ) as SessionPayload;
+    if (
+      !parsed ||
+      typeof parsed.userId !== "string" ||
+      typeof parsed.email !== "string" ||
+      typeof parsed.name !== "string" ||
+      !KNOWN_ROLES.has(parsed.role) ||
+      typeof parsed.exp !== "number" ||
+      typeof parsed.iat !== "number"
+    ) {
+      return null;
+    }
     if (parsed.exp < Math.floor(Date.now() / 1000)) {
       return null;
     }
