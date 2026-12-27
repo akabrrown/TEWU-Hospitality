@@ -241,12 +241,7 @@ export default async function LandingPage() {
                   <span>Reserve a room</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
-                <Link
-                  href="/contact"
-                  className="inline-flex min-h-[46px] w-full sm:w-auto items-center justify-center rounded-full border border-[#DFD6C5] bg-white px-5 py-2.5 text-sm font-semibold text-[#1B2321] hover:border-[#0E4A46] transition-colors"
-                >
-                  Schedule a visit
-                </Link>
+
               </div>
             </div>
           </div>

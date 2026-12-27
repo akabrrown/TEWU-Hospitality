@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Building2,
-  ChevronDown,
   Eye,
   EyeOff,
   Loader2,
@@ -16,29 +15,17 @@ import {
 import { loginSchema } from "@/lib/domain/schemas";
 import { FieldError, fieldInputClass } from "@/components/ui/field-error";
 
-const DEMO_ACCOUNTS = [
-  { label: "Student (Checked In)", email: "ama.asante@ug.edu.gh", sub: "Room 034 - Paid" },
-  { label: "Student (Paying)", email: "kwesi.appiah@upsa.edu.gh", sub: "Room 014 - Bank Queue" },
-  { label: "Student (New)", email: "akua.baffour@ug.edu.gh", sub: "Request Quote" },
-  { label: "Manager", email: "manager@tewuhospitality.gh", sub: "Quotes & Allocation" },
-  { label: "Porter", email: "porter@tewuhospitality.gh", sub: "Offline Ops & Visitors" },
-  { label: "Owner", email: "owner@tewuhospitality.gh", sub: "Revenue & Arrears" },
-  { label: "Laundry Staff", email: "laundry@tewuhospitality.gh", sub: "Laundry Board" },
-  { label: "Super Admin", email: "admin@tewuhospitality.gh", sub: "Settings & Audit Log" },
-];
 
 type LoginFieldErrors = {
   identifier?: string;
   password?: string;
 };
 
-export function LoginClient({ showDemoAccounts }: { showDemoAccounts: boolean }) {
+export function LoginClient() {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
   const [showPassword, setShowPassword] = useState(false);
-  const [showRoles, setShowRoles] = useState(false);
-  const [activeDemoEmail, setActiveDemoEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -88,14 +75,12 @@ export function LoginClient({ showDemoAccounts }: { showDemoAccounts: boolean })
             password: json.errors.password?.[0],
           });
         }
-        setError(json.detail ?? "Check your email/phone and password.");
-        setActiveDemoEmail(null);
+        setError(json.detail ?? "Check your email and password.");
         return;
       }
       window.location.assign(json.data.redirectTo);
     } catch {
       setError("Connection lost. Check your internet and try again.");
-      setActiveDemoEmail(null);
     } finally {
       setSubmitting(false);
     }
@@ -297,50 +282,6 @@ export function LoginClient({ showDemoAccounts }: { showDemoAccounts: boolean })
               )}
             </button>
           </form>
-
-          {showDemoAccounts && (
-            <div className="border-t border-[#DFD6C5] pt-5">
-              <button
-                type="button"
-                onClick={() => setShowRoles((v) => !v)}
-                aria-expanded={showRoles}
-                className="flex w-full items-center justify-between rounded-[8px] px-2 py-2 text-xs font-medium text-[#4B5955] hover:bg-[#F2ECE0]/70 hover:text-[#1B2321] transition-colors"
-              >
-                <span>Local testing accounts (hidden on live)</span>
-                <ChevronDown
-                  className={`h-4 w-4 transition-transform ${showRoles ? "rotate-180" : ""}`}
-                  aria-hidden="true"
-                />
-              </button>
-
-              {showRoles && (
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  {DEMO_ACCOUNTS.map((acc) => {
-                    const isBusy = activeDemoEmail === acc.email;
-                    return (
-                      <button
-                        key={acc.email}
-                        type="button"
-                        disabled={submitting}
-                        onClick={() => {
-                          setActiveDemoEmail(acc.email);
-                          setIdentifier(acc.email);
-                          void doLogin(acc.email, "Tewu@2026");
-                        }}
-                        className="flex flex-col items-start rounded-[8px] border border-[#DFD6C5] bg-white px-3 py-2 text-left hover:border-[#0E4A46] transition-colors disabled:opacity-60"
-                      >
-                        <span className="text-xs font-semibold text-[#1B2321] flex items-center gap-1.5">
-                          {isBusy && <Loader2 className="h-3 w-3 animate-spin text-[#0E4A46]" />}
-                          {acc.label}
-                        </span>
-                        <span className="text-[11px] text-[#4B5955] truncate w-full">{acc.sub}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
         </main>
 
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DFD6C5] pt-4 text-xs text-[#4B5955]">
