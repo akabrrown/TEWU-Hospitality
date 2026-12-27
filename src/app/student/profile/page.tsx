@@ -200,12 +200,12 @@ export default function StudentProfilePage() {
           </div>
         ) : (
           <div className="grid gap-6 lg:grid-cols-12 items-start">
-            <div className="lg:col-span-7 space-y-6">
+            <div className="lg:col-span-7 space-y-6 min-w-0">
               {/* Contact & Emergency Form */}
               <form
                 onSubmit={handleSubmit}
                 noValidate
-                className="rounded-[14px] border border-[#DFD6C5] bg-white p-5 sm:p-6 space-y-4"
+                className="rounded-[14px] border border-[#DFD6C5] bg-white p-5 sm:p-6 space-y-4 overflow-hidden"
               >
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="font-heading text-base font-bold text-[#0E4A46] flex items-center gap-2">
@@ -233,7 +233,7 @@ export default function StudentProfilePage() {
                   </div>
                 )}
 
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-2 min-w-0">
                   <div>
                     <label htmlFor="pEmail" className="block text-sm font-medium mb-1.5">
                       Email address
@@ -343,7 +343,7 @@ export default function StudentProfilePage() {
               <ChangePasswordCard />
             </div>
 
-            <div className="lg:col-span-5 space-y-5">
+            <div className="lg:col-span-5 space-y-5 min-w-0">
               {/* Academic & Verified Identity Card */}
               {data?.student && (
                 <section className="rounded-[14px] border border-[#DFD6C5] bg-white p-5 space-y-3 text-sm overflow-hidden">
@@ -363,7 +363,7 @@ export default function StudentProfilePage() {
                       {data.student.programme} · {data.student.level}
                     </p>
                   </div>
-                  <dl className="grid grid-cols-2 gap-3 border-t border-[#F2ECE0] pt-3 text-xs">
+                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-[#F2ECE0] pt-3 text-xs">
                     <div>
                       <dt className="text-[#4B5955]">Student ID</dt>
                       <dd className="mt-0.5 font-mono font-semibold text-[#0E4A46]">
@@ -419,7 +419,7 @@ export default function StudentProfilePage() {
               )}
 
               {/* Current Stay Snapshot */}
-              <section className="rounded-[14px] border border-[#DFD6C5] bg-white p-5 space-y-2.5 text-sm">
+              <section className="rounded-[14px] border border-[#DFD6C5] bg-white p-5 space-y-2.5 text-sm overflow-hidden">
                 <h2 className="font-heading text-sm font-bold text-[#0E4A46] flex items-center gap-2">
                   <BedDouble className="h-4 w-4" aria-hidden="true" />
                   <span>Current Stay</span>
@@ -456,7 +456,7 @@ export default function StudentProfilePage() {
               </section>
 
               {/* Active Sessions */}
-              <section className="rounded-[14px] border border-[#DFD6C5] bg-white p-5 space-y-3">
+              <section className="rounded-[14px] border border-[#DFD6C5] bg-white p-5 space-y-3 overflow-hidden">
                 <h2 className="font-heading text-sm font-bold text-[#0E4A46] flex items-center gap-2">
                   <Laptop className="h-4 w-4" aria-hidden="true" />
                   <span>Active Sessions</span>
