@@ -29,6 +29,9 @@ import {
   liveUpdateSystemSettings,
   liveUpdateUserAccount,
   liveVerifyDocument,
+  liveEndAllocation,
+  liveReassignAllocation,
+  liveResetSemesterBookings,
   type EnrichedQuoteView,
 } from "@/lib/db/live-repo";
 import { mirrorSupabaseAuthPassword } from "@/lib/db/supabase-auth";
@@ -826,4 +829,25 @@ export async function svcUpdateSystemSettings(
     return liveUpdateSystemSettings(patch, actorId, actorRole);
   }
   return tewuEngine.updateSystemSettings(patch, actorId, actorRole);
+}
+
+export async function svcEndAllocation(allocationId: string, actorId: string, actorRole: RoleName, reason: string, host?: string | null) {
+  if (isLiveMode(host)) {
+    return liveEndAllocation(allocationId, actorId, actorRole, reason);
+  }
+  throw new DomainError(501, "feature.live_only", "Ending allocations is currently available in live mode only.");
+}
+
+export async function svcReassignAllocation(allocationId: string, newBedId: string, actorId: string, actorRole: RoleName, host?: string | null) {
+  if (isLiveMode(host)) {
+    return liveReassignAllocation(allocationId, newBedId, actorId, actorRole);
+  }
+  throw new DomainError(501, "feature.live_only", "Reassigning allocations is currently available in live mode only.");
+}
+
+export async function svcResetSemesterBookings(actorId: string, actorRole: RoleName, reason: string, host?: string | null) {
+  if (isLiveMode(host)) {
+    return liveResetSemesterBookings(actorId, actorRole, reason);
+  }
+  throw new DomainError(501, "feature.live_only", "Resetting semester bookings is currently available in live mode only.");
 }

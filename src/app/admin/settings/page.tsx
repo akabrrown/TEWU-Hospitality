@@ -16,6 +16,10 @@ export default function AdminSettingsPage() {
   const [allocationMode, setAllocationMode] = useState<AllocationMode>("student_picks");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string | undefined>>({});
 
+  const [resetConfirm, setResetConfirm] = useState("");
+  const [resetReason, setResetReason] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetMsg, setResetMsg] = useState<string | null>(null);
   const [form, setForm] = useState({
     activeAcademicYear: "2027/2028",
     activeSemesterName: "2027/2028 · Sem 2 Open for Booking",
@@ -93,6 +97,36 @@ export default function AdminSettingsPage() {
       setFieldErrors({});
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleResetBookings(e: React.FormEvent) {
+    e.preventDefault();
+    setResetMsg(null);
+    setError(null);
+    if (resetConfirm !== "RESET BOOKINGS") {
+      setError("Type RESET BOOKINGS exactly to confirm.");
+      return;
+    }
+    setResetBusy(true);
+    try {
+      const res = await fetch("/api/v1/admin/reset-bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: resetConfirm, reason: resetReason }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.detail ?? "Could not reset bookings.");
+        return;
+      }
+      setResetMsg(`Reset complete. Allocations released: ${json.data.allocationsReleased}. Bookings cancelled: ${json.data.bookingsCancelled}.`);
+      setResetConfirm("");
+      setResetReason("");
+    } catch {
+      setError("Network error while resetting bookings.");
+    } finally {
+      setResetBusy(false);
     }
   }
 
@@ -257,6 +291,48 @@ export default function AdminSettingsPage() {
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" aria-hidden="true" />}
             <span>Save System Policies</span>
+          </button>
+        </form>
+
+        <form onSubmit={handleResetBookings} className="rounded-[14px] border border-[#E8BDBD] bg-[#FFF8F8] p-5 space-y-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#A32D2D]">Danger zone</p>
+            <h2 className="mt-1 font-heading text-lg font-bold text-[#8B2323]">Reset semester bookings</h2>
+            <p className="mt-1 text-xs text-[#6B4A4A]">
+              Cancels active bookings/quotes and releases active allocations for the current semester. Use only when you need a clean booking slate. This action is audit-logged.
+            </p>
+          </div>
+          {resetMsg && (
+            <div role="status" className="rounded-[10px] border border-[#B9DFC8] bg-[#E6F3EB] px-4 py-2.5 text-sm text-[#1E5936]">
+              {resetMsg}
+            </div>
+          )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block text-xs font-semibold text-[#1B2321]">
+              Reason
+              <input
+                value={resetReason}
+                onChange={(e) => setResetReason(e.target.value)}
+                className="mt-1 w-full min-h-[44px] rounded-[10px] border border-[#DFD6C5] bg-white px-3 text-sm"
+                placeholder="Why are you resetting?"
+              />
+            </label>
+            <label className="block text-xs font-semibold text-[#1B2321]">
+              Type <span className="font-mono">RESET BOOKINGS</span>
+              <input
+                value={resetConfirm}
+                onChange={(e) => setResetConfirm(e.target.value)}
+                className="mt-1 w-full min-h-[44px] rounded-[10px] border border-[#DFD6C5] bg-white px-3 text-sm"
+                placeholder="RESET BOOKINGS"
+              />
+            </label>
+          </div>
+          <button
+            type="submit"
+            disabled={resetBusy}
+            className="min-h-[44px] inline-flex items-center justify-center rounded-full bg-[#A32D2D] px-5 text-sm font-semibold text-white hover:bg-[#8B2323] disabled:opacity-50"
+          >
+            {resetBusy ? "Resetting..." : "Reset bookings for current semester"}
           </button>
         </form>
       </div>

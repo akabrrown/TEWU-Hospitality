@@ -9,3 +9,5 @@ coverage/
 next-env.d.ts
 .agents/
 .local-data/
+backups/
+

@@ -1877,3 +1877,136 @@ export async function liveUpdateSystemSettings(
     client.release();
   }
 }
+
+export async function liveEndAllocation(
+  allocationId: string,
+  actorId: string,
+  actorRole: RoleName,
+  reason: string
+) {
+  const pool = requirePool();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const res = await client.query<{ id: string; booking_id: string; student_id: string; bed_id: string; status: string }>(
+      `UPDATE allocations
+       SET status = 'released',
+           checked_out_at = COALESCE(checked_out_at, now()),
+           checkout_condition = jsonb_build_object('notes', $2::text, 'recordedBy', $3::text, 'endedByManager', true),
+           updated_at = now()
+       WHERE id = $1 AND status IN ('held','confirmed','active')
+       RETURNING id, booking_id, student_id, bed_id, status`,
+      [allocationId, reason.trim() || "Allocation ended by management", actorId]
+    );
+    const row = res.rows[0];
+    if (!row) throw new DomainError(404, "allocation.not_found", "Allocation not found or already ended.");
+    await client.query(`UPDATE bookings SET status = 'cancelled', updated_at = now() WHERE id = $1`, [row.booking_id]);
+    await client.query(
+      `INSERT INTO activity_logs (actor_id, actor_role, action, object_type, object_id, new_values)
+       VALUES ($1, $2, 'allocation.ended', 'allocation', $3::text, jsonb_build_object('reason', $4::text, 'bookingId', $5::text))`,
+      [actorId, actorRole, row.id, reason.trim() || "Allocation ended by management", row.booking_id]
+    );
+    await client.query("COMMIT");
+    return { id: row.id, bookingId: row.booking_id, status: row.status };
+  } catch (err) {
+    await client.query("ROLLBACK");
+    mapPgError(err);
+  } finally {
+    client.release();
+  }
+}
+
+export async function liveReassignAllocation(
+  allocationId: string,
+  newBedId: string,
+  actorId: string,
+  actorRole: RoleName
+) {
+  const pool = requirePool();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const current = await client.query<{ id: string; booking_id: string; bed_id: string; status: string }>(
+      `SELECT id, booking_id, bed_id, status FROM allocations WHERE id = $1 FOR UPDATE`,
+      [allocationId]
+    );
+    const alloc = current.rows[0];
+    if (!alloc) throw new DomainError(404, "allocation.not_found", "Allocation not found.");
+    if (!["held", "confirmed", "active"].includes(alloc.status)) {
+      throw new DomainError(409, "allocation.not_active", "Only active/held allocations can be reassigned.");
+    }
+    if (alloc.bed_id === newBedId) throw new DomainError(400, "allocation.same_bed", "Student is already on this bed.");
+
+    const bedRes = await client.query<{ id: string; room_number: string; bed_number: string; room_status: string; bed_status: string }>(
+      `SELECT b.id, r.room_number, b.bed_number, r.status AS room_status, b.status AS bed_status
+       FROM beds b JOIN rooms r ON r.id = b.room_id WHERE b.id = $1`,
+      [newBedId]
+    );
+    const bed = bedRes.rows[0];
+    if (!bed) throw new DomainError(404, "bed.not_found", "Selected bed not found.");
+    if (bed.room_status !== "available" || bed.bed_status !== "available") {
+      throw new DomainError(409, "bed.unavailable", "Selected bed is unavailable or under maintenance.");
+    }
+
+    const updated = await client.query<{ id: string }>(
+      `UPDATE allocations SET bed_id = $2, updated_at = now() WHERE id = $1 RETURNING id`,
+      [allocationId, newBedId]
+    );
+    if (!updated.rows[0]) throw new DomainError(404, "allocation.not_found", "Allocation not found.");
+
+    await client.query(
+      `INSERT INTO activity_logs (actor_id, actor_role, action, object_type, object_id, new_values)
+       VALUES ($1, $2, 'allocation.reassigned', 'allocation', $3::text, jsonb_build_object('fromBedId', $4::text, 'toBedId', $5::text, 'room', $6::text, 'bed', $7::text))`,
+      [actorId, actorRole, allocationId, alloc.bed_id, newBedId, bed.room_number, bed.bed_number]
+    );
+
+    await client.query("COMMIT");
+    return { id: allocationId, bookingId: alloc.booking_id, bedId: newBedId, roomNumber: bed.room_number, bedNumber: bed.bed_number };
+  } catch (err) {
+    await client.query("ROLLBACK");
+    mapPgError(err);
+  } finally {
+    client.release();
+  }
+}
+
+export async function liveResetSemesterBookings(
+  actorId: string,
+  actorRole: RoleName,
+  reason: string
+) {
+  const pool = requirePool();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const { semesterId } = await getHostelAndSemester(client);
+    const allocRes = await client.query<{ count: string }>(
+      `WITH upd AS (
+         UPDATE allocations SET status = 'released', updated_at = now(), checkout_condition = COALESCE(checkout_condition, jsonb_build_object('notes',$2::text,'resetBy',$1::text))
+         WHERE semester_id = $3 AND status IN ('held','confirmed','active')
+         RETURNING 1
+       ) SELECT count(*)::text AS count FROM upd`,
+      [actorId, reason.trim() || "Semester booking reset", semesterId]
+    );
+    const bookRes = await client.query<{ count: string }>(
+      `WITH upd AS (
+         UPDATE bookings SET status = 'cancelled', updated_at = now(), decision_reason = $2, decided_by = $1, decided_at = now()
+         WHERE semester_id = $3 AND status NOT IN ('cancelled','rejected','completed','lapsed')
+         RETURNING 1
+       ) SELECT count(*)::text AS count FROM upd`,
+      [actorId, reason.trim() || "Semester booking reset", semesterId]
+    );
+    await client.query(
+      `INSERT INTO activity_logs (actor_id, actor_role, action, object_type, object_id, new_values)
+       VALUES ($1, $2, 'bookings.reset_semester', 'semester', $3::text, jsonb_build_object('allocationsReleased', $4::text, 'bookingsCancelled', $5::text, 'reason', $6::text))`,
+      [actorId, actorRole, semesterId, allocRes.rows[0]?.count ?? "0", bookRes.rows[0]?.count ?? "0", reason.trim() || "Semester booking reset"]
+    );
+    await client.query("COMMIT");
+    return { semesterId, allocationsReleased: Number(allocRes.rows[0]?.count ?? 0), bookingsCancelled: Number(bookRes.rows[0]?.count ?? 0) };
+  } catch (err) {
+    await client.query("ROLLBACK");
+    mapPgError(err);
+  } finally {
+    client.release();
+  }
+}

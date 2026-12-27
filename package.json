@@ -15,6 +15,7 @@
     "db:migrate-rfq": "tsx db/apply-migration-0002.ts",
     "db:bootstrap-admin": "tsx db/bootstrap-admin.ts",
     "db:inspect": "tsx db/inspect-live.ts",
+    "db:backup": "tsx db/backup.ts",
     "dev:reset-data": "node -e \"const fs=require('fs'); fs.rmSync('.local-data',{recursive:true,force:true}); console.log('Reset .local-data');\""
   },
   "dependencies": {

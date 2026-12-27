@@ -513,9 +513,36 @@ export function QuoteAllocationConsole({
                       <BedDouble className="h-4 w-4 text-[#2F7D4F]" />
                       Room {q.allocation.roomNumber} · {q.allocation.bedNumber} ({q.allocation.floor})
                     </span>
-                    {q.paymentReference && (
-                      <span className="text-[#4B5955]">Ref: {q.paymentReference}</span>
-                    )}
+                    <div className="flex items-center gap-2">
+                      {q.paymentReference && <span className="text-[#4B5955]">Ref: {q.paymentReference}</span>}
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const reason = window.prompt("Reason for ending this allocation?", "Ended by management");
+                          if (!reason) return;
+                          setError(null);
+                          try {
+                            const res = await fetch(`/api/v1/allocations/${q.allocation!.allocationId}/end`, {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ reason }),
+                            });
+                            const json = await res.json();
+                            if (!res.ok) {
+                              setError(json.detail ?? "Could not end allocation.");
+                              return;
+                            }
+                            setFeedback(`Allocation ended for ${q.studentName}.`);
+                            await refreshQuotes();
+                          } catch {
+                            setError("Network error while ending allocation.");
+                          }
+                        }}
+                        className="min-h-[36px] rounded-full border border-[#E8BDBD] bg-[#FBEAEA] px-3 text-[11px] font-semibold text-[#8B2323] hover:bg-[#A32D2D] hover:text-white"
+                      >
+                        End allocation
+                      </button>
+                    </div>
                   </div>
                 )}
 
