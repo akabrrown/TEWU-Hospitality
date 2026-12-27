@@ -7,6 +7,9 @@ export const metadata: Metadata = {
   title: "How to Apply for a Room",
   description:
     "Apply for a room at Tewu Hospitality in 4 steps: create an account, request a quote, pay by bank transfer, and get your room allocation.",
+  alternates: {
+    canonical: "/how-to-apply",
+  },
   openGraph: {
     title: "How to Apply for a Room | Tewu Hospitality",
     description:

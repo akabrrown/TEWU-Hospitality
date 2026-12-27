@@ -10,8 +10,11 @@ export const metadata: Metadata = {
     template: "%s | Tewu Hospitality",
   },
   description:
-    "Book a room, check open beds, and submit bank payments at Tewu Hospitality on Kinshasha Avenue, Accra.",
+    "Book a room, check open beds, and submit bank payments at Tewu Hospitality on Kinshasha Avenue, Accra. Apply online in 4 simple steps.",
   manifest: "/manifest.webmanifest",
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
     title: "Tewu Hospitality | Student Residence in Accra",
     description:
