@@ -2010,3 +2010,35 @@ export async function liveResetSemesterBookings(
     client.release();
   }
 }
+
+export async function liveSubmitQuotePaymentReference(
+  bookingId: string,
+  studentUserId: string,
+  paymentReference: string
+) {
+  const pool = requirePool();
+  try {
+    const res = await pool.query<{ id: string; payment_reference: string | null; status: BookingStatus }>(
+      `UPDATE bookings bk
+       SET payment_reference = $2,
+           updated_at = now()
+       FROM students s
+       WHERE bk.id = $1
+         AND bk.student_id = s.id
+         AND s.user_id = $3
+         AND bk.status IN ('quoted','approved','quote_requested','submitted')
+       RETURNING bk.id, bk.payment_reference, bk.status`,
+      [bookingId, paymentReference.trim(), studentUserId]
+    );
+    const row = res.rows[0];
+    if (!row) throw new DomainError(404, "quote.not_found", "Quote not found or not ready for payment reference.");
+    await pool.query(
+      `INSERT INTO activity_logs (actor_id, actor_role, action, object_type, object_id, new_values)
+       VALUES ($1, 'student', 'quote.payment_reference_submitted', 'booking', $2::text, jsonb_build_object('reference', $3::text))`,
+      [studentUserId, bookingId, paymentReference.trim()]
+    );
+    return row;
+  } catch (err) {
+    mapPgError(err);
+  }
+}

@@ -32,6 +32,7 @@ import {
   liveEndAllocation,
   liveReassignAllocation,
   liveResetSemesterBookings,
+  liveSubmitQuotePaymentReference,
   type EnrichedQuoteView,
 } from "@/lib/db/live-repo";
 import { mirrorSupabaseAuthPassword } from "@/lib/db/supabase-auth";
@@ -850,4 +851,11 @@ export async function svcResetSemesterBookings(actorId: string, actorRole: RoleN
     return liveResetSemesterBookings(actorId, actorRole, reason);
   }
   throw new DomainError(501, "feature.live_only", "Resetting semester bookings is currently available in live mode only.");
+}
+
+export async function svcSubmitQuotePaymentReference(bookingId: string, studentUserId: string, paymentReference: string, host?: string | null) {
+  if (isLiveMode(host)) {
+    return liveSubmitQuotePaymentReference(bookingId, studentUserId, paymentReference);
+  }
+  throw new DomainError(501, "feature.live_only", "Submitting payment reference is currently available in live mode only.");
 }

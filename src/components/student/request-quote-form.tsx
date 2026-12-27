@@ -101,6 +101,9 @@ export function RequestQuoteForm({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submittedQuote, setSubmittedQuote] = useState<ExistingQuote | null>(existingQuote);
+  const [paymentRef, setPaymentRef] = useState(existingQuote?.paymentReference ?? "");
+  const [submittingRef, setSubmittingRef] = useState(false);
+  const [refMsg, setRefMsg] = useState<string | null>(null);
 
   const selectedCategory = categories.find((c) => c.slug === selectedSlug) ?? categories[0];
 
@@ -270,20 +273,71 @@ export function RequestQuoteForm({
               </Link>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <a
-                href="tel:+233275599559"
-                className="inline-flex items-center gap-2 text-xs font-semibold text-[#0E4A46] hover:underline"
-              >
-                <Phone className="h-3.5 w-3.5" />
-                <span>Client Service Desk: +233 27 559 9559</span>
-              </a>
-              <Link
-                href="/student"
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#DFD6C5] px-5 text-xs font-semibold text-[#1B2321] hover:border-[#0E4A46]"
-              >
-                <span>Back to Overview</span>
-              </Link>
+            <div className="space-y-4 border-t border-[#F2ECE0] pt-4">
+              {(submittedQuote.status === "quoted" || submittedQuote.status === "approved" || submittedQuote.status === "quote_requested" || submittedQuote.status === "submitted") && (
+                <div className="rounded-[12px] border border-[#DFD6C5] bg-white p-4 space-y-3">
+                  <div>
+                    <p className="text-sm font-semibold text-[#1B2321]">I’ve paid — submit bank reference</p>
+                    <p className="text-xs text-[#4B5955] mt-1">
+                      After bank transfer/branch deposit, enter your reference here so management can confirm and allocate your room.
+                    </p>
+                  </div>
+                  {refMsg && <p role="status" className="text-xs font-medium text-[#2F7D4F]">{refMsg}</p>}
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      value={paymentRef}
+                      onChange={(e) => setPaymentRef(e.target.value)}
+                      placeholder="e.g. bank transfer / teller reference"
+                      className="min-h-[44px] flex-1 rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-3.5 text-sm"
+                    />
+                    <button
+                      type="button"
+                      disabled={submittingRef}
+                      onClick={async () => {
+                        setRefMsg(null);
+                        setError(null);
+                        const ref = paymentRef.trim();
+                        if (ref.length < 3) { setError("Enter a valid payment reference (at least 3 characters)."); return; }
+                        setSubmittingRef(true);
+                        try {
+                          const res = await fetch(`/api/v1/quotes/${submittedQuote.id}/submit-payment`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ paymentReference: ref }),
+                          });
+                          const json = await res.json();
+                          if (!res.ok) { setError(json.detail ?? "Could not submit payment reference."); return; }
+                          setSubmittedQuote({ ...submittedQuote, paymentReference: ref });
+                          setRefMsg("Payment reference submitted. Management will confirm your payment.");
+                        } catch {
+                          setError("Network error while submitting payment reference.");
+                        } finally {
+                          setSubmittingRef(false);
+                        }
+                      }}
+                      className="min-h-[44px] rounded-full bg-[#0E4A46] px-5 text-sm font-semibold text-white hover:bg-[#0A3835] disabled:opacity-60"
+                    >
+                      {submittingRef ? "Submitting..." : "Submit reference"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <a
+                  href="tel:+233275599559"
+                  className="inline-flex items-center gap-2 text-xs font-semibold text-[#0E4A46] hover:underline"
+                >
+                  <Phone className="h-3.5 w-3.5" />
+                  <span>Client Service Desk: +233 27 559 9559</span>
+                </a>
+                <Link
+                  href="/student"
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#DFD6C5] px-5 text-xs font-semibold text-[#1B2321] hover:border-[#0E4A46]"
+                >
+                  <span>Back to Overview</span>
+                </Link>
+              </div>
             </div>
           )}
         </section>
