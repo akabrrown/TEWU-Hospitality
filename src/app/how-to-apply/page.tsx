@@ -78,7 +78,7 @@ export default function HowToApplyPage() {
     <main id="main-content" className="min-h-screen bg-[#FAF6EF] text-[#1B2321]">
       <EditorialHeader />
       <section className="border-b border-[#DFD6C5] bg-[#0E4A46] text-white">
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-18">
+        <div className="mx-auto max-w-6xl px-4 pb-14 pt-28 sm:px-6 sm:pb-18 sm:pt-32">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D7EAE7]">How to apply</p>
           <h1 className="mt-3 max-w-3xl font-heading text-3xl font-bold tracking-tight sm:text-5xl">
             Apply for a room in 4 clear steps
