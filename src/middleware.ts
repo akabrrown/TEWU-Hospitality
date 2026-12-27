@@ -1,7 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
 
-// Pillar E: Narrow matcher restricted strictly to authenticated role portals (0 invocations on public pages)
+function sameOrigin(req: NextRequest): boolean {
+  const origin = req.headers.get("origin");
+  if (!origin) return true; // non-browser / same-origin navigations may omit Origin
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  if (!host) return false;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
+// Protect authenticated portals (cookie presence) and block cross-site mutating API requests.
 export function middleware(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+
+  if (pathname.startsWith("/api/")) {
+    const method = req.method.toUpperCase();
+    const isMutation = !["GET", "HEAD", "OPTIONS"].includes(method);
+    if (isMutation && !sameOrigin(req)) {
+      return NextResponse.json(
+        { type: "request.origin_mismatch", title: "Invalid request origin", detail: "Cross-site requests are not allowed." },
+        { status: 403 }
+      );
+    }
+    return NextResponse.next();
+  }
+
   const hasSessionCookie = Boolean(req.cookies.get("tewu_session")?.value);
   if (!hasSessionCookie) {
     const loginUrl = new URL("/login", req.url);
@@ -19,5 +45,6 @@ export const config = {
     "/owner/:path*",
     "/laundry/:path*",
     "/admin/:path*",
+    "/api/:path*",
   ],
 };

@@ -3,6 +3,8 @@ import { getServerSession, type SessionPayload } from "@/lib/auth/session";
 import { hasPermission, type PermissionKey } from "@/lib/auth/permissions";
 import { createProblem } from "@/lib/format";
 import { DomainError } from "@/lib/domain/engine";
+import { getDbPool } from "@/lib/db/pool";
+import { isLiveMode } from "@/lib/runtime/env";
 import {
   generalLimiter,
   mutationLimiter,
@@ -48,6 +50,30 @@ export async function requireAuth(
         { status: 401, headers: rateLimitHeaders(rl) }
       ),
     };
+  }
+
+  // Reject suspended/deleted accounts even if an old cookie is still valid.
+  if (isLiveMode(req.headers.get("host"))) {
+    try {
+      const pool = getDbPool();
+      if (pool) {
+        const statusRes = await pool.query<{ status: string }>(
+          `SELECT status FROM users WHERE id = $1 LIMIT 1`,
+          [session.userId]
+        );
+        const status = statusRes.rows[0]?.status;
+        if (status !== "active") {
+          return {
+            error: NextResponse.json(
+              createProblem(401, "auth.account_inactive", "Account unavailable", "Your account is no longer active. Please sign in again."),
+              { status: 401, headers: rateLimitHeaders(rl) }
+            ),
+          };
+        }
+      }
+    } catch {
+      // Fail open only on transient DB read issues to avoid total outage; token signature still required.
+    }
   }
 
   if (permission && !hasPermission(session.role, permission)) {
