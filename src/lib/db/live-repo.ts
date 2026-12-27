@@ -1590,14 +1590,19 @@ export async function liveGetStudentProfile(userId: string, studentId?: string) 
         LIMIT 1
       `, [studentId]);
       const extra = sExtra.rows[0];
+      const s = (stayData.student ?? {}) as Record<string, unknown>;
       student = {
         ...stayData.student,
         userId: user.id,
         dateOfBirth: extra?.date_of_birth ? extra.date_of_birth.toISOString().slice(0, 10) : "",
         emergencyContactName: extra?.emergency_contact_name ?? "",
+        emergencyContactPhone: typeof s.emergencyContactPhone === "string" ? s.emergencyContactPhone : "",
+        nextOfKin: typeof s.nextOfKin === "string" ? s.nextOfKin : "",
         guardianName: extra?.guardian_name ?? undefined,
         guardianPhone: extra?.guardian_phone ?? undefined,
+        isMinor: typeof s.isMinor === "boolean" ? s.isMinor : false,
         documentsVerified: false,
+        documentsUploaded: Array.isArray(s.documentsUploaded) ? s.documentsUploaded : [],
       };
       if (stayData.allocation) {
         const settings = await liveGetSettings();
