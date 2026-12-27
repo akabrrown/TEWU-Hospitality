@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
   const parsed = loginSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      createProblem(400, "validation.failed", "Check your sign-in details", "Enter a valid email/phone and password.", parsed.error.flatten().fieldErrors),
+      createProblem(400, "validation.failed", "Check your sign-in details", "Enter a valid email and password.", parsed.error.flatten().fieldErrors),
       { status: 400 }
     );
   }
@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
     recordFailedLogin(identifier);
     recordRouteMetric("/api/v1/auth/login", performance.now() - startedAt);
     return NextResponse.json(
-      createProblem(401, "auth.invalid_credentials", "Invalid credentials", "Email/phone or password did not match."),
+      createProblem(401, "auth.invalid_credentials", "Invalid credentials", "Email or password did not match."),
       { status: 401 }
     );
   }
