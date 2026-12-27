@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
+const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://tewuhospitality.vercel.app";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: "Tewu Hospitality | Student Residence in Accra",
     template: "%s | Tewu Hospitality",
@@ -9,6 +12,30 @@ export const metadata: Metadata = {
   description:
     "Book a room, check open beds, and submit bank payments at Tewu Hospitality on Kinshasha Avenue, Accra.",
   manifest: "/manifest.webmanifest",
+  openGraph: {
+    title: "Tewu Hospitality | Student Residence in Accra",
+    description:
+      "Apply for a room at Tewu Hospitality, Kinshasha Avenue, Accra. Request a quote, pay by bank transfer, and get your room allocation.",
+    url: "/",
+    siteName: "Tewu Hospitality",
+    images: [
+      {
+        url: "/front-night-view.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Front night view of Tewu Hospitality student residence in Accra",
+      },
+    ],
+    locale: "en_GH",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Tewu Hospitality | Student Residence in Accra",
+    description:
+      "Apply for a room at Tewu Hospitality, Kinshasha Avenue, Accra. Request a quote, pay by bank transfer, and get your room allocation.",
+    images: ["/front-night-view.jpg"],
+  },
 };
 
 export const viewport: Viewport = {

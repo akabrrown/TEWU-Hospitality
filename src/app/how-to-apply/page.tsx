@@ -1,6 +1,34 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BedDouble, Building2, CheckCircle2, CreditCard, FileText, UserPlus } from "lucide-react";
 import { SiteFooter } from "@/components/ui/footer";
+
+export const metadata: Metadata = {
+  title: "How to Apply for a Room",
+  description:
+    "Apply for a room at Tewu Hospitality in 4 steps: create an account, request a quote, pay by bank transfer, and get your room allocation.",
+  openGraph: {
+    title: "How to Apply for a Room | Tewu Hospitality",
+    description:
+      "Apply for a room at Tewu Hospitality in 4 steps: create an account, request a quote, pay by bank transfer, and get your room allocation.",
+    url: "/how-to-apply",
+    images: [
+      {
+        url: "/front-night-view.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Front night view of Tewu Hospitality student residence in Accra",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "How to Apply for a Room | Tewu Hospitality",
+    description:
+      "Apply for a room at Tewu Hospitality in 4 steps: create an account, request a quote, pay by bank transfer, and get your room allocation.",
+    images: ["/front-night-view.jpg"],
+  },
+};
 
 const STEPS = [
   {
