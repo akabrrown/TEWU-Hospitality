@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { getDbPool } from "./pool";
+import { mirrorSupabaseAuthUser } from "./supabase-auth";
 import { hashPassword, verifyPassword } from "@/lib/auth/session";
 import type { RoleName } from "@/lib/auth/permissions";
 import type { RoomCategorySlug, FloorName } from "@/lib/data/tewu-rooms";
@@ -361,6 +362,14 @@ export async function liveRegisterStudent(input: {
       [userId, studentId, emailNorm, input.gender]
     );
     await client.query("COMMIT");
+    await mirrorSupabaseAuthUser({
+      id: userId,
+      email: emailNorm,
+      phone: input.phone.trim(),
+      password: input.password,
+      name: input.fullName.trim(),
+      role: "student",
+    });
     return { userId, studentId, email: emailNorm, name: input.fullName.trim() };
   } catch (err) {
     await client.query("ROLLBACK");
@@ -372,8 +381,8 @@ export async function liveRegisterStudent(input: {
 
 export async function liveChangePassword(userId: string, actorRole: RoleName, currentPassword: string, newPassword: string): Promise<void> {
   const pool = requirePool();
-  const res = await pool.query<{ password_hash: string }>(
-    `SELECT password_hash FROM users WHERE id = $1 LIMIT 1`,
+  const res = await pool.query<{ password_hash: string; email: string; phone: string | null }>(
+    `SELECT password_hash, email, phone FROM users WHERE id = $1 LIMIT 1`,
     [userId]
   );
   if (!res.rows[0]) throw new DomainError(404, "user.not_found", "Account not found.");
@@ -384,9 +393,16 @@ export async function liveChangePassword(userId: string, actorRole: RoleName, cu
   await pool.query(`UPDATE users SET password_hash = $1, updated_at = now() WHERE id = $2`, [newHash, userId]);
   await pool.query(
     `INSERT INTO activity_logs (actor_id, actor_role, action, object_type, object_id, new_values)
-     VALUES ($1, $2, 'auth.password_changed', 'user', $1::text, '{}'::jsonb)`,
-    [userId, actorRole]
+     VALUES ($1::uuid, $2, 'auth.password_changed', 'user', $3::text, '{}'::jsonb)`,
+    [userId, actorRole, userId]
   );
+  await mirrorSupabaseAuthUser({
+    id: userId,
+    email: res.rows[0].email,
+    phone: res.rows[0].phone,
+    password: newPassword,
+    role: actorRole,
+  });
 }
 
 // -----------------------------------------------------------------------------
@@ -1518,8 +1534,8 @@ export async function liveUpdateStaffProfile(
     }
     await client.query(
       `INSERT INTO activity_logs (actor_id, actor_role, action, object_type, object_id, new_values)
-       VALUES ($1, $2, 'profile.updated', 'user', $1::text, '{}'::jsonb)`,
-      [userId, actorRole]
+       VALUES ($1::uuid, $2, 'profile.updated', 'user', $3::text, '{}'::jsonb)`,
+      [userId, actorRole, userId]
     );
     await client.query("COMMIT");
     const updated = await liveGetStaffProfile(userId);
@@ -1738,6 +1754,14 @@ export async function liveCreateStaffUser(input: {
       [input.actorId, input.actorRole, userId, emailNorm, input.role]
     );
     await client.query("COMMIT");
+    await mirrorSupabaseAuthUser({
+      id: userId,
+      email: emailNorm,
+      phone: input.phone.trim(),
+      password: input.password,
+      name: input.name.trim(),
+      role: input.role,
+    });
     return {
       id: userId,
       name: input.name.trim(),

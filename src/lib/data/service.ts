@@ -31,6 +31,7 @@ import {
   liveVerifyDocument,
   type EnrichedQuoteView,
 } from "@/lib/db/live-repo";
+import { mirrorSupabaseAuthPassword } from "@/lib/db/supabase-auth";
 import { verifyPassword } from "@/lib/auth/session";
 import { ROOM_CATEGORIES, getCategoryBySlug, type FloorName, type RoomCategorySlug } from "@/lib/data/tewu-rooms";
 import type { RoleName } from "@/lib/auth/permissions";
@@ -84,6 +85,16 @@ export async function svcAuthenticate(identifier: string, password: string, host
     if (!user || user.status !== "active" || !verifyPassword(password, user.passwordHash)) {
       return null;
     }
+    // Best-effort: keep the Supabase Auth mirror in sync for accounts created
+    // before mirroring was enabled. Never blocks login.
+    await mirrorSupabaseAuthPassword({
+      id: user.id,
+      email: user.email,
+      phone: user.phone,
+      password,
+      name: user.name,
+      role: user.role,
+    });
     return user;
   }
 

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Pool } from "pg";
 import { hashPassword } from "../src/lib/auth/session";
+import { mirrorSupabaseAuthUser } from "../src/lib/db/supabase-auth";
 
 function loadEnvLocal() {
   const p = path.resolve(process.cwd(), ".env.local");
@@ -97,11 +98,19 @@ async function main() {
 
     await client.query(
       `INSERT INTO activity_logs (actor_id, actor_role, action, object_type, object_id, new_values)
-       VALUES ($1, 'super_admin', 'admin.bootstrapped', 'user', $1::text, jsonb_build_object('email', $2::text, 'name', $3::text))`,
-      [userId, email, name]
+       VALUES ($1::uuid, 'super_admin', 'admin.bootstrapped', 'user', $2::text, jsonb_build_object('email', $3::text, 'name', $4::text))`,
+      [userId, userId, email, name]
     );
 
     await client.query("COMMIT");
+    await mirrorSupabaseAuthUser({
+      id: userId,
+      email,
+      phone,
+      password,
+      name,
+      role: "super_admin",
+    });
     console.log(`Super Admin ready: ${name} <${email}> (${userId})`);
   } catch (err) {
     await client.query("ROLLBACK");
