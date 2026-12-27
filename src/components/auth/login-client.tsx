@@ -17,8 +17,8 @@ import { loginSchema } from "@/lib/domain/schemas";
 import { FieldError, fieldInputClass } from "@/components/ui/field-error";
 
 const DEMO_ACCOUNTS = [
-  { label: "Student (Checked In)", email: "ama.asante@ug.edu.gh", sub: "Room 034 Â· Paid" },
-  { label: "Student (Paying)", email: "kwesi.appiah@upsa.edu.gh", sub: "Room 014 Â· Bank Queue" },
+  { label: "Student (Checked In)", email: "ama.asante@ug.edu.gh", sub: "Room 034 Ãƒâ€šÃ‚Â· Paid" },
+  { label: "Student (Paying)", email: "kwesi.appiah@upsa.edu.gh", sub: "Room 014 Ãƒâ€šÃ‚Â· Bank Queue" },
   { label: "Student (New)", email: "akua.baffour@ug.edu.gh", sub: "Request Quote" },
   { label: "Manager", email: "manager@tewuhospitality.gh", sub: "Quotes & Allocation" },
   { label: "Porter", email: "porter@tewuhospitality.gh", sub: "Offline Ops & Visitors" },
@@ -133,13 +133,13 @@ export function LoginClient({ showDemoAccounts }: { showDemoAccounts: boolean })
               href="/register"
               className="inline-flex min-h-[36px] items-center rounded-full border border-white/30 bg-white/15 px-3.5 text-xs font-semibold text-white backdrop-blur-md hover:bg-white/25"
             >
-              Create account â†’
+              Create account ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢
             </Link>
           </div>
 
           <div className="space-y-0.5">
             <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#EBD2A4]">
-              TEWU HOSPITALITY Â· KINSHASHA AVE
+              TEWU HOSPITALITY Ãƒâ€šÃ‚Â· KINSHASHA AVE
             </p>
             <h2 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
               Welcome back.
@@ -199,7 +199,7 @@ export function LoginClient({ showDemoAccounts }: { showDemoAccounts: boolean })
             href="/register"
             className="text-sm font-semibold text-[#0E4A46] hover:text-[#B34E28] transition-colors"
           >
-            Create account â†’
+            Create account ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢
           </Link>
         </div>
 
@@ -264,7 +264,7 @@ export function LoginClient({ showDemoAccounts }: { showDemoAccounts: boolean })
                     if (fieldErrors.password) validateField("password", e.target.value);
                   }}
                   onBlur={(e) => validateField("password", e.target.value)}
-                  placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+                  placeholder="Enter your password"
                   className={fieldInputClass(Boolean(fieldErrors.password), "pr-12")}
                 />
                 <button
@@ -287,7 +287,7 @@ export function LoginClient({ showDemoAccounts }: { showDemoAccounts: boolean })
               {submitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  <span>Signing inâ€¦</span>
+                  <span>Signing in...</span>
                 </>
               ) : (
                 <>

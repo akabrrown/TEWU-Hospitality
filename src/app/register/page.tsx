@@ -191,13 +191,13 @@ export default function RegisterPage() {
               href="/login"
               className="inline-flex min-h-[36px] items-center rounded-full border border-white/30 bg-white/15 px-3.5 text-xs font-semibold text-white backdrop-blur-md hover:bg-white/25"
             >
-              Sign in â†’
+              Sign in ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢
             </Link>
           </div>
 
           <div className="space-y-0.5">
             <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#EBD2A4]">
-              TEWU HOSPITALITY Â· 2027/2028 Â· SEM 2
+              TEWU HOSPITALITY Ãƒâ€šÃ‚Â· 2027/2028 Ãƒâ€šÃ‚Â· SEM 2
             </p>
             <h2 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
               Reserve your bed.
@@ -231,12 +231,12 @@ export default function RegisterPage() {
 
         <div className="relative z-10 space-y-4">
           <h2 className="font-heading text-3xl font-bold leading-[1.15]">
-            Reserve your bed for 2027/2028 Â· Sem 2.
+            Reserve your bed for 2027/2028 Ãƒâ€šÃ‚Â· Sem 2.
           </h2>
           <ul className="space-y-2 text-sm text-white/90">
             <li className="flex items-center gap-2">
               <Check className="h-4 w-4 text-[#8CD9A8]" aria-hidden="true" />
-              <span>79 rooms Â· 5 room types</span>
+              <span>79 rooms Ãƒâ€šÃ‚Â· 5 room types</span>
             </li>
             <li className="flex items-center gap-2">
               <Check className="h-4 w-4 text-[#8CD9A8]" aria-hidden="true" />
@@ -265,7 +265,7 @@ export default function RegisterPage() {
             href="/login"
             className="text-sm font-semibold text-[#0E4A46] hover:text-[#B34E28] transition-colors"
           >
-            Sign in â†’
+            Sign in ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢
           </Link>
         </div>
 
@@ -435,7 +435,7 @@ export default function RegisterPage() {
                     id="password-hint"
                     className={`mt-1.5 text-xs ${pwdHasLen ? "text-[#2F7D4F]" : "text-[#4B5955]"}`}
                   >
-                    {pwdHasLen ? "âœ“ At least 8 characters" : "Minimum 8 characters"}
+                    {pwdHasLen ? "At least 8 characters" : "Minimum 8 characters"}
                   </p>
                   <FieldError id="password-err" message={fieldErrors.password} />
                 </div>
@@ -505,7 +505,7 @@ export default function RegisterPage() {
                       value={form.studentNumber}
                       onChange={(e) => updateField("studentNumber", e.target.value)}
                       onBlur={() => validateFields(["studentNumber"])}
-                      placeholder="UG10928411"
+                      placeholder="UPSA12345678"
                       className={fieldInputClass(Boolean(fieldErrors.studentNumber))}
                     />
                     <FieldError id="studentNumber-err" message={fieldErrors.studentNumber} />
@@ -696,7 +696,7 @@ export default function RegisterPage() {
                     {submitting ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                        <span>Creating accountâ€¦</span>
+                        <span>Creating accountÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦</span>
                       </>
                     ) : (
                       <span>Create Account</span>
