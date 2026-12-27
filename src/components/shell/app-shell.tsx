@@ -59,9 +59,9 @@ const ROLE_NAV: Record<RoleName, NavItem[]> = {
   student: [
     { href: "/student", label: "Overview", mobileLabel: "Home", group: "Stay", icon: "home" },
     { href: "/student/room", label: "My Room", mobileLabel: "Room", group: "Stay", icon: "room" },
+    { href: "/student/apply", label: "Request Quote", mobileLabel: "Quote", group: "Stay", icon: "apply" },
     { href: "/student/pay", label: "Pay & Receipts", mobileLabel: "Pay", group: "Services", icon: "pay" },
     { href: "/student/laundry", label: "Laundry", mobileLabel: "Laundry", group: "Services", icon: "laundry" },
-    { href: "/student/apply", label: "Application", mobileLabel: "Apply", group: "Stay", icon: "apply" },
     { href: "/student/documents", label: "Documents", mobileLabel: "Docs", group: "Stay", icon: "docs" },
     { href: "/student/maintenance", label: "Maintenance", mobileLabel: "Repairs", group: "Services", icon: "wrench" },
     { href: "/student/announcements", label: "Announcements", mobileLabel: "Notices", group: "Account", icon: "bell" },
@@ -162,11 +162,13 @@ export function AppShell({
   role,
   userName,
   pendingCount = 0,
+  showWipModules = true,
   children,
 }: {
   role: RoleName;
   userName: string;
   pendingCount?: number;
+  showWipModules?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -179,7 +181,13 @@ export function AppShell({
   const [query, setQuery] = useState("");
   const [signingOut, setSigningOut] = useState(false);
 
-  const navItems = useMemo(() => ROLE_NAV[role] ?? [], [role]);
+  const navItems = useMemo(() => {
+    const base = ROLE_NAV[role] ?? [];
+    if (role === "student" && !showWipModules) {
+      return base.filter((item) => item.href !== "/student/laundry" && item.href !== "/student/pay");
+    }
+    return base;
+  }, [role, showWipModules]);
 
   const groupedNav = useMemo(() => {
     const map = new Map<string, NavItem[]>();
@@ -799,20 +807,22 @@ export function AppShell({
               <div className="flex items-center gap-2 pt-1">
                 {role === "student" && (
                   <a
-                    href="tel:+233244100001"
+                    href="tel:+233275599559"
                     className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full border border-white/80 bg-white/75 px-4 text-xs font-semibold text-[#0E4A46] transition-all active:scale-95 hover:bg-white"
                   >
                     <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>24/7 Desk</span>
+                    <span>Service Desk</span>
                   </a>
                 )}
-                <Link
-                  href="/profile"
-                  aria-label="Open staff profile"
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0E4A46] text-[11px] font-bold text-[#FAF6EF] ring-2 ring-[#C8A252]/45 shadow-[0_4px_12px_rgba(14,74,70,0.22)] transition-transform active:scale-95"
-                >
-                  {getInitials(userName)}
-                </Link>
+                {role !== "student" && (
+                  <Link
+                    href="/profile"
+                    aria-label="Open staff profile"
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0E4A46] text-[11px] font-bold text-[#FAF6EF] ring-2 ring-[#C8A252]/45 shadow-[0_4px_12px_rgba(14,74,70,0.22)] transition-transform active:scale-95"
+                  >
+                    {getInitials(userName)}
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={handleSignOut}

@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth, jsonOk, handleApiError } from "@/lib/api-helpers";
 import { createBookingSchema } from "@/lib/domain/schemas";
+import { svcCreateQuoteRequest, svcListQuotes } from "@/lib/data/service";
 import { tewuEngine } from "@/lib/domain/engine";
+import { isLiveMode } from "@/lib/runtime/env";
 import { createProblem } from "@/lib/format";
 import { withInFlightLock } from "@/lib/rate-limit";
 
@@ -11,19 +13,13 @@ export async function GET(req: NextRequest) {
   if ("error" in auth) return auth.error;
 
   try {
+    const host = req.headers.get("host");
     if (auth.session.role === "student") {
-      const own = tewuEngine.bookings.filter((b) => b.studentId === auth.session.studentId);
+      if (!auth.session.studentId) return jsonOk([], "/api/v1/bookings", startedAt);
+      const own = await svcListQuotes(auth.session.studentId, host);
       return jsonOk(own, "/api/v1/bookings", startedAt);
     }
-    const all = tewuEngine.bookings.map((b) => {
-      const stu = tewuEngine.students.find((s) => s.id === b.studentId);
-      return {
-        ...b,
-        studentName: stu?.fullName ?? "Student",
-        institutionName: stu?.institutionName ?? "",
-        studentNumber: stu?.studentNumber ?? "",
-      };
-    });
+    const all = await svcListQuotes(undefined, host);
     return jsonOk(all, "/api/v1/bookings", startedAt);
   } catch (err) {
     return handleApiError(err, "/api/v1/bookings", startedAt);
@@ -38,7 +34,7 @@ export async function POST(req: NextRequest) {
   try {
     if (!auth.session.studentId) {
       return NextResponse.json(
-        createProblem(403, "booking.student_only", "Student profile required", "Only students can submit applications."),
+        createProblem(403, "booking.student_only", "Student profile required", "Only students can submit requests."),
         { status: 403 }
       );
     }
@@ -46,14 +42,32 @@ export async function POST(req: NextRequest) {
     const parsed = createBookingSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        createProblem(400, "validation.failed", "Check application details", "Complete all required fields.", parsed.error.flatten().fieldErrors),
+        createProblem(400, "validation.failed", "Check request details", "Complete all required fields.", parsed.error.flatten().fieldErrors),
         { status: 400 }
       );
     }
 
+    const host = req.headers.get("host");
     const lockKey = parsed.data.bedId
       ? `booking-bed:${parsed.data.bedId}`
       : `booking-stu:${auth.session.studentId}`;
+
+    // In live mode, all student submissions route through the Request-for-Quote flow
+    if (isLiveMode(host)) {
+      const created = await withInFlightLock(lockKey, async () =>
+        svcCreateQuoteRequest(
+          {
+            studentId: auth.session.studentId!,
+            userId: auth.session.userId,
+            categorySlug: parsed.data.categorySlug,
+            floorPreference: parsed.data.floorPreference,
+            notes: parsed.data.notes,
+          },
+          host
+        )
+      );
+      return jsonOk(created, "/api/v1/bookings", startedAt, { status: 201 });
+    }
 
     const booking = await withInFlightLock(lockKey, async () =>
       tewuEngine.submitBooking(

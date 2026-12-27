@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 import { hashPassword, verifyPassword } from "@/lib/auth/session";
 import { ROOM_CATEGORIES, TEWU_ROOMS, getCategoryBySlug, type RoomCategorySlug } from "@/lib/data/tewu-rooms";
 import type { RoleName } from "@/lib/auth/permissions";
+import { isLiveMode } from "@/lib/runtime/env";
+import { loadLocalStoreSnapshot, saveLocalStoreSnapshot } from "./local-store";
 import type {
   AllocationRecord,
   AnnouncementRecord,
@@ -101,8 +103,9 @@ export class TewuEngine {
   settings: SystemSettings;
 
   private seq = 410;
+  private persistEnabled = false;
 
-  constructor() {
+  constructor(options?: { seedMockData?: boolean; persistLocal?: boolean }) {
     this.settings = {
       hostelName: "Tewu Hospitality",
       activeAcademicYear: "2027/2028",
@@ -118,7 +121,120 @@ export class TewuEngine {
       policyVersion: "v1.0",
       allocationMode: "manager_assigns",
     };
-    this.seedInitialData();
+
+    const live = isLiveMode();
+    const shouldSeed = options?.seedMockData ?? !live;
+    this.persistEnabled = options?.persistLocal ?? !live;
+
+    if (this.persistEnabled) {
+      const snap = loadLocalStoreSnapshot();
+      if (snap) {
+        this.hydrateFromSnapshot(snap);
+        return;
+      }
+    }
+
+    if (shouldSeed) {
+      this.seedInitialData();
+      if (this.persistEnabled) {
+        this.persistLocal();
+      }
+    } else {
+      // Live mode fallback never seeds mock users, students, bookings, payments, visitors, or laundry
+      this.seedCatalogOnly();
+    }
+  }
+
+  private seedCatalogOnly(): void {
+    for (const r of TEWU_ROOMS) {
+      const roomId = `room-${r.roomNumber}`;
+      this.rooms.push({
+        id: roomId,
+        roomNumber: r.roomNumber,
+        floor: r.floor,
+        floorOrder: r.floorOrder,
+        categorySlug: r.categorySlug,
+        capacity: r.capacity,
+        condition: "good",
+        status: "available",
+      });
+      for (let b = 1; b <= r.capacity; b += 1) {
+        this.beds.push({
+          id: `bed-${r.roomNumber}-${b}`,
+          roomId,
+          roomNumber: r.roomNumber,
+          bedNumber: `Bed ${b}`,
+          status: "available",
+        });
+      }
+    }
+  }
+
+  private hydrateFromSnapshot(snap: NonNullable<ReturnType<typeof loadLocalStoreSnapshot>>): void {
+    this.seq = snap.seq;
+    this.users = snap.users as UserRecord[];
+    this.students = snap.students as StudentRecord[];
+    this.rooms = snap.rooms as RoomRecord[];
+    this.beds = snap.beds as BedRecord[];
+    this.bookings = snap.bookings as BookingRecord[];
+    this.allocations = snap.allocations as AllocationRecord[];
+    this.invoices = snap.invoices as InvoiceRecord[];
+    this.payments = snap.payments as PaymentRecord[];
+    this.receipts = snap.receipts as ReceiptRecord[];
+    this.refunds = snap.refunds as RefundRecord[];
+    this.expenses = snap.expenses as ExpenseRecord[];
+    this.laundryRequests = snap.laundryRequests as LaundryRequestRecord[];
+    this.maintenanceRequests = snap.maintenanceRequests as MaintenanceRecord[];
+    this.visitors = snap.visitors as VisitorRecord[];
+    this.visitorPasses = snap.visitorPasses as VisitorPassRecord[];
+    this.inspections = snap.inspections as InspectionRecord[];
+    this.incidents = snap.incidents as IncidentRecord[];
+    this.consents = snap.consents as ConsentRecord[];
+    this.dataRequests = snap.dataRequests as DataRequestRecord[];
+    this.documents = snap.documents as StudentDocumentRecord[];
+    this.announcements = snap.announcements as AnnouncementRecord[];
+    this.notifications = snap.notifications as NotificationRecord[];
+    this.notificationPrefs = new Map(snap.notificationPrefs as [string, NotificationPrefs][]);
+    this.complaints = snap.complaints as ComplaintRecord[];
+    this.auditLogs = snap.auditLogs as AuditLogRecord[];
+    this.categoryPriceOverrides = new Map(snap.categoryPriceOverrides as [RoomCategorySlug, number][]);
+    this.settings = snap.settings as SystemSettings;
+  }
+
+  persistLocal(): void {
+    if (!this.persistEnabled) return;
+    saveLocalStoreSnapshot({
+      version: 2,
+      savedAt: new Date().toISOString(),
+      seq: this.seq,
+      users: this.users,
+      students: this.students,
+      rooms: this.rooms,
+      beds: this.beds,
+      bookings: this.bookings,
+      allocations: this.allocations,
+      invoices: this.invoices,
+      payments: this.payments,
+      receipts: this.receipts,
+      refunds: this.refunds,
+      expenses: this.expenses,
+      laundryRequests: this.laundryRequests,
+      maintenanceRequests: this.maintenanceRequests,
+      visitors: this.visitors,
+      visitorPasses: this.visitorPasses,
+      inspections: this.inspections,
+      incidents: this.incidents,
+      consents: this.consents,
+      dataRequests: this.dataRequests,
+      documents: this.documents,
+      announcements: this.announcements,
+      notifications: this.notifications,
+      notificationPrefs: Array.from(this.notificationPrefs.entries()),
+      complaints: this.complaints,
+      auditLogs: this.auditLogs,
+      categoryPriceOverrides: Array.from(this.categoryPriceOverrides.entries()),
+      settings: this.settings,
+    });
   }
 
   private nextSeq(prefix: string): string {
@@ -144,6 +260,8 @@ export class TewuEngine {
       summary,
       createdAt: new Date().toISOString(),
     });
+    // Persist every mutation automatically to the isolated local JSON store on localhost
+    this.persistLocal();
   }
 
   private seedInitialData(): void {
@@ -1316,6 +1434,157 @@ export class TewuEngine {
     return { booking, invoice, allocation };
   }
 
+  // ---- Request for Quote (RFQ) Workflow ----
+  createQuoteRequest(
+    studentId: string,
+    actorId: string,
+    categorySlug: RoomCategorySlug,
+    preferences: BookingRecord["preferences"]
+  ): BookingRecord {
+    const existing = this.bookings.find(
+      (b) =>
+        b.studentId === studentId &&
+        b.semesterId === this.settings.activeSemesterId &&
+        [
+          "draft",
+          "submitted",
+          "needs_info",
+          "quote_requested",
+          "quoted",
+          "paid_confirmed",
+          "approved",
+          "confirmed",
+          "allocated",
+          "active",
+        ].includes(b.status)
+    );
+    if (existing) {
+      throw new DomainError(
+        409,
+        "quote.already_active",
+        "You already have an active quote request or booking for this semester"
+      );
+    }
+
+    const category = getCategoryBySlug(categorySlug);
+    const unitPrice = this.categoryPriceOverrides.get(categorySlug) ?? category.pricePesewas;
+    const booking: BookingRecord = {
+      id: `bk-${crypto.randomUUID().slice(0, 8)}`,
+      bookingNo: this.nextSeq("BK"),
+      flowType: "quote",
+      quoteNo: this.nextSeq("QT"),
+      studentId,
+      semesterId: this.settings.activeSemesterId,
+      categorySlug,
+      status: "quote_requested",
+      preferences,
+      priceSnapshotPesewas: unitPrice,
+      submittedAt: new Date().toISOString(),
+    };
+    this.bookings.push(booking);
+
+    this.consents.push({
+      id: crypto.randomUUID(),
+      userId: actorId,
+      documentType: "house_rules",
+      version: this.settings.policyVersion,
+      accepted: true,
+      acceptedAt: new Date().toISOString(),
+    });
+
+    this.logAudit(
+      actorId,
+      "student",
+      "quote.requested",
+      "booking",
+      booking.id,
+      `Requested quote ${booking.quoteNo} for ${category.name}`
+    );
+    return booking;
+  }
+
+  sendQuote(
+    bookingId: string,
+    actorId: string,
+    actorRole: RoleName,
+    quotedAmountPesewas: number,
+    quoteNote?: string
+  ): BookingRecord {
+    const booking = this.bookings.find((b) => b.id === bookingId);
+    if (!booking) throw new DomainError(404, "quote.not_found", "Quote request not found");
+    if (!["quote_requested", "submitted", "needs_info", "quoted"].includes(booking.status)) {
+      throw new DomainError(409, "quote.invalid_transition", "Cannot send quote for a booking in this status");
+    }
+    booking.status = "quoted";
+    booking.flowType = "quote";
+    booking.quotedAmountPesewas = quotedAmountPesewas;
+    booking.priceSnapshotPesewas = quotedAmountPesewas;
+    booking.quoteNote = quoteNote?.trim() || "Transfer or deposit at any branch using your Quote # as reference.";
+    booking.quoteSentAt = new Date().toISOString();
+    booking.decidedBy = actorId;
+    booking.decidedAt = booking.quoteSentAt;
+    this.logAudit(
+      actorId,
+      actorRole,
+      "quote.sent",
+      "booking",
+      booking.id,
+      `Sent quote ${booking.quoteNo ?? booking.bookingNo} (${(quotedAmountPesewas / 100).toFixed(2)} GHS)`
+    );
+    return booking;
+  }
+
+  markQuotePaid(
+    bookingId: string,
+    actorId: string,
+    actorRole: RoleName,
+    paymentReference: string,
+    amountPesewas?: number
+  ): BookingRecord {
+    const booking = this.bookings.find((b) => b.id === bookingId);
+    if (!booking) throw new DomainError(404, "quote.not_found", "Quote request not found");
+    if (!["quoted", "quote_requested", "approved", "submitted"].includes(booking.status)) {
+      throw new DomainError(409, "quote.invalid_transition", "Only requested or quoted bookings can be marked paid");
+    }
+    const finalAmount = amountPesewas ?? booking.quotedAmountPesewas ?? booking.priceSnapshotPesewas;
+    booking.status = "paid_confirmed";
+    booking.quotedAmountPesewas = finalAmount;
+    booking.priceSnapshotPesewas = finalAmount;
+    booking.paymentReference = paymentReference.trim();
+    booking.paymentVerifiedAt = new Date().toISOString();
+    booking.paymentVerifiedBy = actorId;
+    booking.decidedBy = actorId;
+    booking.decidedAt = booking.paymentVerifiedAt;
+    this.logAudit(
+      actorId,
+      actorRole,
+      "quote.payment_confirmed",
+      "booking",
+      booking.id,
+      `Confirmed bank payment ${booking.paymentReference} for ${booking.quoteNo ?? booking.bookingNo}`
+    );
+    return booking;
+  }
+
+  rejectQuote(
+    bookingId: string,
+    actorId: string,
+    actorRole: RoleName,
+    reason: string
+  ): BookingRecord {
+    const booking = this.bookings.find((b) => b.id === bookingId);
+    if (!booking) throw new DomainError(404, "quote.not_found", "Quote request not found");
+    if (["allocated", "active", "completed"].includes(booking.status)) {
+      throw new DomainError(409, "quote.invalid_transition", "Cannot reject an already allocated stay");
+    }
+    booking.status = "rejected";
+    booking.decisionReason = reason.trim();
+    booking.decidedBy = actorId;
+    booking.decidedAt = new Date().toISOString();
+    this.logAudit(actorId, actorRole, "quote.rejected", "booking", booking.id, reason.trim());
+    return booking;
+  }
+
   // ---- Bed Allocation with Strict Exclusion Enforcement (BR-03) ----
   allocateBed(
     bookingId: string,
@@ -1325,8 +1594,12 @@ export class TewuEngine {
   ): AllocationRecord {
     const booking = this.bookings.find((b) => b.id === bookingId);
     if (!booking) throw new DomainError(404, "booking.not_found", "Booking not found");
-    if (!["approved", "confirmed"].includes(booking.status)) {
-      throw new DomainError(409, "booking.not_approved", "Only approved bookings can be allocated a bed");
+    if (!["approved", "confirmed", "paid_confirmed"].includes(booking.status)) {
+      throw new DomainError(
+        409,
+        "booking.not_approved",
+        "Only approved or payment-confirmed bookings can be allocated a bed"
+      );
     }
 
     const bed = this.beds.find((b) => b.id === bedId);
@@ -1367,6 +1640,7 @@ export class TewuEngine {
     // Exclusion check 3: Same-gender roommate lock for shared rooms
     this.assertRoomGenderCompatible(bed.roomId, booking.studentId, booking.semesterId);
 
+    const isConfirmedPaid = booking.status === "paid_confirmed" || booking.status === "confirmed";
     const allocation: AllocationRecord = {
       id: `alloc-${crypto.randomUUID().slice(0, 8)}`,
       bookingId: booking.id,
@@ -1378,17 +1652,24 @@ export class TewuEngine {
       semesterId: booking.semesterId,
       startsOn: this.settings.semesterStartsOn,
       endsOn: this.settings.semesterEndsOn,
-      status: "held",
-      holdExpiresAt: new Date(Date.now() + this.settings.bedHoldHours * 3_600_000).toISOString(),
+      status: isConfirmedPaid ? "confirmed" : "held",
+      holdExpiresAt: isConfirmedPaid
+        ? undefined
+        : new Date(Date.now() + this.settings.bedHoldHours * 3_600_000).toISOString(),
     };
     this.allocations.push(allocation);
+    if (booking.flowType === "quote" || booking.status === "paid_confirmed") {
+      booking.status = "allocated";
+    }
     this.logAudit(
       actorId,
       actorRole,
       "allocation.created",
       "allocation",
       allocation.id,
-      `Placed ${this.settings.bedHoldHours}h hold on Room ${bed.roomNumber} ${bed.bedNumber}`
+      isConfirmedPaid
+        ? `Confirmed Room ${bed.roomNumber} ${bed.bedNumber} after verified bank payment`
+        : `Placed ${this.settings.bedHoldHours}h hold on Room ${bed.roomNumber} ${bed.bedNumber}`
     );
     return allocation;
   }
@@ -2667,6 +2948,8 @@ export const tewuEngine: TewuEngine =
   typeof existingEngine.getRoomGender === "function" &&
   typeof existingEngine.changeUserPassword === "function" &&
   typeof existingEngine.getRoleProfileSummary === "function" &&
-  typeof existingEngine.updateBookingPeriod === "function"
+  typeof existingEngine.updateBookingPeriod === "function" &&
+  typeof existingEngine.createQuoteRequest === "function" &&
+  typeof existingEngine.markQuotePaid === "function"
     ? existingEngine
     : (globalForEngine.__tewuEngine = new TewuEngine());

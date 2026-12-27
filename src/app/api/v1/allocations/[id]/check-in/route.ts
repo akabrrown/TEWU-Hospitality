@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { requireAuth, jsonOk, handleApiError } from "@/lib/api-helpers";
-import { tewuEngine } from "@/lib/domain/engine";
+import { svcCheckInAllocation } from "@/lib/data/service";
 
 export async function POST(
   req: NextRequest,
@@ -13,11 +13,12 @@ export async function POST(
   try {
     const { id } = await context.params;
     const body = (await req.json().catch(() => ({}))) as { notes?: string };
-    const alloc = tewuEngine.checkInAllocation(
+    const alloc = await svcCheckInAllocation(
       id,
       auth.session.userId,
       auth.session.role,
-      body.notes ?? "Keys handed over and room condition recorded."
+      body.notes ?? "Keys handed over and room condition recorded.",
+      req.headers.get("host")
     );
     return jsonOk(alloc, "/api/v1/allocations/[id]/check-in", startedAt);
   } catch (err) {

@@ -1,0 +1,471 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import {
+  ArrowRight,
+  BedDouble,
+  CheckCircle2,
+  Loader2,
+  Phone,
+  ShieldCheck,
+} from "lucide-react";
+import { createQuoteRequestSchema } from "@/lib/domain/schemas";
+import { formatAccraDateTime, formatGhs } from "@/lib/format";
+import { StatusChip } from "@/components/ui/status-chip";
+import { FieldError, fieldInputClass } from "@/components/ui/field-error";
+import type { FloorName, RoomCategorySlug } from "@/lib/data/tewu-rooms";
+
+interface CategoryOption {
+  id: string;
+  slug: RoomCategorySlug;
+  name: string;
+  bedsPerRoom: number;
+  hasKitchen: boolean;
+  pricePesewas: number;
+  freeBeds: number;
+}
+
+interface ExistingQuote {
+  id: string;
+  quoteNo: string;
+  categoryName: string;
+  status: string;
+  floorPreference: string;
+  notes?: string;
+  priceSnapshotPesewas: number;
+  quotedAmountPesewas?: number;
+  quoteNote?: string;
+  paymentReference?: string;
+  decisionReason?: string;
+  submittedAt: string;
+  allocation?: {
+    roomNumber: string;
+    bedNumber: string;
+    floor: string;
+    status: string;
+  } | null;
+}
+
+const PHOTO_BY_SLUG: Record<RoomCategorySlug, string> = {
+  "2-in-1-standard": "/images/rooms/room-2in1-standard.jpg",
+  "1-in-1-standard": "/images/rooms/room-1in1.jpg",
+  "2-in-1-standard-kitchen": "/images/rooms/room-2in1-standard.jpg",
+  "1-in-1-standard-kitchen": "/images/rooms/room-1in1.jpg",
+  "2-in-1-big-kitchen": "/images/rooms/room-2in1-big.jpg",
+};
+
+const FLOORS: (FloorName | "any")[] = [
+  "any",
+  "Ground Floor",
+  "1st Floor",
+  "2nd Floor",
+  "3rd Floor",
+  "4th Floor",
+  "5th Floor",
+];
+
+const QUOTE_STEPS = [
+  { key: "quote_requested", label: "Requested" },
+  { key: "quoted", label: "Quoted" },
+  { key: "paid_confirmed", label: "Paid" },
+  { key: "allocated", label: "Room Assigned" },
+];
+
+function quoteStageIndex(status: string): number {
+  if (status === "allocated" || status === "active" || status === "completed") return 3;
+  if (status === "paid_confirmed" || status === "confirmed") return 2;
+  if (status === "quoted" || status === "approved") return 1;
+  return 0;
+}
+
+export function RequestQuoteForm({
+  categories,
+  semesterName,
+  existingQuote,
+}: {
+  categories: CategoryOption[];
+  semesterName: string;
+  existingQuote: ExistingQuote | null;
+}) {
+  const router = useRouter();
+  const [selectedSlug, setSelectedSlug] = useState<RoomCategorySlug>(
+    categories[0]?.slug ?? "2-in-1-standard"
+  );
+  const [floorPreference, setFloorPreference] = useState<FloorName | "any">("any");
+  const [notes, setNotes] = useState("");
+  const [acceptHouseRules, setAcceptHouseRules] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedQuote, setSubmittedQuote] = useState<ExistingQuote | null>(existingQuote);
+
+  const selectedCategory = categories.find((c) => c.slug === selectedSlug) ?? categories[0];
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setFieldErrors({});
+
+    const parsed = createQuoteRequestSchema.safeParse({
+      categorySlug: selectedSlug,
+      floorPreference,
+      notes: notes.trim() || undefined,
+      acceptHouseRules,
+    });
+
+    if (!parsed.success) {
+      const errs = parsed.error.flatten().fieldErrors;
+      setFieldErrors({
+        categorySlug: errs.categorySlug?.[0] ?? "",
+        floorPreference: errs.floorPreference?.[0] ?? "",
+        notes: errs.notes?.[0] ?? "",
+        acceptHouseRules: errs.acceptHouseRules?.[0] ?? "",
+      });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/v1/quotes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsed.data),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        if (json.errors) {
+          const next: Record<string, string> = {};
+          for (const [k, v] of Object.entries(json.errors as Record<string, string[]>)) {
+            if (v?.[0]) next[k] = v[0];
+          }
+          setFieldErrors(next);
+        }
+        setError(json.detail ?? "Could not submit your quote request.");
+        return;
+      }
+
+      setSubmittedQuote({
+        id: json.data.id,
+        quoteNo: json.data.quoteNo,
+        categoryName: selectedCategory?.name ?? selectedSlug,
+        status: json.data.status,
+        floorPreference,
+        notes: notes.trim() || undefined,
+        priceSnapshotPesewas: json.data.priceSnapshotPesewas,
+        submittedAt: new Date().toISOString(),
+        allocation: null,
+      });
+      router.refresh();
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (submittedQuote && submittedQuote.status !== "rejected" && submittedQuote.status !== "cancelled") {
+    const activeIdx = quoteStageIndex(submittedQuote.status);
+    const displayAmount = submittedQuote.quotedAmountPesewas ?? submittedQuote.priceSnapshotPesewas;
+
+    return (
+      <div className="space-y-6 max-w-3xl">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#B34E28]">
+            {semesterName}
+          </p>
+          <h1 className="mt-1 font-heading text-2xl sm:text-3xl font-bold text-[#1B2321]">
+            Quote {submittedQuote.quoteNo}
+          </h1>
+        </div>
+
+        <section className="rounded-[16px] border border-[#DFD6C5] bg-white p-6 sm:p-7 space-y-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-xs font-medium text-[#4B5955]">Requested Category</p>
+              <p className="font-heading text-xl font-bold text-[#0E4A46]">
+                {submittedQuote.categoryName}
+              </p>
+              <p className="text-xs text-[#4B5955]">
+                Submitted {formatAccraDateTime(submittedQuote.submittedAt)} · Floor: {submittedQuote.floorPreference}
+              </p>
+            </div>
+            <StatusChip
+              label={submittedQuote.status.replace(/_/g, " ")}
+              tone={
+                submittedQuote.status === "allocated" || submittedQuote.status === "active"
+                  ? "moss"
+                  : submittedQuote.status === "paid_confirmed"
+                    ? "teal"
+                    : "amber"
+              }
+              icon={submittedQuote.allocation ? "check" : "clock"}
+            />
+          </div>
+
+          {/* 4-Step RFQ Progress */}
+          <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {QUOTE_STEPS.map((st, idx) => {
+              const done = idx <= activeIdx;
+              return (
+                <li key={st.key} className="space-y-1.5">
+                  <div className={`h-1.5 rounded-full ${done ? "bg-[#0E4A46]" : "bg-[#E6DEC9]"}`} />
+                  <span
+                    className={`flex items-center gap-1.5 text-xs ${
+                      done ? "font-semibold text-[#0E4A46]" : "text-[#4B5955]"
+                    }`}
+                  >
+                    {done && <CheckCircle2 className="h-3.5 w-3.5 text-[#2F7D4F] shrink-0" />}
+                    <span>{st.label}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+
+          {/* Amount & Bank Payment Note */}
+          <div className="rounded-[12px] bg-[#FAF6EF] border border-[#DFD6C5] p-5 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[#4B5955]">
+                {submittedQuote.quotedAmountPesewas ? "Official Quoted Fee" : "Guide Semester Rate"}
+              </span>
+              <span className="font-heading text-xl font-bold text-[#0E4A46] tabular-nums">
+                {displayAmount > 0 ? formatGhs(displayAmount) : "Pending quote"}
+              </span>
+            </div>
+
+            {submittedQuote.quoteNote && (
+              <p className="text-xs text-[#1B2321] leading-relaxed pt-1 border-t border-[#DFD6C5]/70">
+                <strong>Management note:</strong> {submittedQuote.quoteNote}
+              </p>
+            )}
+
+            {submittedQuote.paymentReference && (
+              <p className="text-xs text-[#2F7D4F] font-medium">
+                Bank payment confirmed (Ref: {submittedQuote.paymentReference})
+              </p>
+            )}
+          </div>
+
+          {/* Assigned Room Confirmation */}
+          {submittedQuote.allocation ? (
+            <div className="rounded-[12px] bg-[#0E4A46] p-5 text-white flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-0.5">
+                <p className="text-[11px] uppercase tracking-[0.14em] text-[#EBD2A4]">
+                  Room &amp; Bed Assigned
+                </p>
+                <p className="font-heading text-2xl font-bold">
+                  Room {submittedQuote.allocation.roomNumber} · {submittedQuote.allocation.bedNumber}
+                </p>
+                <p className="text-xs text-white/80">{submittedQuote.allocation.floor}</p>
+              </div>
+              <Link
+                href="/student/room"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#B34E28] px-5 text-sm font-semibold text-white hover:bg-[#963F1E]"
+              >
+                <BedDouble className="h-4 w-4" />
+                <span>View My Room</span>
+              </Link>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <a
+                href="tel:+233275599559"
+                className="inline-flex items-center gap-2 text-xs font-semibold text-[#0E4A46] hover:underline"
+              >
+                <Phone className="h-3.5 w-3.5" />
+                <span>Client Service Desk: +233 27 559 9559</span>
+              </a>
+              <Link
+                href="/student"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#DFD6C5] px-5 text-xs font-semibold text-[#1B2321] hover:border-[#0E4A46]"
+              >
+                <span>Back to Overview</span>
+              </Link>
+            </div>
+          )}
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-6 max-w-4xl">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#B34E28]">
+          {semesterName} · Request for Quote
+        </p>
+        <h1 className="mt-1 font-heading text-2xl sm:text-3xl font-bold text-[#1B2321]">
+          Request a room quote
+        </h1>
+        <p className="mt-1 text-sm text-[#4B5955]">
+          Choose your preferred room type. Management sends your official fee and bank transfer details, then assigns your room and bed once payment clears.
+        </p>
+      </div>
+
+      {existingQuote?.status === "rejected" && (
+        <div
+          role="alert"
+          className="rounded-[12px] border border-[#E8BDBD] bg-[#FBEAEA] px-4 py-3 text-sm text-[#8B2323]"
+        >
+          Your previous request ({existingQuote.quoteNo}) was declined: {existingQuote.decisionReason ?? "Please submit a new request or call the service desk."}
+        </div>
+      )}
+
+      {error && (
+        <div
+          role="alert"
+          className="rounded-[12px] border border-[#E8BDBD] bg-[#FBEAEA] px-4 py-3 text-sm text-[#8B2323]"
+        >
+          {error}
+        </div>
+      )}
+
+      {/* Room Category Picker */}
+      <div className="space-y-3">
+        <p className="text-sm font-semibold text-[#1B2321]">1. Pick your room category</p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {categories.map((cat) => {
+            const selected = cat.slug === selectedSlug;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedSlug(cat.slug)}
+                className={`overflow-hidden rounded-[14px] border text-left transition-all ${
+                  selected
+                    ? "border-[#0E4A46] ring-2 ring-[#0E4A46]/20 bg-white"
+                    : "border-[#DFD6C5] bg-white hover:border-[#0E4A46]/60"
+                }`}
+              >
+                <div className="relative h-32 w-full bg-[#0E4A46]">
+                  <Image
+                    src={PHOTO_BY_SLUG[cat.slug]}
+                    alt={cat.name}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 33vw"
+                    className="object-cover"
+                  />
+                  {selected && (
+                    <span className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#0E4A46] text-white">
+                      <CheckCircle2 className="h-4 w-4" />
+                    </span>
+                  )}
+                </div>
+                <div className="p-3.5 space-y-1">
+                  <p className="font-heading text-sm font-bold text-[#1B2321]">{cat.name}</p>
+                  <p className="text-[11px] text-[#4B5955]">
+                    {cat.bedsPerRoom} {cat.bedsPerRoom === 1 ? "bed" : "beds"} ·{" "}
+                    {cat.hasKitchen ? "Kitchenette" : "Standard"} · {cat.freeBeds} open
+                  </p>
+                  <p className="font-heading text-sm font-bold text-[#0E4A46] tabular-nums">
+                    {formatGhs(cat.pricePesewas)} / sem
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+        <FieldError id="categorySlug-error" message={fieldErrors.categorySlug} />
+      </div>
+
+      {/* Preferences & Notes */}
+      <div className="rounded-[14px] border border-[#DFD6C5] bg-white p-5 sm:p-6 space-y-4">
+        <p className="text-sm font-semibold text-[#1B2321]">2. Stay preferences</p>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="floorPreference" className="block text-xs font-medium text-[#1B2321] mb-1.5">
+              Preferred floor (subject to availability)
+            </label>
+            <select
+              id="floorPreference"
+              value={floorPreference}
+              onChange={(e) => setFloorPreference(e.target.value as FloorName | "any")}
+              className={fieldInputClass(Boolean(fieldErrors.floorPreference))}
+            >
+              {FLOORS.map((f) => (
+                <option key={f} value={f}>
+                  {f === "any" ? "Any available floor" : f}
+                </option>
+              ))}
+            </select>
+            <FieldError id="floorPreference-error" message={fieldErrors.floorPreference} />
+          </div>
+
+          <div className="rounded-[10px] bg-[#FAF6EF] border border-[#DFD6C5] p-3.5 flex items-start gap-2.5 text-xs text-[#4B5955]">
+            <ShieldCheck className="h-4 w-4 text-[#0E4A46] shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              Rooms are strictly matched by gender. Management allocates your exact room and bed after verifying bank payment.
+            </span>
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="notes" className="block text-xs font-medium text-[#1B2321] mb-1.5">
+            Notes for management (optional)
+          </label>
+          <textarea
+            id="notes"
+            rows={3}
+            maxLength={400}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Preferred check-in date, roommate request, or accessibility needs…"
+            className="w-full rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-4 py-3 text-sm outline-none focus:border-[#0E4A46]"
+          />
+          <FieldError id="notes-error" message={fieldErrors.notes} />
+        </div>
+
+        <label className="flex items-start gap-2.5 text-xs text-[#1B2321] cursor-pointer">
+          <input
+            type="checkbox"
+            checked={acceptHouseRules}
+            onChange={(e) => {
+              setAcceptHouseRules(e.target.checked);
+              if (e.target.checked) setFieldErrors((p) => ({ ...p, acceptHouseRules: "" }));
+            }}
+            className="mt-0.5 h-4 w-4 rounded border-[#DFD6C5] accent-[#0E4A46]"
+          />
+          <span>
+            I have read and agree to the{" "}
+            <Link href="/house-rules" className="font-semibold text-[#0E4A46] underline">
+              Tewu Hospitality House Rules
+            </Link>{" "}
+            and understand stays run on the UPSA academic calendar.
+          </span>
+        </label>
+        <FieldError id="acceptHouseRules-error" message={fieldErrors.acceptHouseRules} />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="text-xs text-[#4B5955]">
+          Guide fee:{" "}
+          <strong className="font-heading text-sm text-[#0E4A46] tabular-nums">
+            {selectedCategory ? formatGhs(selectedCategory.pricePesewas) : "—"}
+          </strong>
+        </div>
+
+        <button
+          type="submit"
+          disabled={submitting}
+          className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full bg-[#B34E28] px-7 text-sm font-semibold text-white hover:bg-[#963F1E] transition-colors disabled:opacity-60"
+        >
+          {submitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <span>Submitting quote request…</span>
+            </>
+          ) : (
+            <>
+              <span>Submit Quote Request</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </>
+          )}
+        </button>
+      </div>
+    </form>
+  );
+}

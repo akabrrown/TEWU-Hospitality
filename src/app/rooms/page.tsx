@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { tewuEngine } from "@/lib/domain/engine";
+import { svcGetCategoryAvailability, svcGetSettings } from "@/lib/data/service";
 import { FLOORS, TEWU_ROOMS, type RoomCategorySlug } from "@/lib/data/tewu-rooms";
 import { EditorialHeader } from "@/components/home/editorial-header";
 import { RoomShowcase, type RoomPhotoSlide, type ShowcaseCategory } from "@/components/home/room-showcase";
@@ -99,8 +99,11 @@ const CATEGORY_META: Record<
   },
 };
 
-export default function RoomsPage() {
-  const rawCategories = tewuEngine.getCategoryAvailability();
+export default async function RoomsPage() {
+  const [rawCategories, settings] = await Promise.all([
+    svcGetCategoryAvailability(),
+    svcGetSettings(),
+  ]);
   const showcaseCategories: ShowcaseCategory[] = rawCategories.map((c) => ({
     id: c.id,
     slug: c.slug,
@@ -127,7 +130,7 @@ export default function RoomsPage() {
       <main className="flex-1 pt-24 sm:pt-32">
         <section className="mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B34E28]">
-            Kinshasha Avenue · {tewuEngine.settings.activeSemesterName}
+            Kinshasha Avenue · {settings.activeSemesterName}
           </p>
           <h1 className="mt-2 font-heading text-[clamp(1.875rem,6.5vw,3rem)] font-extrabold text-[#1B2321] max-w-2xl leading-[1.08]">
             79 ensuite rooms across six quiet floors.

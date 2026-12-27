@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth, jsonOk, handleApiError } from "@/lib/api-helpers";
 import { updateAllocationModeSchema } from "@/lib/domain/schemas";
-import { tewuEngine } from "@/lib/domain/engine";
-import { dbSetAllocationMode } from "@/lib/db/repository";
+import { svcUpdateAllocationMode } from "@/lib/data/service";
 import { createProblem } from "@/lib/format";
 
 export async function PATCH(req: NextRequest) {
@@ -31,21 +30,13 @@ export async function PATCH(req: NextRequest) {
         { status: 400 }
       );
     }
-    const settings = tewuEngine.updateAllocationMode(
+    const allocationMode = await svcUpdateAllocationMode(
       parsed.data.allocationMode,
       auth.session.userId,
-      auth.session.role
+      auth.session.role,
+      req.headers.get("host")
     );
-    await dbSetAllocationMode(
-      parsed.data.allocationMode,
-      auth.session.userId,
-      auth.session.role
-    );
-    return jsonOk(
-      { allocationMode: settings.allocationMode },
-      "/api/v1/settings/allocation-mode",
-      startedAt
-    );
+    return jsonOk({ allocationMode }, "/api/v1/settings/allocation-mode", startedAt);
   } catch (err) {
     return handleApiError(err, "/api/v1/settings/allocation-mode", startedAt);
   }

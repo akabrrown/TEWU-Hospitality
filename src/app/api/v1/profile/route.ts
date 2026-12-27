@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth, jsonOk, handleApiError } from "@/lib/api-helpers";
 import { getPermissionsForRole } from "@/lib/auth/permissions";
 import { updateStaffProfileSchema } from "@/lib/domain/schemas";
-import { tewuEngine } from "@/lib/domain/engine";
+import { svcGetStaffProfile, svcUpdateStaffProfile } from "@/lib/data/service";
 import { createProblem } from "@/lib/format";
 
 export async function GET(req: NextRequest) {
@@ -11,38 +11,32 @@ export async function GET(req: NextRequest) {
   if ("error" in auth) return auth.error;
 
   try {
-    const user = tewuEngine.users.find((u) => u.id === auth.session.userId);
-    if (!user) {
+    const data = await svcGetStaffProfile(
+      auth.session.userId,
+      auth.session.role,
+      req.headers.get("host")
+    );
+    if (!data) {
       return NextResponse.json(
         createProblem(404, "user.not_found", "Account not found", "Sign in again."),
         { status: 404 }
       );
     }
 
-    const summary = tewuEngine.getRoleProfileSummary(user.id, user.role);
-    const permissions = getPermissionsForRole(user.role);
+    const permissions = getPermissionsForRole(data.user.role);
 
     return jsonOk(
       {
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          phone: user.phone,
-          role: user.role,
-          status: user.status,
-          mfaEnabled: user.mfaEnabled,
-          createdAt: user.createdAt,
-        },
+        user: data.user,
         permissions,
-        summary,
+        summary: data.summary,
         sessions: [
           {
             id: auth.session.sessionId,
             device: req.headers.get("user-agent")?.slice(0, 72) ?? "Current Browser",
             lastSeenAt: new Date().toISOString(),
             current: true,
-            ttlLabel: user.role === "student" ? "30-day resident session" : "8-hour staff session",
+            ttlLabel: data.user.role === "student" ? "30-day resident session" : "8-hour staff session",
           },
         ],
       },
@@ -75,21 +69,13 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    const updated = tewuEngine.updateStaffProfile(auth.session.userId, auth.session.role, parsed.data);
-    return jsonOk(
-      {
-        id: updated.id,
-        name: updated.name,
-        email: updated.email,
-        phone: updated.phone,
-        role: updated.role,
-        status: updated.status,
-        mfaEnabled: updated.mfaEnabled,
-        createdAt: updated.createdAt,
-      },
-      "/api/v1/profile",
-      startedAt
+    const updated = await svcUpdateStaffProfile(
+      auth.session.userId,
+      auth.session.role,
+      parsed.data,
+      req.headers.get("host")
     );
+    return jsonOk(updated, "/api/v1/profile", startedAt);
   } catch (err) {
     return handleApiError(err, "/api/v1/profile", startedAt);
   }

@@ -40,17 +40,31 @@ export type BookingStatus =
   | "draft"
   | "submitted"
   | "needs_info"
+  | "quote_requested"
+  | "quoted"
+  | "paid_confirmed"
   | "approved"
   | "rejected"
   | "confirmed"
+  | "allocated"
   | "lapsed"
   | "cancelled"
   | "active"
   | "completed";
 
+export type BookingFlowType = "quote" | "direct";
+
 export interface BookingRecord {
   id: string;
   bookingNo: string;
+  flowType?: BookingFlowType;
+  quoteNo?: string;
+  quotedAmountPesewas?: number;
+  quoteNote?: string;
+  quoteSentAt?: string;
+  paymentVerifiedAt?: string;
+  paymentVerifiedBy?: string;
+  paymentReference?: string;
   studentId: string;
   semesterId: string;
   categorySlug: RoomCategorySlug;

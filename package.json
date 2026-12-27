@@ -11,7 +11,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:import-rooms": "tsx db/seed/rooms-from-workbook.ts --dry-run",
-    "db:migrate": "tsx db/migrate-and-seed.ts"
+    "db:migrate": "tsx db/migrate-and-seed.ts",
+    "db:migrate-rfq": "tsx db/apply-migration-0002.ts",
+    "db:bootstrap-admin": "tsx db/bootstrap-admin.ts",
+    "db:inspect": "tsx db/inspect-live.ts",
+    "dev:reset-data": "node -e \"const fs=require('fs'); fs.rmSync('.local-data',{recursive:true,force:true}); console.log('Reset .local-data');\""
   },
   "dependencies": {
     "clsx": "^2.1.1",

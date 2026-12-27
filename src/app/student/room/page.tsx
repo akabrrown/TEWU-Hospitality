@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   ArrowRight,
@@ -11,6 +12,8 @@ import {
   Wrench,
 } from "lucide-react";
 import { getServerSession } from "@/lib/auth/session";
+import { areWipStudentModulesEnabled, isLiveMode } from "@/lib/runtime/env";
+import { svcGetSettings, svcGetStudentStay } from "@/lib/data/service";
 import { tewuEngine } from "@/lib/domain/engine";
 import { getCategoryBySlug, type RoomCategorySlug } from "@/lib/data/tewu-rooms";
 import { AppShell } from "@/components/shell/app-shell";
@@ -18,6 +21,8 @@ import { StatusChip } from "@/components/ui/status-chip";
 import { VisitorPassCard } from "@/components/student/visitor-pass-card";
 import { RoomPhotoViewer } from "@/components/student/room-photo-viewer";
 import { formatAccraDate, formatAccraDateTime } from "@/lib/format";
+
+export const dynamic = "force-dynamic";
 
 const ROOM_PHOTOS: Record<RoomCategorySlug, string> = {
   "2-in-1-standard": "/images/rooms/room-2in1-standard.jpg",
@@ -31,81 +36,62 @@ export default async function StudentRoomPage() {
   const session = await getServerSession();
   if (!session || session.role !== "student" || !session.studentId) redirect("/login");
 
-  const allocation = tewuEngine.allocations.find(
-    (a) =>
-      a.studentId === session.studentId &&
-      a.semesterId === tewuEngine.settings.activeSemesterId &&
-      ["held", "confirmed", "active"].includes(a.status)
-  );
-  const room = allocation
-    ? tewuEngine.rooms.find((r) => r.id === allocation.roomId)
-    : undefined;
-  const category = room ? getCategoryBySlug(room.categorySlug) : undefined;
-  const inspection = room
-    ? tewuEngine.inspections.find((i) => i.roomNumber === room.roomNumber)
-    : undefined;
+  const hdrs = await headers();
+  const host = hdrs.get("host");
+  const showWip = areWipStudentModulesEnabled(host);
+  const live = isLiveMode(host);
 
-  // Privacy-safe roommate view for 2-in-1 rooms (name, institution, bed only — zero contact/ID/finance PII)
-  const otherBeds =
-    room && allocation && room.capacity > 1
-      ? tewuEngine.beds
-          .filter((b) => b.roomId === room.id && b.id !== allocation.bedId)
-          .map((bed) => {
-            const st = tewuEngine.getBedState(bed.id);
-            return {
-              id: bed.id,
-              bedNumber: bed.bedNumber,
-              state: st.state,
-              roommate: st.student
-                ? {
-                    fullName: st.student.fullName,
-                    institutionName: st.student.institutionName,
-                    level: st.student.level,
-                  }
-                : null,
-            };
-          })
-      : [];
+  const [settings, stay] = await Promise.all([
+    svcGetSettings(host),
+    svcGetStudentStay(session.studentId, host),
+  ]);
+
+  const allocation = stay?.allocation ?? null;
+  const roommates = stay?.roommates ?? [];
+  const category = allocation ? getCategoryBySlug(allocation.categorySlug) : undefined;
+  const inspection =
+    !live && allocation
+      ? tewuEngine.inspections.find((i) => i.roomNumber === allocation.roomNumber)
+      : undefined;
 
   return (
-    <AppShell role="student" userName={session.name}>
+    <AppShell role="student" userName={session.name} showWipModules={showWip}>
       <div className="space-y-6">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#B34E28]">
-            {tewuEngine.settings.activeSemesterName}
+            {settings.activeSemesterName}
           </p>
           <h1 className="mt-1 font-heading text-2xl sm:text-3xl font-bold text-[#1B2321]">
             My Room &amp; Stay Record
           </h1>
         </div>
 
-        {!allocation || !room || !category ? (
+        {!allocation || !category ? (
           <div className="rounded-[16px] border border-[#DFD6C5] bg-white p-8 space-y-4 max-w-xl">
             <BedDouble className="h-8 w-8 text-[#0E4A46]" aria-hidden="true" />
             <h2 className="font-heading text-xl font-bold text-[#0E4A46]">
               No room assigned yet
             </h2>
             <p className="text-sm text-[#4B5955]">
-              Submit your semester application to pick an open bed or receive your room assignment.
+              Submit a room quote request. Once your bank payment is confirmed, management will allocate your room and bed and it will appear right here.
             </p>
             <Link
               href="/student/apply"
               className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#B34E28] px-6 text-sm font-semibold text-white hover:bg-[#963F1E]"
             >
-              <span>Book Your Bed</span>
+              <span>Request a Quote</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         ) : (
           <>
-            {/* Photo Hero with Bedroom / Kitchenette / Ensuite Switcher */}
             <section className="overflow-hidden rounded-[16px] border border-[#DFD6C5] bg-white grid lg:grid-cols-12">
               <RoomPhotoViewer
-                kicker={`${room.floor} · ${category.name}`}
-                title={`Room ${room.roomNumber} · ${allocation.bedNumber}`}
+                kicker={`${allocation.floor} · ${category.name}`}
+                title={`Room ${allocation.roomNumber} · ${allocation.bedNumber}`}
                 slides={[
                   {
-                    url: ROOM_PHOTOS[room.categorySlug],
+                    url: ROOM_PHOTOS[allocation.categorySlug],
                     alt: `${category.name} bedroom`,
                     label: "Bedroom",
                   },
@@ -119,9 +105,15 @@ export default async function StudentRoomPage() {
                       ]
                     : []),
                   {
-                    url: "/images/rooms/room-ensuite.jpg",
-                    alt: "Private ensuite bathroom with walk-in glass shower",
-                    label: "Ensuite",
+                    url:
+                      allocation.categorySlug === "1-in-1-standard"
+                        ? "/images/rooms/bath-jacuzzi-slate.jpg"
+                        : "/images/rooms/room-ensuite.jpg",
+                    alt:
+                      allocation.categorySlug === "1-in-1-standard"
+                        ? "Ensuite bathroom with jacuzzi bathtub"
+                        : "Private ensuite bathroom with walk-in glass shower",
+                    label: allocation.categorySlug === "1-in-1-standard" ? "Jacuzzi" : "Ensuite",
                   },
                 ]}
               />
@@ -134,7 +126,7 @@ export default async function StudentRoomPage() {
                         ? "Checked in"
                         : allocation.status === "confirmed"
                           ? "Confirmed · Ready for key handover"
-                          : "Held (48h)"
+                          : "Held"
                     }
                     tone={allocation.status === "active" ? "moss" : allocation.status === "confirmed" ? "teal" : "amber"}
                     icon={allocation.status === "active" ? "check" : "bed"}
@@ -178,8 +170,7 @@ export default async function StudentRoomPage() {
               </div>
             </section>
 
-            {/* Privacy-Safe Roommate Card (2-in-1 Rooms Only) */}
-            {otherBeds.length > 0 && (
+            {roommates.length > 0 && (
               <section className="rounded-[14px] border border-[#DFD6C5] bg-white p-5 sm:p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="font-heading text-base font-bold text-[#0E4A46] flex items-center gap-2">
@@ -192,7 +183,7 @@ export default async function StudentRoomPage() {
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
-                  {otherBeds.map((bed) => (
+                  {roommates.map((bed) => (
                     <div
                       key={bed.id}
                       className="rounded-[12px] border border-[#DFD6C5] bg-[#FAF6EF] p-4 flex items-center justify-between gap-3"
@@ -212,7 +203,8 @@ export default async function StudentRoomPage() {
                               {bed.roommate.fullName}
                             </p>
                             <p className="text-xs text-[#4B5955] truncate">
-                              {bed.bedNumber} · {bed.roommate.institutionName} ({bed.roommate.level})
+                              {bed.bedNumber} · {bed.roommate.institutionName}
+                              {bed.roommate.level ? ` (${bed.roommate.level})` : ""}
                             </p>
                           </div>
                         </div>
@@ -239,7 +231,6 @@ export default async function StudentRoomPage() {
               </section>
             )}
 
-            {/* Check-In & Condition Record */}
             <div className="grid gap-5 md:grid-cols-2">
               <section className="rounded-[14px] border border-[#DFD6C5] bg-white p-5 space-y-3">
                 <h2 className="font-heading text-base font-bold text-[#0E4A46] flex items-center gap-2">
@@ -247,17 +238,12 @@ export default async function StudentRoomPage() {
                   <span>Check-In &amp; Key Handover</span>
                 </h2>
                 {allocation.checkedInAt ? (
-                  <div className="space-y-2 text-sm">
-                    <p className="text-[#1B2321]">
-                      <strong>Checked in:</strong> {formatAccraDateTime(allocation.checkedInAt)}
-                    </p>
-                    <p className="text-xs text-[#4B5955]">
-                      {allocation.checkinNotes ?? "Keys issued and room condition signed off."}
-                    </p>
-                  </div>
+                  <p className="text-sm text-[#1B2321]">
+                    <strong>Checked in:</strong> {formatAccraDateTime(allocation.checkedInAt)}
+                  </p>
                 ) : (
                   <p className="text-xs text-[#4B5955]">
-                    Bring your official QR receipt and student ID to the Kinshasha Avenue porter desk to collect your room keys.
+                    Bring your student ID and payment confirmation to the Kinshasha Avenue porter desk to collect your room keys.
                   </p>
                 )}
               </section>
@@ -284,8 +270,7 @@ export default async function StudentRoomPage() {
               </section>
             </div>
 
-            {/* Pre-Register Visitor Gate Pass */}
-            <VisitorPassCard />
+            {!live && <VisitorPassCard />}
           </>
         )}
       </div>

@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { loginSchema } from "@/lib/domain/schemas";
-import { tewuEngine } from "@/lib/domain/engine";
+import { svcAuthenticate } from "@/lib/data/service";
 import {
   SESSION_COOKIE_NAME,
   checkLockout,
   clearFailedLogins,
   recordFailedLogin,
   signSessionToken,
-  verifyPassword,
 } from "@/lib/auth/session";
 import { getRoleHomePath } from "@/lib/auth/permissions";
 import { createProblem } from "@/lib/format";
@@ -57,10 +56,16 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const user = tewuEngine.users.find(
-    (u) => u.email.toLowerCase() === identifier || u.phone === parsed.data.identifier.trim()
-  );
-  if (!user || !verifyPassword(parsed.data.password, user.passwordHash)) {
+  let user: Awaited<ReturnType<typeof svcAuthenticate>>;
+  try {
+    user = await svcAuthenticate(parsed.data.identifier, parsed.data.password, req.headers.get("host"));
+  } catch {
+    return NextResponse.json(
+      createProblem(503, "auth.service_unavailable", "Sign-in temporarily unavailable", "Unable to reach the account database. Please try again shortly."),
+      { status: 503 }
+    );
+  }
+  if (!user) {
     recordFailedLogin(identifier);
     recordRouteMetric("/api/v1/auth/login", performance.now() - startedAt);
     return NextResponse.json(
@@ -70,13 +75,12 @@ export async function POST(req: NextRequest) {
   }
 
   clearFailedLogins(identifier);
-  const student = tewuEngine.students.find((s) => s.userId === user.id);
   const token = signSessionToken({
     userId: user.id,
     role: user.role,
     name: user.name,
     email: user.email,
-    studentId: student?.id,
+    studentId: user.studentId,
   });
 
   const res = NextResponse.json({

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth, jsonOk, handleApiError } from "@/lib/api-helpers";
-import { tewuEngine } from "@/lib/domain/engine";
+import { svcGetAvailableRoomsForCategory } from "@/lib/data/service";
 import { createProblem } from "@/lib/format";
 import type { RoomCategorySlug } from "@/lib/data/tewu-rooms";
 
@@ -26,19 +26,12 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const student = auth.session.studentId
-      ? tewuEngine.students.find((s) => s.id === auth.session.studentId)
-      : undefined;
-    const rooms = tewuEngine.getAvailableRoomsForCategory(slug, student?.gender);
-    return jsonOk(
-      {
-        allocationMode: tewuEngine.settings.allocationMode,
-        studentGender: student?.gender ?? null,
-        rooms,
-      },
-      "/api/v1/rooms/available",
-      startedAt
+    const data = await svcGetAvailableRoomsForCategory(
+      slug,
+      auth.session.studentId,
+      req.headers.get("host")
     );
+    return jsonOk(data, "/api/v1/rooms/available", startedAt);
   } catch (err) {
     return handleApiError(err, "/api/v1/rooms/available", startedAt);
   }

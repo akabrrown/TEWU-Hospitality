@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth, jsonOk, handleApiError } from "@/lib/api-helpers";
 import { updateProfileSchema } from "@/lib/domain/schemas";
-import { tewuEngine } from "@/lib/domain/engine";
+import { svcGetStudentProfile, svcUpdateStudentProfile } from "@/lib/data/service";
 import { createProblem } from "@/lib/format";
 
 export async function GET(req: NextRequest) {
@@ -10,36 +10,21 @@ export async function GET(req: NextRequest) {
   if ("error" in auth) return auth.error;
 
   try {
-    const user = tewuEngine.users.find((u) => u.id === auth.session.userId);
-    const student = tewuEngine.students.find((s) => s.id === auth.session.studentId);
-    const activeAlloc = student
-      ? tewuEngine.allocations.find(
-          (a) =>
-            a.studentId === student.id &&
-            a.semesterId === tewuEngine.settings.activeSemesterId &&
-            (a.status === "held" || a.status === "confirmed" || a.status === "active")
-        )
-      : null;
-    const room = activeAlloc ? tewuEngine.rooms.find((r) => r.id === activeAlloc.roomId) : null;
+    const data = await svcGetStudentProfile(
+      auth.session.userId,
+      auth.session.studentId,
+      req.headers.get("host")
+    );
+    if (!data) {
+      return NextResponse.json(
+        createProblem(404, "user.not_found", "Account not found", "Sign in again."),
+        { status: 404 }
+      );
+    }
 
     return jsonOk(
       {
-        userId: user?.id ?? auth.session.userId,
-        email: user?.email ?? auth.session.email,
-        phone: user?.phone ?? "",
-        status: user?.status ?? "active",
-        mfaEnabled: user?.mfaEnabled ?? false,
-        createdAt: user?.createdAt ?? new Date().toISOString(),
-        student: student ?? null,
-        stay: activeAlloc
-          ? {
-              roomNumber: activeAlloc.roomNumber,
-              bedNumber: activeAlloc.bedNumber,
-              floor: room?.floor ?? "",
-              status: activeAlloc.status,
-              semester: tewuEngine.settings.activeSemesterName,
-            }
-          : null,
+        ...data,
         sessions: [
           {
             id: auth.session.sessionId,
@@ -83,10 +68,11 @@ export async function PATCH(req: NextRequest) {
         { status: 400 }
       );
     }
-    const updated = tewuEngine.updateStudentProfile(
+    const updated = await svcUpdateStudentProfile(
       auth.session.studentId,
       auth.session.userId,
-      parsed.data
+      parsed.data,
+      req.headers.get("host")
     );
     return jsonOk(updated, "/api/v1/student/profile", startedAt);
   } catch (err) {

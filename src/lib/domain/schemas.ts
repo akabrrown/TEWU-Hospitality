@@ -60,6 +60,37 @@ export const updateBookingPeriodSchema = z.object({
   activeSemesterName: z.string().trim().min(4, "Enter booking period label (e.g. 2027/2028 · Sem 2 Open for Booking)").max(80),
 });
 
+export const createQuoteRequestSchema = z.object({
+  categorySlug: z.enum([
+    "2-in-1-standard",
+    "1-in-1-standard",
+    "2-in-1-standard-kitchen",
+    "1-in-1-standard-kitchen",
+    "2-in-1-big-kitchen",
+  ]),
+  floorPreference: z
+    .enum(["any", "Ground Floor", "1st Floor", "2nd Floor", "3rd Floor", "4th Floor", "5th Floor"])
+    .default("any"),
+  notes: z.string().trim().max(400).optional(),
+  acceptHouseRules: z.literal(true, {
+    errorMap: () => ({ message: "Accept the House Rules before submitting" }),
+  }),
+});
+
+export const sendQuoteSchema = z.object({
+  quotedAmountGhs: z.number().positive("Quote amount must be greater than GH₵ 0").max(200000, "Amount exceeds limit"),
+  quoteNote: z.string().trim().max(500).optional(),
+});
+
+export const markQuotePaidSchema = z.object({
+  paymentReference: z.string().trim().min(3, "Enter the bank transfer reference or teller slip #").max(120),
+  amountGhs: z.number().positive("Paid amount must be greater than GH₵ 0").max(200000).optional(),
+});
+
+export const rejectQuoteSchema = z.object({
+  reason: z.string().trim().min(3, "Provide a clear reason when rejecting").max(400),
+});
+
 export const reviewBookingSchema = z
   .object({
     action: z.enum(["approve", "reject", "needs_info"]),

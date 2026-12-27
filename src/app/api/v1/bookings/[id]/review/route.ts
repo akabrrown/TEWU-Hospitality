@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth, jsonOk, handleApiError } from "@/lib/api-helpers";
 import { reviewBookingSchema } from "@/lib/domain/schemas";
-import { tewuEngine } from "@/lib/domain/engine";
+import { svcReviewBooking } from "@/lib/data/service";
 import { createProblem } from "@/lib/format";
 
 export async function POST(
@@ -23,13 +23,14 @@ export async function POST(
       );
     }
 
-    const result = tewuEngine.reviewBooking(
+    const result = await svcReviewBooking(
       id,
       auth.session.userId,
       auth.session.role,
       parsed.data.action,
       parsed.data.reason,
-      parsed.data.bedId
+      parsed.data.bedId,
+      req.headers.get("host")
     );
     return jsonOk(result, "/api/v1/bookings/[id]/review", startedAt);
   } catch (err) {

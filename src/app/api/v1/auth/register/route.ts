@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { registerStudentSchema } from "@/lib/domain/schemas";
-import { tewuEngine } from "@/lib/domain/engine";
-import { dbPersistStudentRegistration } from "@/lib/db/repository";
+import { svcRegisterStudent } from "@/lib/data/service";
 import { SESSION_COOKIE_NAME, signSessionToken } from "@/lib/auth/session";
 import { createProblem } from "@/lib/format";
 import { handleApiError, getClientIp } from "@/lib/api-helpers";
@@ -27,29 +26,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { user, student } = tewuEngine.registerStudent(parsed.data);
-    await dbPersistStudentRegistration({
-      fullName: student.fullName,
-      email: user.email,
-      phone: user.phone,
-      passwordHash: user.passwordHash,
-      institutionShortOrName: student.institutionName,
-      studentNumber: student.studentNumber,
-      dateOfBirth: student.dateOfBirth,
-      emergencyContactName: student.emergencyContactName,
-      emergencyContactPhone: student.emergencyContactPhone,
-      policyVersion: tewuEngine.settings.policyVersion,
-    });
+    const created = await svcRegisterStudent(parsed.data, req.headers.get("host"));
     const token = signSessionToken({
-      userId: user.id,
-      role: user.role,
-      name: user.name,
-      email: user.email,
-      studentId: student.id,
+      userId: created.userId,
+      role: "student",
+      name: created.name,
+      email: created.email,
+      studentId: created.studentId,
     });
 
     const res = NextResponse.json(
-      { data: { userId: user.id, studentId: student.id, redirectTo: "/student" } },
+      { data: { userId: created.userId, studentId: created.studentId, redirectTo: "/student" } },
       { status: 201 }
     );
     const isHttps =

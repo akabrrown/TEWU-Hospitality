@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth, jsonOk, handleApiError } from "@/lib/api-helpers";
 import { changePasswordSchema } from "@/lib/domain/schemas";
-import { tewuEngine } from "@/lib/domain/engine";
+import { svcChangePassword } from "@/lib/data/service";
 import { createProblem } from "@/lib/format";
 
 export async function POST(req: NextRequest) {
@@ -25,11 +25,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    tewuEngine.changeUserPassword(
+    await svcChangePassword(
       auth.session.userId,
       auth.session.role,
       parsed.data.currentPassword,
-      parsed.data.newPassword
+      parsed.data.newPassword,
+      req.headers.get("host")
     );
 
     return jsonOk(

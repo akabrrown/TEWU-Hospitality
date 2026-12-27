@@ -3,19 +3,21 @@ import { revalidatePath } from "next/cache";
 import { requireAuth, jsonOk, handleApiError } from "@/lib/api-helpers";
 import { hasPermission } from "@/lib/auth/permissions";
 import { updateBookingPeriodSchema } from "@/lib/domain/schemas";
-import { tewuEngine } from "@/lib/domain/engine";
+import { svcGetSettings, svcUpdateBookingPeriod } from "@/lib/data/service";
 import { createProblem } from "@/lib/format";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const startedAt = performance.now();
-  return jsonOk(
-    {
-      activeAcademicYear: tewuEngine.settings.activeAcademicYear,
-      activeSemesterName: tewuEngine.settings.activeSemesterName,
-    },
-    "/api/v1/settings/booking-period",
-    startedAt
-  );
+  try {
+    const s = await svcGetSettings(req.headers.get("host"));
+    return jsonOk(
+      { activeAcademicYear: s.activeAcademicYear, activeSemesterName: s.activeSemesterName },
+      "/api/v1/settings/booking-period",
+      startedAt
+    );
+  } catch (err) {
+    return handleApiError(err, "/api/v1/settings/booking-period", startedAt);
+  }
 }
 
 export async function PATCH(req: NextRequest) {
@@ -54,23 +56,17 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    const updated = tewuEngine.updateBookingPeriod(
+    const updated = await svcUpdateBookingPeriod(
       parsed.data,
       auth.session.userId,
-      auth.session.role
+      auth.session.role,
+      req.headers.get("host")
     );
     revalidatePath("/");
     revalidatePath("/rooms");
     revalidatePath("/register");
 
-    return jsonOk(
-      {
-        activeAcademicYear: updated.activeAcademicYear,
-        activeSemesterName: updated.activeSemesterName,
-      },
-      "/api/v1/settings/booking-period",
-      startedAt
-    );
+    return jsonOk(updated, "/api/v1/settings/booking-period", startedAt);
   } catch (err) {
     return handleApiError(err, "/api/v1/settings/booking-period", startedAt);
   }

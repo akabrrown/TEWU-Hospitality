@@ -13,7 +13,7 @@ import {
   UtensilsCrossed,
   Zap,
 } from "lucide-react";
-import { tewuEngine } from "@/lib/domain/engine";
+import { svcGetCategoryAvailability, svcGetSettings } from "@/lib/data/service";
 import { SiteFooter } from "@/components/ui/footer";
 import { EditorialHeader } from "@/components/home/editorial-header";
 import { GallerySlideshow } from "@/components/home/gallery-slideshow";
@@ -105,8 +105,11 @@ const CATEGORY_META: Record<
   },
 };
 
-export default function LandingPage() {
-  const rawCategories = tewuEngine.getCategoryAvailability();
+export default async function LandingPage() {
+  const [rawCategories, settings] = await Promise.all([
+    svcGetCategoryAvailability(),
+    svcGetSettings(),
+  ]);
   const totalFree = rawCategories.reduce((sum, c) => sum + c.freeBeds, 0);
 
   const showcaseCategories: ShowcaseCategory[] = rawCategories.map((c) => ({
@@ -156,7 +159,7 @@ export default function LandingPage() {
                   UPSA Academic Calendar
                 </p>
                 <p className="mt-0.5 font-heading text-[13px] sm:text-sm font-bold text-[#1B2321]">
-                  {tewuEngine.settings.activeSemesterName}
+                  {settings.activeSemesterName}
                 </p>
               </div>
               <div className="col-span-1 lg:col-span-3 lg:border-r lg:border-[#DFD6C5] lg:pr-4">

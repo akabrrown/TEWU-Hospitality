@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth, jsonOk, handleApiError } from "@/lib/api-helpers";
 import { allocateBedSchema } from "@/lib/domain/schemas";
-import { tewuEngine } from "@/lib/domain/engine";
+import { svcAllocateBed } from "@/lib/data/service";
 import { createProblem } from "@/lib/format";
 import { withInFlightLock } from "@/lib/rate-limit";
 
@@ -20,12 +20,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const host = req.headers.get("host");
     const allocation = await withInFlightLock(`alloc:${parsed.data.bedId}`, async () =>
-      tewuEngine.allocateBed(
+      svcAllocateBed(
         parsed.data.bookingId,
         parsed.data.bedId,
         auth.session.userId,
-        auth.session.role
+        auth.session.role,
+        host
       )
     );
     return jsonOk(allocation, "/api/v1/allocations", startedAt, { status: 201 });

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth, jsonOk, handleApiError } from "@/lib/api-helpers";
 import { createStaffUserSchema, updateUserAccountSchema } from "@/lib/domain/schemas";
-import { tewuEngine } from "@/lib/domain/engine";
+import { svcCreateStaffUser, svcListUsers, svcUpdateUserAccount } from "@/lib/data/service";
 import { createProblem } from "@/lib/format";
 
 export async function GET(req: NextRequest) {
@@ -9,18 +9,12 @@ export async function GET(req: NextRequest) {
   const auth = await requireAuth(req, "admin.users");
   if ("error" in auth) return auth.error;
 
-  const users = tewuEngine.users.map((u) => ({
-    id: u.id,
-    name: u.name,
-    email: u.email,
-    phone: u.phone,
-    role: u.role,
-    status: u.status,
-    mfaEnabled: u.mfaEnabled,
-    createdAt: u.createdAt,
-  }));
-
-  return jsonOk({ users, currentUserId: auth.session.userId }, "/api/v1/admin/users", startedAt);
+  try {
+    const users = await svcListUsers(req.headers.get("host"));
+    return jsonOk({ users, currentUserId: auth.session.userId }, "/api/v1/admin/users", startedAt);
+  } catch (err) {
+    return handleApiError(err, "/api/v1/admin/users", startedAt);
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -44,24 +38,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const user = tewuEngine.createStaffUser({
-      ...parsed.data,
-      actorId: auth.session.userId,
-      actorRole: auth.session.role,
-    });
-    return jsonOk(
+    const user = await svcCreateStaffUser(
       {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        status: user.status,
+        ...parsed.data,
+        actorId: auth.session.userId,
+        actorRole: auth.session.role,
       },
-      "/api/v1/admin/users",
-      startedAt,
-      { status: 201 }
+      req.headers.get("host")
     );
+    return jsonOk(user, "/api/v1/admin/users", startedAt, { status: 201 });
   } catch (err) {
     return handleApiError(err, "/api/v1/admin/users", startedAt);
   }
@@ -82,11 +67,14 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    const updated = tewuEngine.updateUserAccount({
-      ...parsed.data,
-      actorId: auth.session.userId,
-      actorRole: auth.session.role,
-    });
+    const updated = await svcUpdateUserAccount(
+      {
+        ...parsed.data,
+        actorId: auth.session.userId,
+        actorRole: auth.session.role,
+      },
+      req.headers.get("host")
+    );
     return jsonOk(
       {
         id: updated.id,

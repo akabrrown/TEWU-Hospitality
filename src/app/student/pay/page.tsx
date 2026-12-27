@@ -1,12 +1,31 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getServerSession } from "@/lib/auth/session";
+import { areWipStudentModulesEnabled } from "@/lib/runtime/env";
 import { tewuEngine } from "@/lib/domain/engine";
 import { AppShell } from "@/components/shell/app-shell";
 import { PaymentHub } from "@/components/student/payment-hub";
+import { WipComingSoon } from "@/components/student/wip-coming-soon";
+
+export const dynamic = "force-dynamic";
 
 export default async function StudentPayPage() {
   const session = await getServerSession();
   if (!session || session.role !== "student" || !session.studentId) redirect("/login");
+
+  const hdrs = await headers();
+  const showWip = areWipStudentModulesEnabled(hdrs.get("host"));
+
+  if (!showWip) {
+    return (
+      <AppShell role="student" userName={session.name} showWipModules={false}>
+        <WipComingSoon
+          title="Online payments & receipts are opening soon"
+          description="For now, submit a room quote request from your portal. Management will send your official fee and bank transfer details directly, and confirm your room and bed once payment clears."
+        />
+      </AppShell>
+    );
+  }
 
   const invoice = tewuEngine.invoices.find(
     (i) => i.studentId === session.studentId && i.semesterId === tewuEngine.settings.activeSemesterId
@@ -20,7 +39,7 @@ export default async function StudentPayPage() {
     }));
 
   return (
-    <AppShell role="student" userName={session.name}>
+    <AppShell role="student" userName={session.name} showWipModules={true}>
       <PaymentHub
         invoiceId={invoice?.id}
         invoiceNo={invoice?.invoiceNo}
