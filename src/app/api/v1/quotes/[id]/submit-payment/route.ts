@@ -26,13 +26,17 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
     }
 
     const paymentProofUrl = typeof body.paymentProofUrl === "string" ? body.paymentProofUrl.trim() : "";
-    if (paymentProofUrl) {
-      if (!isAllowedProofDataUrl(paymentProofUrl) || paymentProofUrl.length > MAX_PROOF_BYTES * 1.4) {
-        return NextResponse.json(
-          createProblem(400, "validation.failed", "Invalid proof of payment", "Upload a PNG/JPG/WEBP image up to 1.5MB."),
-          { status: 400 }
-        );
-      }
+    if (!paymentProofUrl) {
+      return NextResponse.json(
+        createProblem(400, "validation.failed", "Proof of payment required", "Upload a PNG/JPG/WEBP screenshot or photo of your payment (max 1.5MB)."),
+        { status: 400 }
+      );
+    }
+    if (!isAllowedProofDataUrl(paymentProofUrl) || paymentProofUrl.length > MAX_PROOF_BYTES * 1.4) {
+      return NextResponse.json(
+        createProblem(400, "validation.failed", "Invalid proof of payment", "Upload a PNG/JPG/WEBP image up to 1.5MB."),
+        { status: 400 }
+      );
     }
 
     const result = await svcSubmitQuotePaymentReference(

@@ -327,6 +327,9 @@ export function RequestQuoteForm({
                           setError(null);
                           const ref = paymentRef.trim();
                           if (ref.length < 3) { setError("Enter a valid payment reference (at least 3 characters)."); return; }
+                          if (ref.length > 80) { setError("Payment reference is too long (max 80 characters)."); return; }
+                          if (!paymentProofUrl) { setError("Upload a proof of payment image (PNG/JPG/WEBP, max 1.5MB)."); return; }
+                          if (!/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(paymentProofUrl)) { setError("Proof of payment must be a PNG, JPG, or WEBP image."); return; }
                           setSubmittingRef(true);
                           try {
                             const res = await fetch(`/api/v1/quotes/${submittedQuote.id}/submit-payment`, {
