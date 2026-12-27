@@ -394,7 +394,7 @@ export default function StudentProfilePage() {
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0E4A46] hover:underline"
                   >
                     <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Manage KYC Documents ({data.student.documentsUploaded.length})</span>
+                    <span>Manage KYC Documents ({(data.student.documentsUploaded ?? []).length})</span>
                   </Link>
                 </section>
               )}
