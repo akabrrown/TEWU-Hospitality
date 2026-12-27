@@ -598,7 +598,7 @@ export function AppShell({
             </div>
           </div>
 
-          <main className="min-w-0 flex-1">{children}</main>
+          <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 outline-none">{children}</main>
 
           <footer className="hidden md:flex items-center justify-between border-t border-[#DFD6C5] pt-4 text-xs text-[#4B5955]">
             <span>Tewu Hospitality · 2026/2027 Academic Year</span>
