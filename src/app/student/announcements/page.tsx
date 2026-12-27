@@ -35,12 +35,21 @@ export default function StudentAnnouncementsPage() {
   const [savedNotice, setSavedNotice] = useState(false);
 
   async function load() {
-    const res = await fetch("/api/v1/student/announcements");
-    if (res.ok) {
-      const json = await res.json();
-      setAnnouncements(json.data.announcements);
-      setNotifications(json.data.notifications);
-      setPrefs(json.data.prefs);
+    try {
+      const res = await fetch("/api/v1/student/announcements");
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.data) return;
+      setAnnouncements(Array.isArray(json.data.announcements) ? json.data.announcements : []);
+      setNotifications(Array.isArray(json.data.notifications) ? json.data.notifications : []);
+      if (json.data.prefs && typeof json.data.prefs === "object") {
+        setPrefs({
+          email: Boolean(json.data.prefs.email),
+          sms: Boolean(json.data.prefs.sms),
+          inApp: Boolean(json.data.prefs.inApp),
+        });
+      }
+    } catch {
+      // Keep existing UI state; avoid crashing the page on transient fetch errors.
     }
   }
 

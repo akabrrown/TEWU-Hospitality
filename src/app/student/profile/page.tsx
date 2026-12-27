@@ -86,8 +86,12 @@ export default function StudentProfilePage() {
           setLoadError("Unable to load your profile details right now.");
           return;
         }
-        const json = await res.json();
-        const d = json.data as ProfileResponse;
+        const json = await res.json().catch(() => null);
+        const d = json?.data as ProfileResponse | undefined;
+        if (!d) {
+          setLoadError("Unable to load your profile details right now.");
+          return;
+        }
         setData(d);
         setForm({
           phone: d.phone ?? "",
