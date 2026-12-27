@@ -191,13 +191,13 @@ export default function RegisterPage() {
               href="/login"
               className="inline-flex min-h-[36px] items-center rounded-full border border-white/30 bg-white/15 px-3.5 text-xs font-semibold text-white backdrop-blur-md hover:bg-white/25"
             >
-              Sign in ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢
+              Sign in
             </Link>
           </div>
 
           <div className="space-y-0.5">
             <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#EBD2A4]">
-              TEWU HOSPITALITY Ãƒâ€šÃ‚Â· 2027/2028 Ãƒâ€šÃ‚Â· SEM 2
+              TEWU HOSPITALITY | 2027/2028 | SEM 2
             </p>
             <h2 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
               Reserve your bed.
@@ -231,12 +231,12 @@ export default function RegisterPage() {
 
         <div className="relative z-10 space-y-4">
           <h2 className="font-heading text-3xl font-bold leading-[1.15]">
-            Reserve your bed for 2027/2028 Ãƒâ€šÃ‚Â· Sem 2.
+            Reserve your bed for 2027/2028 - Sem 2.
           </h2>
           <ul className="space-y-2 text-sm text-white/90">
             <li className="flex items-center gap-2">
               <Check className="h-4 w-4 text-[#8CD9A8]" aria-hidden="true" />
-              <span>79 rooms Ãƒâ€šÃ‚Â· 5 room types</span>
+              <span>79 rooms | 5 room types</span>
             </li>
             <li className="flex items-center gap-2">
               <Check className="h-4 w-4 text-[#8CD9A8]" aria-hidden="true" />
@@ -265,7 +265,7 @@ export default function RegisterPage() {
             href="/login"
             className="text-sm font-semibold text-[#0E4A46] hover:text-[#B34E28] transition-colors"
           >
-            Sign in ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢
+            Sign in
           </Link>
         </div>
 
@@ -326,7 +326,7 @@ export default function RegisterPage() {
                     value={form.fullName}
                     onChange={(e) => updateField("fullName", e.target.value)}
                     onBlur={() => validateFields(["fullName"])}
-                    placeholder="Ama Asante"
+                    placeholder="Full name"
                     className={fieldInputClass(Boolean(fieldErrors.fullName))}
                   />
                   <FieldError id="fullName-err" message={fieldErrors.fullName} />
@@ -381,7 +381,7 @@ export default function RegisterPage() {
                       value={form.email}
                       onChange={(e) => updateField("email", e.target.value)}
                       onBlur={() => validateFields(["email"])}
-                      placeholder="you@ug.edu.gh"
+                      placeholder="name@example.com"
                       className={fieldInputClass(Boolean(fieldErrors.email))}
                     />
                     <FieldError id="email-err" message={fieldErrors.email} />
@@ -399,7 +399,7 @@ export default function RegisterPage() {
                       value={form.phone}
                       onChange={(e) => updateField("phone", e.target.value)}
                       onBlur={() => validateFields(["phone"])}
-                      placeholder="0241234567"
+                      placeholder="0XXXXXXXXXX"
                       className={fieldInputClass(Boolean(fieldErrors.phone))}
                     />
                     <FieldError id="phone-err" message={fieldErrors.phone} />
@@ -419,7 +419,7 @@ export default function RegisterPage() {
                       value={form.password}
                       onChange={(e) => updateField("password", e.target.value)}
                       onBlur={() => validateFields(["password"])}
-                      placeholder="At least 8 characters"
+                      placeholder="Enter password"
                       className={fieldInputClass(Boolean(fieldErrors.password), "pr-12")}
                     />
                     <button
@@ -487,7 +487,7 @@ export default function RegisterPage() {
                     value={form.programme}
                     onChange={(e) => updateField("programme", e.target.value)}
                     onBlur={() => validateFields(["programme"])}
-                    placeholder="BSc Computer Science"
+                    placeholder="Programme of study"
                     className={fieldInputClass(Boolean(fieldErrors.programme))}
                   />
                   <FieldError id="programme-err" message={fieldErrors.programme} />
@@ -505,7 +505,7 @@ export default function RegisterPage() {
                       value={form.studentNumber}
                       onChange={(e) => updateField("studentNumber", e.target.value)}
                       onBlur={() => validateFields(["studentNumber"])}
-                      placeholder="UPSA12345678"
+                      placeholder="Student ID number"
                       className={fieldInputClass(Boolean(fieldErrors.studentNumber))}
                     />
                     <FieldError id="studentNumber-err" message={fieldErrors.studentNumber} />
@@ -579,7 +579,7 @@ export default function RegisterPage() {
                       value={form.emergencyContactName}
                       onChange={(e) => updateField("emergencyContactName", e.target.value)}
                       onBlur={() => validateFields(["emergencyContactName"])}
-                      placeholder="Parent or next of kin"
+                      placeholder="Full name"
                       className={fieldInputClass(Boolean(fieldErrors.emergencyContactName))}
                     />
                     <FieldError id="emName-err" message={fieldErrors.emergencyContactName} />
@@ -597,7 +597,7 @@ export default function RegisterPage() {
                       value={form.emergencyContactPhone}
                       onChange={(e) => updateField("emergencyContactPhone", e.target.value)}
                       onBlur={() => validateFields(["emergencyContactPhone"])}
-                      placeholder="0209998877"
+                      placeholder="0XXXXXXXXXX"
                       className={fieldInputClass(Boolean(fieldErrors.emergencyContactPhone))}
                     />
                     <FieldError id="emPhone-err" message={fieldErrors.emergencyContactPhone} />
@@ -615,7 +615,7 @@ export default function RegisterPage() {
                         <input
                           aria-label="Guardian full name"
                           aria-invalid={Boolean(fieldErrors.guardianName)}
-                          placeholder="Guardian full name"
+                          placeholder="Full name"
                           value={form.guardianName}
                           onChange={(e) => updateField("guardianName", e.target.value)}
                           onBlur={() => validateFields(["guardianName"])}
@@ -627,7 +627,7 @@ export default function RegisterPage() {
                         <input
                           aria-label="Guardian phone"
                           aria-invalid={Boolean(fieldErrors.guardianPhone)}
-                          placeholder="Guardian phone"
+                          placeholder="0XXXXXXXXXX"
                           value={form.guardianPhone}
                           onChange={(e) => updateField("guardianPhone", e.target.value)}
                           onBlur={() => validateFields(["guardianPhone"])}
@@ -696,7 +696,7 @@ export default function RegisterPage() {
                     {submitting ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                        <span>Creating accountÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦</span>
+                        <span>Creating account...</span>
                       </>
                     ) : (
                       <span>Create Account</span>
