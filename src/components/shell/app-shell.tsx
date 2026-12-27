@@ -238,11 +238,16 @@ export function AppShell({
 
       if (y <= 24) {
         setChromeHidden(false);
-      } else if (Math.abs(y - lastY) > 4) {
-        setChromeHidden(true);
+      } else {
+        // Hide only while actively scrolling down; always reveal after scroll stops.
+        if (y > lastY + 4) {
+          setChromeHidden(true);
+        } else if (y < lastY - 4) {
+          setChromeHidden(false);
+        }
         idleTimer = setTimeout(() => {
           setChromeHidden(false);
-        }, 420);
+        }, 220);
       }
       lastY = y;
     };

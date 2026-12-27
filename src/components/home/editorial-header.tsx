@@ -58,11 +58,16 @@ export function EditorialHeader() {
 
       if (y <= 24) {
         setHeaderHidden(false);
-      } else if (Math.abs(y - lastY) > 4) {
-        setHeaderHidden(true);
+      } else {
+        // Hide only while actively scrolling down; always reveal after scroll stops.
+        if (y > lastY + 4) {
+          setHeaderHidden(true);
+        } else if (y < lastY - 4) {
+          setHeaderHidden(false);
+        }
         idleTimer = setTimeout(() => {
           setHeaderHidden(false);
-        }, 420);
+        }, 220);
       }
       lastY = y;
     };
