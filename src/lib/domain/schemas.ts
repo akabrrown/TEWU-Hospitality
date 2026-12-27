@@ -7,6 +7,9 @@ export const loginSchema = z.object({
 
 export const registerStudentSchema = z.object({
   fullName: z.string().trim().min(2, "Enter your full legal name"),
+  gender: z.enum(["male", "female"], {
+    errorMap: () => ({ message: "Select male or female for same-gender room placement" }),
+  }),
   email: z.string().trim().email("Enter a valid email address"),
   phone: z
     .string()
@@ -50,6 +53,11 @@ export const createBookingSchema = z.object({
 
 export const updateAllocationModeSchema = z.object({
   allocationMode: z.enum(["student_picks", "manager_assigns"]),
+});
+
+export const updateBookingPeriodSchema = z.object({
+  activeAcademicYear: z.string().trim().min(4, "Enter academic year (e.g. 2027/2028)").max(30),
+  activeSemesterName: z.string().trim().min(4, "Enter booking period label (e.g. 2027/2028 · Sem 2 Open for Booking)").max(80),
 });
 
 export const reviewBookingSchema = z
@@ -338,3 +346,31 @@ export const addLaundryChargeSchema = z.object({
   amountGhs: z.number().min(5, "Minimum charge is GH₵ 5").max(500, "Maximum single add-on is GH₵ 500"),
   note: z.string().trim().max(180).optional(),
 });
+
+export const updateStaffProfileSchema = z.object({
+  name: z.string().trim().min(2, "Enter your full name"),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^0\d{9}$|^\+233\d{9}$/, "Enter a valid 10-digit Ghana phone number (e.g. 0241234567)"),
+  mfaEnabled: z.boolean().optional(),
+});
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(6, "Enter your current password"),
+    newPassword: z
+      .string()
+      .min(8, "New password must be at least 8 characters")
+      .regex(/[A-Z]/, "Include at least one uppercase letter")
+      .regex(/[0-9]/, "Include at least one number"),
+    confirmPassword: z.string().min(1, "Confirm your new password"),
+  })
+  .refine((v) => v.newPassword === v.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  })
+  .refine((v) => v.currentPassword !== v.newPassword, {
+    message: "New password must differ from your current password",
+    path: ["newPassword"],
+  });

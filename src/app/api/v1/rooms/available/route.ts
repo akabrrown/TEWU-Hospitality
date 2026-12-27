@@ -26,10 +26,14 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const rooms = tewuEngine.getAvailableRoomsForCategory(slug);
+    const student = auth.session.studentId
+      ? tewuEngine.students.find((s) => s.id === auth.session.studentId)
+      : undefined;
+    const rooms = tewuEngine.getAvailableRoomsForCategory(slug, student?.gender);
     return jsonOk(
       {
         allocationMode: tewuEngine.settings.allocationMode,
+        studentGender: student?.gender ?? null,
         rooms,
       },
       "/api/v1/rooms/available",

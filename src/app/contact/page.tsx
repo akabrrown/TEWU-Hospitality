@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Clock, Mail, MapPin, Navigation, Phone } from "lucide-react";
+import { Clock, MapPin, Navigation, Phone } from "lucide-react";
 import { EditorialHeader } from "@/components/home/editorial-header";
 import { ContactForm } from "@/components/contact/contact-form";
 import { SiteFooter } from "@/components/ui/footer";
@@ -7,7 +7,7 @@ import { SiteFooter } from "@/components/ui/footer";
 export const metadata: Metadata = {
   title: "Contact Us",
   description:
-    "Reach Tewu Hospitality on Kinshasha Avenue, Accra — book a residence tour, ask about room availability, or get directions.",
+    "Contact Tewu Hospitality on Kinshasha Avenue, Accra to book a tour, check open rooms, or get directions.",
 };
 
 export default function ContactPage() {
@@ -37,7 +37,7 @@ export default function ContactPage() {
             <div className="lg:col-span-5 space-y-5">
               <div className="rounded-[14px] border border-[#DFD6C5] bg-white p-6 space-y-4">
                 <h2 className="font-heading text-lg font-bold text-[#0E4A46]">
-                  Front Desk Details
+                  Client Service Desk
                 </h2>
                 <ul className="space-y-3.5 text-sm text-[#1B2321]">
                   <li className="flex items-start gap-3">
@@ -46,19 +46,13 @@ export default function ContactPage() {
                   </li>
                   <li className="flex items-start gap-3">
                     <Phone className="mt-0.5 h-4 w-4 text-[#B34E28] shrink-0" aria-hidden="true" />
-                    <a href="tel:+233244100001" className="font-medium hover:text-[#0E4A46] hover:underline">
-                      +233 24 410 0001
-                    </a>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <Mail className="mt-0.5 h-4 w-4 text-[#B34E28] shrink-0" aria-hidden="true" />
-                    <a href="mailto:info@tewuhospitality.gh" className="font-medium hover:text-[#0E4A46] hover:underline">
-                      info@tewuhospitality.gh
+                    <a href="tel:+233275599559" className="font-medium hover:text-[#0E4A46] hover:underline">
+                      +233 27 559 9559 (Call &amp; WhatsApp)
                     </a>
                   </li>
                   <li className="flex items-start gap-3">
                     <Clock className="mt-0.5 h-4 w-4 text-[#B34E28] shrink-0" aria-hidden="true" />
-                    <span>Visiting &amp; Tours: Daily, 08:00 – 20:00 (GMT)</span>
+                    <span>Visiting &amp; Tours: Daily, 08:00 – 20:00 (GMT) · Runs on UPSA Academic Calendar</span>
                   </li>
                 </ul>
 

@@ -17,8 +17,8 @@ export default function AdminSettingsPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string | undefined>>({});
 
   const [form, setForm] = useState({
-    activeAcademicYear: "2026/2027",
-    activeSemesterName: "2026/2027 · Semester 1",
+    activeAcademicYear: "2027/2028",
+    activeSemesterName: "2027/2028 · Sem 2 Open for Booking",
     bedHoldHours: "48",
     minCheckinPercent: "50",
     visitingHoursStart: "08:00",

@@ -75,6 +75,7 @@ const ROLE_NAV: Record<RoleName, NavItem[]> = {
     { href: "/porter/incidents", label: "Incidents & Faults", mobileLabel: "Alerts", group: "Floor Ops", icon: "shield" },
     { href: "/porter/residents", label: "Residents", mobileLabel: "Residents", group: "Floor Ops", icon: "user" },
     { href: "/manager/floor-map", label: "Floor Map", mobileLabel: "Map", group: "Floor Ops", icon: "map" },
+    { href: "/profile", label: "My Profile", mobileLabel: "Profile", group: "Account", icon: "user" },
   ],
   manager: [
     { href: "/manager", label: "Overview", mobileLabel: "Home", group: "Operations", icon: "home" },
@@ -85,6 +86,7 @@ const ROLE_NAV: Record<RoleName, NavItem[]> = {
     { href: "/manager/expenses", label: "Expenses & Refunds", mobileLabel: "Expenses", group: "Finance", icon: "docs" },
     { href: "/manager/reconciliation", label: "Reconciliation", mobileLabel: "Recon", group: "Finance", icon: "chart" },
     { href: "/manager/announcements", label: "Announcements", mobileLabel: "Notices", group: "Residents", icon: "bell" },
+    { href: "/profile", label: "My Profile", mobileLabel: "Profile", group: "Account", icon: "user" },
   ],
   owner: [
     { href: "/owner", label: "Executive Overview", mobileLabel: "Overview", group: "Oversight", icon: "home" },
@@ -94,12 +96,14 @@ const ROLE_NAV: Record<RoleName, NavItem[]> = {
     { href: "/manager/reconciliation", label: "Reconciliation", mobileLabel: "Recon", group: "Oversight", icon: "docs" },
     { href: "/manager/floor-map", label: "Occupancy Map", mobileLabel: "Map", group: "Oversight", icon: "map" },
     { href: "/owner/audit", label: "Audit Trail", mobileLabel: "Audit", group: "Governance", icon: "shield" },
+    { href: "/profile", label: "My Profile", mobileLabel: "Profile", group: "Account", icon: "user" },
   ],
   laundry_staff: [
     { href: "/laundry", label: "Wash Board", mobileLabel: "Board", group: "Laundry Desk", icon: "laundry" },
     { href: "/laundry/drop-off", label: "Walk-In Drop-Off", mobileLabel: "Drop-Off", group: "Laundry Desk", icon: "inspect" },
     { href: "/laundry/billing", label: "Add-On Billing", mobileLabel: "Billing", group: "Laundry Desk", icon: "pay" },
     { href: "/laundry/history", label: "History & Log", mobileLabel: "History", group: "Laundry Desk", icon: "docs" },
+    { href: "/profile", label: "My Profile", mobileLabel: "Profile", group: "Account", icon: "user" },
   ],
   super_admin: [
     { href: "/admin", label: "System Overview", mobileLabel: "Admin", group: "Admin", icon: "home" },
@@ -109,6 +113,7 @@ const ROLE_NAV: Record<RoleName, NavItem[]> = {
     { href: "/admin/audit", label: "Audit & Telemetry", mobileLabel: "Audit", group: "Compliance", icon: "docs" },
     { href: "/manager/floor-map", label: "Floor Map", mobileLabel: "Map", group: "Oversight", icon: "map" },
     { href: "/owner", label: "Owner View", mobileLabel: "Owner", group: "Oversight", icon: "chart" },
+    { href: "/profile", label: "My Profile", mobileLabel: "Profile", group: "Account", icon: "user" },
   ],
 };
 
@@ -378,6 +383,13 @@ export function AppShell({
                     <span>{online ? "Synced" : "Offline"}</span>
                   </span>
                 )}
+                <Link
+                  href="/profile"
+                  aria-label="Open staff profile"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0E4A46] text-[11px] font-bold text-[#FAF6EF] ring-2 ring-[#C8A252]/45 shadow-[0_4px_12px_rgba(14,74,70,0.22)] transition-transform active:scale-95"
+                >
+                  {getInitials(userName)}
+                </Link>
                 <button
                   type="button"
                   onClick={handleSignOut}
@@ -479,11 +491,11 @@ export function AppShell({
             <div className="space-y-2.5 border-t border-white/15 pt-3">
               {!collapsed && role === "student" && (
                 <a
-                  href="tel:+233244100001"
+                  href="tel:+233275599559"
                   className="flex items-center gap-2 rounded-[10px] bg-white/8 px-3 py-2 text-[11px] text-white/85 hover:bg-white/15 transition-colors"
                 >
                   <Phone className="h-3.5 w-3.5 text-[#EBD2A4] shrink-0" aria-hidden="true" />
-                  <span className="truncate">24/7 Desk · 024 410 0001</span>
+                  <span className="truncate">Client Service · 027 559 9559</span>
                 </a>
               )}
 
@@ -794,6 +806,13 @@ export function AppShell({
                     <span>24/7 Desk</span>
                   </a>
                 )}
+                <Link
+                  href="/profile"
+                  aria-label="Open staff profile"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0E4A46] text-[11px] font-bold text-[#FAF6EF] ring-2 ring-[#C8A252]/45 shadow-[0_4px_12px_rgba(14,74,70,0.22)] transition-transform active:scale-95"
+                >
+                  {getInitials(userName)}
+                </Link>
                 <button
                   type="button"
                   onClick={handleSignOut}

@@ -136,7 +136,7 @@ export default function StudentMaintenancePage() {
             >
               <p className="text-xs text-[#4B5955] flex items-center gap-1.5">
                 <Lock className="h-3.5 w-3.5 text-[#0E4A46]" aria-hidden="true" />
-                <span>Confidential — visible only to you and hostel management.</span>
+                <span>Private: visible only to you and hostel management.</span>
               </p>
               <div>
                 <label htmlFor="cmpSubj" className="block text-sm font-medium mb-1.5">Subject</label>

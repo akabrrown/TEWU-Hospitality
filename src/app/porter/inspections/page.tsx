@@ -107,7 +107,7 @@ export default function PorterInspectionsPage() {
         const queue = raw ? (JSON.parse(raw) as Record<string, unknown>[]) : [];
         queue.push(payload);
         localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(queue));
-        setFeedback(`Room ${roomNumber} inspection saved offline — will sync automatically.`);
+        setFeedback(`Room ${roomNumber} inspection saved offline. It will sync when you are back online.`);
         setNotes("");
         return;
       }

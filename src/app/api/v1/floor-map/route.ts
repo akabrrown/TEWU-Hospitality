@@ -29,12 +29,15 @@ export async function GET(req: NextRequest) {
               ? {
                   studentId: state.student.id,
                   fullName: state.student.fullName,
+                  gender: state.student.gender,
                   institutionName: state.student.institutionName,
                   studentNumber: state.student.studentNumber,
                 }
               : null,
           };
         });
+
+      const roomGender = tewuEngine.getRoomGender(room.id);
 
       return {
         id: room.id,
@@ -44,6 +47,8 @@ export async function GET(req: NextRequest) {
         categorySlug: room.categorySlug,
         categoryName: cat.name,
         shortLabel: cat.shortLabel,
+        capacity: room.capacity,
+        roomGender,
         // BR-06: Porters never receive financial/price fields
         ...(isPorter ? {} : { pricePesewas: cat.pricePesewas }),
         condition: room.condition,
@@ -71,6 +76,7 @@ export async function GET(req: NextRequest) {
               bookingNo: b.bookingNo,
               categorySlug: b.categorySlug,
               studentName: stu?.fullName ?? "Student",
+              studentGender: stu?.gender ?? "male",
               institutionName: stu?.institutionName ?? "",
             };
           });

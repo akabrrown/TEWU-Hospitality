@@ -57,7 +57,7 @@ export const ROOM_CATEGORIES: RoomCategorySpec[] = [
       "Ensuite bathroom",
       "Big stand-alone kitchen access",
       "Elevator & conference room",
-      "Underground car park",
+      "Car park",
     ],
   },
   {
@@ -79,7 +79,7 @@ export const ROOM_CATEGORIES: RoomCategorySpec[] = [
       "Ensuite bathroom",
       "Big stand-alone kitchen access",
       "Elevator & conference room",
-      "Underground car park",
+      "Car park",
     ],
   },
   {
@@ -101,7 +101,7 @@ export const ROOM_CATEGORIES: RoomCategorySpec[] = [
       "Ensuite bathroom",
       "Elevator & conference room",
       "Big stand-alone kitchen access",
-      "Underground car park",
+      "Car park",
     ],
   },
   {
@@ -123,7 +123,7 @@ export const ROOM_CATEGORIES: RoomCategorySpec[] = [
       "Ensuite bathroom",
       "Elevator & conference room",
       "Big stand-alone kitchen access",
-      "Underground car park",
+      "Car park",
     ],
   },
   {
@@ -145,7 +145,7 @@ export const ROOM_CATEGORIES: RoomCategorySpec[] = [
       "Ensuite bathroom",
       "Elevator & conference room",
       "Big stand-alone kitchen access",
-      "Underground car park",
+      "Car park",
     ],
   },
 ];

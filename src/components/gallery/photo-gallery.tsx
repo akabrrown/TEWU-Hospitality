@@ -16,10 +16,59 @@ export interface GalleryPhoto {
 
 const PHOTOS: GalleryPhoto[] = [
   {
-    id: "ext-1",
-    url: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1400&q=85",
-    title: "Residence Facade",
-    caption: "Six-floor residence on Kinshasha Avenue, Accra",
+    id: "ext-night",
+    url: "/images/rooms/exterior-front-night.jpg",
+    title: "Tewu Hospitality · Night Facade",
+    caption: "Illuminated blue TEWU HOSPITALITY signage, stone column sconces, and glass lobby on Kinshasha Avenue",
+    category: "exterior",
+  },
+  {
+    id: "ext-day",
+    url: "/images/rooms/exterior-front-day.jpg",
+    title: "Residence Front Facade · Daytime",
+    caption: "Double-height blue-tinted glass lobby, stone-clad pillars, and upper balconies",
+    category: "exterior",
+  },
+  {
+    id: "ext-court",
+    url: "/images/rooms/exterior-courtyard.jpg",
+    title: "Main Entrance Stairs & Accessible Ramp",
+    caption: "Paved herringbone forecourt with stainless-steel and glass railings",
+    category: "exterior",
+  },
+  {
+    id: "ext-comp",
+    url: "/images/rooms/exterior-compound.jpg",
+    title: "Secured Compound & 24/7 Gatehouse",
+    caption: "Electric-fenced perimeter wall, paved compound, and staffed security post",
+    category: "exterior",
+  },
+  {
+    id: "ext-gen",
+    url: "/images/rooms/exterior-generator.jpg",
+    title: "Super Silent Standby Generator",
+    caption: "65 dB standby generator with automatic changeover when power goes out",
+    category: "exterior",
+  },
+  {
+    id: "lob-1",
+    url: "/images/rooms/lobby-reception.jpg",
+    title: "24/7 Reception & Porter Desk",
+    caption: "Double-height marble lobby with around-the-clock porter desk and visitor verification",
+    category: "spaces",
+  },
+  {
+    id: "lob-2",
+    url: "/images/rooms/lobby-elevator.jpg",
+    title: "Passenger Elevator & Basement Access",
+    caption: "Stainless-steel lift serving all six floors and direct access to the car park",
+    category: "spaces",
+  },
+  {
+    id: "lob-3",
+    url: "/images/rooms/lobby-lounge.jpg",
+    title: "Main Lobby & Entrance Lounge",
+    caption: "Polished black-veined marble reception hall with glass entrance and seating nook",
     category: "exterior",
   },
   {
@@ -37,6 +86,13 @@ const PHOTOS: GalleryPhoto[] = [
     category: "rooms",
   },
   {
+    id: "rm-4",
+    url: "/images/rooms/room-2in1-big.jpg",
+    title: "2 in 1 Big Room with Kitchen",
+    caption: "Spacious 4th and 5th floor suite with dual ceiling fans and marble floor",
+    category: "rooms",
+  },
+  {
     id: "kit-1",
     url: "/images/rooms/room-kitchenette.jpg",
     title: "Private In-Room Kitchenette",
@@ -46,29 +102,29 @@ const PHOTOS: GalleryPhoto[] = [
   {
     id: "ens-1",
     url: "/images/rooms/room-ensuite.jpg",
-    title: "Private Ensuite Bathroom",
+    title: "Private Ensuite Walk-In Shower",
     caption: "Frameless glass walk-in shower, stone-veined tiles, and electric water heater",
     category: "rooms",
   },
   {
-    id: "rm-3",
-    url: "/images/rooms/room-1in1.jpg",
-    title: "1 in 1 Studio with Kitchen",
-    caption: "Self-contained private studio with AC and kitchenette",
+    id: "jac-1",
+    url: "/images/rooms/bath-jacuzzi-stone.jpg",
+    title: "Whirlpool Bathtub Suite · Warm Stone",
+    caption: "Jetted whirlpool tub with headrest, warm ceramic stone tiling, and hot water heater",
     category: "rooms",
   },
   {
-    id: "rm-4",
-    url: "/images/rooms/room-2in1-big.jpg",
-    title: "2 in 1 Big Room with Kitchen",
-    caption: "Spacious 4th and 5th floor suite with dual ceiling fans and marble floor",
+    id: "jac-2",
+    url: "/images/rooms/bath-jacuzzi-slate.jpg",
+    title: "Corner Whirlpool Suite · Charcoal Slate",
+    caption: "Corner jetted whirlpool tub framed in dark slate and crisp white ceramic tile",
     category: "rooms",
   },
   {
     id: "sp-1",
     url: "/images/rooms/corridor-main.jpg",
     title: "Residence Corridor · Daytime",
-    caption: "Marble-tiled hallways with signature emerald LED cove lighting and fiber Wi-Fi",
+    caption: "Marble-tiled hallways with signature emerald LED cove lighting",
     category: "spaces",
   },
   {
@@ -78,21 +134,14 @@ const PHOTOS: GalleryPhoto[] = [
     caption: "24/7 illuminated emerald cove lighting backed by standby generator",
     category: "spaces",
   },
-  {
-    id: "sp-2",
-    url: "https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?auto=format&fit=crop&w=1200&q=85",
-    title: "On-Site Laundry",
-    caption: "Drop off and track wash status from your phone",
-    category: "spaces",
-  },
 ];
 
 const TABS: { key: GalleryCategory; label: string }[] = [
   { key: "all", label: "All Photos" },
-  { key: "rooms", label: "Rooms" },
+  { key: "rooms", label: "Rooms & Baths" },
   { key: "kitchens", label: "Kitchenettes" },
-  { key: "spaces", label: "Study & Laundry" },
-  { key: "exterior", label: "Building" },
+  { key: "spaces", label: "Lobby & Spaces" },
+  { key: "exterior", label: "Entrance" },
 ];
 
 export function PhotoGallery() {

@@ -18,8 +18,14 @@ export const metadata: Metadata = {
 
 const ENSUITE_SLIDE: RoomPhotoSlide = {
   url: "/images/rooms/room-ensuite.jpg",
-  alt: "Private ensuite bathroom with frameless glass shower and water heater",
-  label: "Ensuite",
+  alt: "Private ensuite bathroom with frameless glass walk-in shower and water heater",
+  label: "Walk-In Shower",
+};
+
+const JACUZZI_SLIDE: RoomPhotoSlide = {
+  url: "/images/rooms/bath-jacuzzi-slate.jpg",
+  alt: "Select suite ensuite bathroom with jetted jacuzzi bathtub and water heater",
+  label: "Jacuzzi Option",
 };
 
 const KITCHEN_SLIDE: RoomPhotoSlide = {
@@ -87,6 +93,7 @@ const CATEGORY_META: Record<
       },
       KITCHEN_SLIDE,
       ENSUITE_SLIDE,
+      JACUZZI_SLIDE,
     ],
     floorRange: "4th & 5th Floor",
   },
@@ -120,7 +127,7 @@ export default function RoomsPage() {
       <main className="flex-1 pt-24 sm:pt-32">
         <section className="mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B34E28]">
-            Kinshasha Avenue · 2026/2027 Rates
+            Kinshasha Avenue · {tewuEngine.settings.activeSemesterName}
           </p>
           <h1 className="mt-2 font-heading text-[clamp(1.875rem,6.5vw,3rem)] font-extrabold text-[#1B2321] max-w-2xl leading-[1.08]">
             79 ensuite rooms across six quiet floors.

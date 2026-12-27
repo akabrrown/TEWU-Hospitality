@@ -3,20 +3,20 @@ import Image from "next/image";
 import {
   ArrowRight,
   ArrowUpDown,
+  BookOpen,
   Car,
-  Mail,
   MapPin,
   Navigation,
   Phone,
   Presentation,
   Shield,
   UtensilsCrossed,
-  Wifi,
   Zap,
 } from "lucide-react";
 import { tewuEngine } from "@/lib/domain/engine";
 import { SiteFooter } from "@/components/ui/footer";
 import { EditorialHeader } from "@/components/home/editorial-header";
+import { GallerySlideshow } from "@/components/home/gallery-slideshow";
 import { RoomShowcase, type RoomPhotoSlide, type ShowcaseCategory } from "@/components/home/room-showcase";
 import type { RoomCategorySlug } from "@/lib/data/tewu-rooms";
 
@@ -24,8 +24,14 @@ export const revalidate = 60;
 
 const ENSUITE_SLIDE: RoomPhotoSlide = {
   url: "/images/rooms/room-ensuite.jpg",
-  alt: "Private ensuite bathroom with frameless glass shower and water heater",
-  label: "Ensuite",
+  alt: "Private ensuite bathroom with frameless glass walk-in shower and water heater",
+  label: "Walk-In Shower",
+};
+
+const JACUZZI_SLIDE: RoomPhotoSlide = {
+  url: "/images/rooms/bath-jacuzzi-slate.jpg",
+  alt: "Select suite ensuite bathroom with jetted jacuzzi bathtub and water heater",
+  label: "Jacuzzi Option",
 };
 
 const KITCHEN_SLIDE: RoomPhotoSlide = {
@@ -93,6 +99,7 @@ const CATEGORY_META: Record<
       },
       KITCHEN_SLIDE,
       ENSUITE_SLIDE,
+      JACUZZI_SLIDE,
     ],
     floorRange: "4th & 5th Floor",
   },
@@ -121,16 +128,16 @@ export default function LandingPage() {
 
       <main className="flex-1">
         {/* Full-Bleed Architectural Residence Hero */}
-        <section className="relative min-h-[84dvh] sm:min-h-[88dvh] flex flex-col justify-end overflow-hidden bg-[#0E4A46]">
+        <section className="relative min-h-[84dvh] sm:min-h-[88dvh] flex flex-col justify-end overflow-hidden bg-[#0A1820]">
           <Image
-            src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1800&q=85"
-            alt="Tewu Hospitality student residence on Kinshasha Avenue, Accra"
+            src="/images/rooms/exterior-front-night.jpg"
+            alt="Tewu Hospitality student residence illuminated at night on Kinshasha Avenue, Accra"
             fill
             priority
             sizes="100vw"
-            className="object-cover"
+            className="object-cover object-[14%_30%] sm:object-[25%_32%]"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/20 to-black/75" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/75" />
 
           <div className="relative z-10 mx-auto w-full max-w-[1280px] px-4 pb-6 pt-28 sm:px-8 sm:pb-12 sm:pt-32 space-y-6 sm:space-y-8">
             <div className="max-w-2xl space-y-2.5 sm:space-y-3 text-white">
@@ -146,10 +153,10 @@ export default function LandingPage() {
             <div className="rounded-[18px] bg-[#FAF6EF]/96 backdrop-blur-md p-4 sm:p-5 text-[#1B2321] shadow-[0_20px_50px_rgba(0,0,0,0.24)] grid grid-cols-2 gap-x-4 gap-y-3.5 lg:grid-cols-12 lg:items-center">
               <div className="col-span-1 lg:col-span-3 lg:border-r lg:border-[#DFD6C5] lg:pr-4">
                 <p className="text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.14em] text-[#4B5955]">
-                  Academic Period
+                  UPSA Academic Calendar
                 </p>
                 <p className="mt-0.5 font-heading text-[13px] sm:text-sm font-bold text-[#1B2321]">
-                  2026/2027 · Sem 1
+                  {tewuEngine.settings.activeSemesterName}
                 </p>
               </div>
               <div className="col-span-1 lg:col-span-3 lg:border-r lg:border-[#DFD6C5] lg:pr-4">
@@ -184,13 +191,13 @@ export default function LandingPage() {
         {/* Interactive Room Showcase */}
         <RoomShowcase categories={showcaseCategories} />
 
-        {/* About Us — Editorial Visual Split */}
+        {/* About Us */}
         <section id="about" className="mx-auto max-w-[1240px] px-4 py-12 sm:px-6 lg:px-8">
           <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-6 relative aspect-[4/3] overflow-hidden rounded-[16px] bg-[#F2ECE0]">
               <Image
-                src="/images/rooms/room-2in1-big.jpg"
-                alt="Spacious student suite at Tewu Hospitality on Kinshasha Avenue"
+                src="/images/rooms/lobby-reception.jpg"
+                alt="24/7 Reception and Porter Desk in the marble lobby at Tewu Hospitality on Kinshasha Avenue"
                 fill
                 sizes="(max-width: 1024px) 100vw, 50vw"
                 className="object-cover"
@@ -202,10 +209,10 @@ export default function LandingPage() {
                 About Us
               </p>
               <h2 className="font-heading text-[clamp(1.625rem,5vw,2.35rem)] font-extrabold text-[#1B2321] leading-[1.12]">
-                A student residence run with hotel discipline.
+                A quiet student residence on Kinshasha Avenue.
               </h2>
               <p className="text-[15px] sm:text-base text-[#4B5955] leading-relaxed">
-                Located on Kinshasha Avenue in Accra, Tewu Hospitality houses 150 residents across 79 ensuite rooms served by a passenger elevator. Every floor is staffed around the clock, with standby power, fiber Wi-Fi, on-site laundry, a conference room, a big stand-alone kitchen, and a secure underground car park.
+                Tewu Hospitality has 79 ensuite rooms across six floors (with glass walk-in shower or jacuzzi bath options), a passenger lift from the car park, 24/7 porters, a standby generator, and a conference room. On-site laundry, common kitchen, study room, and Wi-Fi are coming soon. All semester stays run under the UPSA academic calendar.
               </p>
 
               <div className="grid grid-cols-3 gap-3 sm:gap-4 border-y border-[#DFD6C5] py-4 sm:py-5">
@@ -261,48 +268,7 @@ export default function LandingPage() {
             </Link>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-12">
-            <figure className="md:col-span-7 relative aspect-[16/11] md:aspect-auto md:min-h-[440px] overflow-hidden rounded-[16px] bg-[#F2ECE0]">
-              <Image
-                src="/images/rooms/corridor-main.jpg"
-                alt="Illuminated marble residence corridor with LED cove lighting at Tewu Hospitality"
-                fill
-                sizes="(max-width: 768px) 100vw, 58vw"
-                className="object-cover"
-              />
-              <figcaption className="absolute bottom-4 left-4 rounded-full bg-[#FAF6EF]/95 px-3.5 py-1.5 text-xs font-semibold text-[#1B2321]">
-                LED-lit corridors · Fiber Wi-Fi
-              </figcaption>
-            </figure>
-
-            <div className="md:col-span-5 grid gap-4">
-              <figure className="relative aspect-[16/10] overflow-hidden rounded-[16px] bg-[#F2ECE0]">
-                <Image
-                  src="/images/rooms/room-kitchenette.jpg"
-                  alt="Private kitchenette in upper floor suite at Tewu Hospitality"
-                  fill
-                  sizes="(max-width: 768px) 100vw, 42vw"
-                  className="object-cover"
-                />
-                <figcaption className="absolute bottom-3 left-3 rounded-full bg-[#FAF6EF]/95 px-3 py-1 text-xs font-semibold text-[#1B2321]">
-                  Private kitchenettes (3rd–5th Floor)
-                </figcaption>
-              </figure>
-
-              <figure className="relative aspect-[16/10] overflow-hidden rounded-[16px] bg-[#F2ECE0]">
-                <Image
-                  src="/images/rooms/room-ensuite.jpg"
-                  alt="Private ensuite bathroom with glass shower at Tewu Hospitality"
-                  fill
-                  sizes="(max-width: 768px) 100vw, 42vw"
-                  className="object-cover"
-                />
-                <figcaption className="absolute bottom-3 left-3 rounded-full bg-[#FAF6EF]/95 px-3 py-1 text-xs font-semibold text-[#1B2321]">
-                  Ensuite bathrooms · Hot water
-                </figcaption>
-              </figure>
-            </div>
-          </div>
+          <GallerySlideshow />
         </section>
 
         {/* Contact Us & Live Google Map */}
@@ -324,47 +290,53 @@ export default function LandingPage() {
                   </li>
                   <li className="flex items-start gap-3">
                     <Phone className="mt-0.5 h-4 w-4 text-[#EBD2A4] shrink-0" aria-hidden="true" />
-                    <a href="tel:+233244100001" className="hover:underline">
-                      +233 24 410 0001 (08:00–20:00)
-                    </a>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <Mail className="mt-0.5 h-4 w-4 text-[#EBD2A4] shrink-0" aria-hidden="true" />
-                    <a href="mailto:info@tewuhospitality.gh" className="hover:underline break-all sm:break-normal">
-                      info@tewuhospitality.gh
+                    <a href="tel:+233275599559" className="hover:underline">
+                      +233 27 559 9559 (Client Service Desk · Call &amp; WhatsApp)
                     </a>
                   </li>
                 </ul>
 
-                <div className="flex flex-wrap gap-x-5 gap-y-2.5 pt-2 text-xs text-white/80">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Wifi className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
-                    Fiber Wi-Fi
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Zap className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
-                    Standby Generator
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Shield className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
-                    24/7 Porter Desk
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Car className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
-                    Underground Car Park
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <ArrowUpDown className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
-                    Elevator
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Presentation className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
-                    Conference Room
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <UtensilsCrossed className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
-                    Big Stand-Alone Kitchen
-                  </span>
+                <div className="space-y-2.5 pt-2">
+                  <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-white/90">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Zap className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
+                      Standby Generator
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Shield className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
+                      24/7 Porter Desk
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Car className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
+                      Car Park
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <ArrowUpDown className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
+                      Elevator
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Presentation className="h-4 w-4 text-[#EBD2A4]" aria-hidden="true" />
+                      Conference Room
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-white/75">
+                    <span className="rounded-full bg-[#EBD2A4]/20 px-2.5 py-0.5 font-semibold text-[#EBD2A4]">
+                      Coming Soon
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <BookOpen className="h-3.5 w-3.5 text-[#EBD2A4]/80" aria-hidden="true" />
+                      Study Room
+                    </span>
+                    <span>·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <UtensilsCrossed className="h-3.5 w-3.5 text-[#EBD2A4]/80" aria-hidden="true" />
+                      Common Kitchen
+                    </span>
+                    <span>·</span>
+                    <span>On-Site Laundry</span>
+                    <span>·</span>
+                    <span>Building Wi-Fi</span>
+                  </div>
                 </div>
               </div>
 

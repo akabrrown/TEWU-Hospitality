@@ -14,6 +14,7 @@ import { tewuEngine } from "@/lib/domain/engine";
 import { AppShell } from "@/components/shell/app-shell";
 import { BookingReviewList } from "@/components/manager/booking-review-list";
 import { AllocationModeToggle } from "@/components/settings/allocation-mode-toggle";
+import { BookingPeriodCard } from "@/components/settings/booking-period-card";
 import { formatGhs } from "@/lib/format";
 
 export default async function ManagerOverviewPage() {
@@ -186,8 +187,12 @@ export default async function ManagerOverviewPage() {
           })}
         </section>
 
-        {/* Role-Controlled Two-Way Booking Mode */}
+        {/* Role-Controlled Two-Way Booking Mode & Booking Period Banner */}
         <AllocationModeToggle initialMode={tewuEngine.settings.allocationMode} />
+        <BookingPeriodCard
+          initialYear={tewuEngine.settings.activeAcademicYear}
+          initialLabel={tewuEngine.settings.activeSemesterName}
+        />
 
         {/* Applications Queue */}
         <section className="space-y-3">

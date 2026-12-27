@@ -95,18 +95,13 @@ describe("TEWU HMS Inventory & Locked Business Rules (BR-01 to BR-07)", () => {
     ).toThrowError(/blocked/);
   });
 
-  it("enforces two-way role-controlled allocation mode (student_picks vs manager_assigns)", () => {
+  it("enforces two-way role-controlled allocation mode (manager_assigns default vs student_picks)", () => {
     const engine = new TewuEngine();
 
-    // Default: student_picks -> student can directly claim an open bed with a 48h hold
-    const bk = engine.submitBooking("stu-5", "usr-stu-5", "2-in-1-standard", {}, "bed-001-1");
-    expect(bk.status).toBe("submitted");
-    expect(engine.getBedState("bed-001-1").state).toBe("held");
-
-    // Manager switches mode to manager_assigns -> direct bed selection is blocked server-side
-    engine.updateAllocationMode("manager_assigns", "usr-manager-1", "manager");
+    // Default: manager_assigns -> direct bed selection is blocked server-side
     const reg = engine.registerStudent({
       fullName: "Kofi Mensah",
+      gender: "male",
       email: "kofi.mensah@ug.edu.gh",
       phone: "0249991122",
       password: "Password123",
@@ -126,6 +121,12 @@ describe("TEWU HMS Inventory & Locked Business Rules (BR-01 to BR-07)", () => {
     // Category-only reservation succeeds in manager_assigns mode
     const reserved = engine.submitBooking(reg.student.id, reg.user.id, "2-in-1-standard", {});
     expect(reserved.status).toBe("submitted");
+
+    // Manager switches mode to student_picks -> student can directly claim an open compatible bed with 48h hold
+    engine.updateAllocationMode("student_picks", "usr-manager-1", "manager");
+    const bk = engine.submitBooking("stu-5", "usr-stu-5", "2-in-1-standard", {}, "bed-001-1");
+    expect(bk.status).toBe("submitted");
+    expect(engine.getBedState("bed-001-1").state).toBe("held");
   });
 
   it("supports two-way Visitor Pass pre-registration, gate redemption, and tag-return sign-out", () => {

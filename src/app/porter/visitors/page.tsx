@@ -190,7 +190,7 @@ export default function PorterVisitorsPage() {
     setHostQuery(`${pass.studentName} (Rm ${pass.roomNumber})`);
     setFieldErrors({});
     setPassNotice(
-      `Pass ${pass.passCode} verified — pre-approved by ${pass.studentName} (Room ${pass.roomNumber}). Verify ID last 4 and assign a tag.`
+      `Pass ${pass.passCode} verified (${pass.studentName}, Room ${pass.roomNumber}). Check the last 4 ID characters and assign a tag.`
     );
   }
 
@@ -263,7 +263,7 @@ export default function PorterVisitorsPage() {
         queue.push(payload);
         localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(queue));
         setQueuedCount(queue.length);
-        setFeedback("Saved offline — will sync automatically once connection returns.");
+        setFeedback("Saved offline. It will sync once you are back online.");
         resetForm();
         return;
       }
@@ -392,7 +392,7 @@ export default function PorterVisitorsPage() {
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <div>
                 <p className="font-bold">
-                  Curfew Overstay Alert — {onSite.length} visitor{onSite.length > 1 ? "s" : ""} still signed in after 20:00
+                  After 20:00 curfew: {onSite.length} visitor{onSite.length > 1 ? "s" : ""} still signed in
                 </p>
                 <p className="mt-0.5 text-[#8B2323]/90">
                   Contact the host resident below and escort visitors to sign out at the front desk.
@@ -436,7 +436,7 @@ export default function PorterVisitorsPage() {
               {activePasses.length > 0 && (
                 <div className="pt-1 space-y-1.5">
                   <p className="text-[10px] uppercase tracking-[0.16em] text-[#EBD2A4]/85">
-                    Expected today ({activePasses.length}) — tap to load
+                    Expected today ({activePasses.length}). Tap to load.
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {activePasses.slice(0, 4).map((p) => (

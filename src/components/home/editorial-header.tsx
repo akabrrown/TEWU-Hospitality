@@ -286,10 +286,10 @@ export function EditorialHeader() {
             <div className="flex items-center justify-between gap-2 border-t border-[#DFD6C5]/80 pt-3 px-1 text-[11px] text-[#4B5955]">
               <span>Kinshasha Avenue · Accra</span>
               <a
-                href="tel:+233244100001"
+                href="tel:+233275599559"
                 className="font-semibold text-[#0E4A46] hover:underline"
               >
-                024 410 0001
+                027 559 9559
               </a>
             </div>
           </div>

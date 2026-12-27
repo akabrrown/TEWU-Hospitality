@@ -16,6 +16,7 @@ interface BedView {
   occupant: {
     studentId: string;
     fullName: string;
+    gender: "male" | "female";
     institutionName: string;
     studentNumber: string;
   } | null;
@@ -29,6 +30,8 @@ interface RoomView {
   categorySlug: string;
   categoryName: string;
   shortLabel: string;
+  capacity: number;
+  roomGender: "male" | "female" | "open";
   pricePesewas?: number;
   condition: string;
   status: string;
@@ -40,6 +43,7 @@ interface ApprovedBooking {
   bookingNo: string;
   categorySlug: string;
   studentName: string;
+  studentGender: "male" | "female";
   institutionName: string;
 }
 
@@ -59,6 +63,7 @@ export function InteractiveFloorMap({ role }: { role: RoleName }) {
   const [loading, setLoading] = useState(true);
   const [floorFilter, setFloorFilter] = useState("All Floors");
   const [categoryFilter, setCategoryFilter] = useState("all");
+  const [genderFilter, setGenderFilter] = useState<"all" | "open" | "male" | "female">("all");
   const [freeOnly, setFreeOnly] = useState(false);
   const [search, setSearch] = useState("");
   const [viewMode, setViewMode] = useState<"map" | "list">("map");
@@ -97,6 +102,7 @@ export function InteractiveFloorMap({ role }: { role: RoleName }) {
     return rooms.filter((r) => {
       if (floorFilter !== "All Floors" && r.floor !== floorFilter) return false;
       if (categoryFilter !== "all" && r.categorySlug !== categoryFilter) return false;
+      if (genderFilter !== "all" && r.roomGender !== genderFilter) return false;
       if (freeOnly && !r.beds.some((b) => b.state === "free")) return false;
       if (q) {
         const matchRoom = r.roomNumber.toLowerCase().includes(q) || r.categoryName.toLowerCase().includes(q);
@@ -108,7 +114,12 @@ export function InteractiveFloorMap({ role }: { role: RoleName }) {
       }
       return true;
     });
-  }, [rooms, floorFilter, categoryFilter, freeOnly, search]);
+  }, [rooms, floorFilter, categoryFilter, genderFilter, freeOnly, search]);
+
+  function isGenderConflict(room: RoomView, booking?: ApprovedBooking): boolean {
+    if (!booking || room.capacity <= 1) return false;
+    return room.roomGender !== "open" && room.roomGender !== booking.studentGender;
+  }
 
   const roomsByFloor = useMemo(() => {
     const grouped = new Map<string, RoomView[]>();
@@ -207,7 +218,7 @@ export function InteractiveFloorMap({ role }: { role: RoleName }) {
               2-Click Bed Allocation Mode
             </p>
             <p className="text-xs text-[#7A4B07]/90">
-              Select an approved applicant below; matching room categories stay highlighted while unsuitable rooms dim.
+              Select an approved applicant below; matching categories &amp; same-gender rooms stay highlighted while opposite-gender shared rooms lock automatically.
             </p>
           </div>
           <select
@@ -219,7 +230,7 @@ export function InteractiveFloorMap({ role }: { role: RoleName }) {
             <option value="">Select approved applicant ({approvedBookings.length})…</option>
             {approvedBookings.map((b) => (
               <option key={b.bookingId} value={b.bookingId}>
-                {b.studentName} ({b.categorySlug.replaceAll("-", " ")})
+                {b.studentName} · {b.studentGender === "female" ? "Female" : "Male"} ({b.categorySlug.replaceAll("-", " ")})
               </option>
             ))}
           </select>
@@ -241,7 +252,7 @@ export function InteractiveFloorMap({ role }: { role: RoleName }) {
 
       {/* Filter & Legend Bar */}
       <div className="rounded-[14px] border border-[#DFD6C5] bg-white p-4 space-y-3">
-        <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-5">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#4B5955]" aria-hidden="true" />
             <input
@@ -274,6 +285,17 @@ export function InteractiveFloorMap({ role }: { role: RoleName }) {
             <option value="2-in-1-standard-kitchen">2 in 1 Standard + Kitchen</option>
             <option value="1-in-1-standard-kitchen">1 in 1 Standard + Kitchen</option>
             <option value="2-in-1-big-kitchen">2 in 1 Big Room + Kitchen</option>
+          </select>
+          <select
+            aria-label="Filter by room gender lock"
+            value={genderFilter}
+            onChange={(e) => setGenderFilter(e.target.value as "all" | "open" | "male" | "female")}
+            className="min-h-[42px] rounded-[8px] border border-[#DFD6C5] bg-[#FAF6EF] px-3 text-sm"
+          >
+            <option value="all">All Genders</option>
+            <option value="open">Open / Empty Rooms</option>
+            <option value="female">Female-Occupied Rooms</option>
+            <option value="male">Male-Occupied Rooms</option>
           </select>
           <label className="flex items-center gap-2 text-sm cursor-pointer px-2">
             <input
@@ -330,34 +352,58 @@ export function InteractiveFloorMap({ role }: { role: RoleName }) {
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-5">
                   {floorRooms.map((room) => {
                     const isSelected = selectedRoom?.id === room.id;
+                    const genderBlocked = isGenderConflict(room, activeBooking);
                     const dimmed =
                       Boolean(activeBooking) &&
-                      room.categorySlug !== activeBooking?.categorySlug;
+                      (room.categorySlug !== activeBooking?.categorySlug || genderBlocked);
+                    const sameGenderMatch =
+                      Boolean(activeBooking) &&
+                      room.categorySlug === activeBooking?.categorySlug &&
+                      room.capacity > 1 &&
+                      room.roomGender === activeBooking?.studentGender &&
+                      room.beds.some((b) => b.state === "free");
                     return (
                       <button
                         key={room.id}
                         type="button"
                         onClick={() => setSelectedRoom(room)}
-                        aria-label={`Room ${room.roomNumber}, ${room.categoryName}, ${room.beds.filter((b) => b.state === "free").length} of ${room.beds.length} beds free`}
-                        className={`flex flex-col justify-between rounded-[8px] border p-2.5 text-left transition-all min-h-[78px] ${
+                        aria-label={`Room ${room.roomNumber}, ${room.categoryName}, ${room.roomGender === "open" ? "Open room" : `${room.roomGender} room`}, ${room.beds.filter((b) => b.state === "free").length} of ${room.beds.length} beds free`}
+                        className={`flex flex-col justify-between rounded-[8px] border p-2.5 text-left transition-all min-h-[86px] ${
                           isSelected
                             ? "border-[#B34E28] ring-2 ring-[#B34E28] bg-[#FAF6EF]"
-                            : "border-[#DFD6C5] bg-[#FAF6EF]/60 hover:border-[#0E4A46]"
-                        } ${dimmed ? "opacity-35" : ""}`}
+                            : sameGenderMatch
+                              ? "border-[#2F7D4F] bg-[#E6F3EB]/50 ring-1 ring-[#2F7D4F]/40"
+                              : "border-[#DFD6C5] bg-[#FAF6EF]/60 hover:border-[#0E4A46]"
+                        } ${dimmed ? "opacity-30" : ""}`}
                       >
                         <div className="flex items-center justify-between gap-1">
                           <span className="font-heading text-sm font-bold text-[#1B2321] tabular-nums">
                             {room.roomNumber}
                           </span>
-                          <span className="text-[10px] font-medium text-[#4B5955] truncate">
-                            {room.shortLabel}
+                          <span
+                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                              room.roomGender === "female"
+                                ? "bg-[#F9E6EC] text-[#8E2A52]"
+                                : room.roomGender === "male"
+                                  ? "bg-[#E4EEF6] text-[#1A4B7C]"
+                                  : "bg-[#F2ECE0] text-[#4B5955]"
+                            }`}
+                          >
+                            {room.roomGender === "female"
+                              ? "♀ F"
+                              : room.roomGender === "male"
+                                ? "♂ M"
+                                : "Open"}
                           </span>
                         </div>
-                        <div className="mt-2 flex items-center gap-1.5">
+                        <p className="mt-0.5 text-[10px] font-medium text-[#4B5955] truncate">
+                          {room.shortLabel}
+                        </p>
+                        <div className="mt-1.5 flex items-center gap-1.5">
                           {room.beds.map((bed) => (
                             <span
                               key={bed.id}
-                              title={`${bed.bedNumber}: ${bed.state}${bed.occupant ? ` (${bed.occupant.fullName})` : ""}`}
+                              title={`${bed.bedNumber}: ${bed.state}${bed.occupant ? ` (${bed.occupant.fullName} · ${bed.occupant.gender})` : ""}`}
                               className={`h-4 w-4 rounded-[3px] ${
                                 bed.state === "free"
                                   ? "border-2 border-[#2F7D4F] bg-white"
@@ -425,11 +471,28 @@ export function InteractiveFloorMap({ role }: { role: RoleName }) {
                 <p className="text-xs text-[#4B5955]">
                   {selectedRoom.floor} · {selectedRoom.categoryName}
                 </p>
-                {selectedRoom.pricePesewas !== undefined && (
-                  <p className="mt-1 text-sm font-bold text-[#1B2321] tabular-nums">
-                    {formatGhs(selectedRoom.pricePesewas)}
-                  </p>
-                )}
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  <span
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      selectedRoom.roomGender === "female"
+                        ? "bg-[#F9E6EC] text-[#8E2A52]"
+                        : selectedRoom.roomGender === "male"
+                          ? "bg-[#E4EEF6] text-[#1A4B7C]"
+                          : "bg-[#F2ECE0] text-[#4B5955]"
+                    }`}
+                  >
+                    {selectedRoom.roomGender === "female"
+                      ? "♀ Female Room"
+                      : selectedRoom.roomGender === "male"
+                        ? "♂ Male Room"
+                        : "Open (Any Gender)"}
+                  </span>
+                  {selectedRoom.pricePesewas !== undefined && (
+                    <span className="text-sm font-bold text-[#1B2321] tabular-nums">
+                      {formatGhs(selectedRoom.pricePesewas)}
+                    </span>
+                  )}
+                </div>
               </div>
               <button
                 type="button"
@@ -473,7 +536,12 @@ export function InteractiveFloorMap({ role }: { role: RoleName }) {
 
                   {bed.occupant ? (
                     <div className="text-xs text-[#4B5955] space-y-0.5">
-                      <p className="font-semibold text-[#1B2321]">{bed.occupant.fullName}</p>
+                      <p className="font-semibold text-[#1B2321]">
+                        {bed.occupant.fullName}{" "}
+                        <span className="font-normal text-[#4B5955]">
+                          ({bed.occupant.gender === "female" ? "Female" : "Male"})
+                        </span>
+                      </p>
                       <p>{bed.occupant.institutionName}</p>
                       <p className="tabular-nums">ID: {bed.occupant.studentNumber}</p>
                     </div>
@@ -486,19 +554,26 @@ export function InteractiveFloorMap({ role }: { role: RoleName }) {
                   )}
 
                   {canAllocate && bed.state === "free" && activeBooking && (
-                    <button
-                      type="button"
-                      disabled={busyBedId === bed.id}
-                      onClick={() => allocateBed(bed.id)}
-                      className="w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-[8px] bg-[#B34E28] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#963F1E]"
-                    >
-                      {busyBedId === bed.id ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                      )}
-                      <span>Assign to {activeBooking.studentName}</span>
-                    </button>
+                    isGenderConflict(selectedRoom, activeBooking) ? (
+                      <div className="rounded-[8px] border border-[#E8BDBD] bg-[#FBEAEA] px-3 py-2 text-xs font-medium text-[#8B2323]">
+                        Blocked: Room {selectedRoom.roomNumber} is locked to{" "}
+                        {selectedRoom.roomGender === "female" ? "Female" : "Male"} residents.
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busyBedId === bed.id}
+                        onClick={() => allocateBed(bed.id)}
+                        className="w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-[8px] bg-[#B34E28] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#963F1E]"
+                      >
+                        {busyBedId === bed.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                        )}
+                        <span>Assign to {activeBooking.studentName}</span>
+                      </button>
+                    )
                   )}
 
                   {canCheckIn && bed.allocationId && bed.allocationStatus === "confirmed" && (

@@ -12,15 +12,38 @@ export async function GET(req: NextRequest) {
   try {
     const user = tewuEngine.users.find((u) => u.id === auth.session.userId);
     const student = tewuEngine.students.find((s) => s.id === auth.session.studentId);
+    const activeAlloc = student
+      ? tewuEngine.allocations.find(
+          (a) =>
+            a.studentId === student.id &&
+            a.semesterId === tewuEngine.settings.activeSemesterId &&
+            (a.status === "held" || a.status === "confirmed" || a.status === "active")
+        )
+      : null;
+    const room = activeAlloc ? tewuEngine.rooms.find((r) => r.id === activeAlloc.roomId) : null;
+
     return jsonOk(
       {
+        userId: user?.id ?? auth.session.userId,
         email: user?.email ?? auth.session.email,
         phone: user?.phone ?? "",
+        status: user?.status ?? "active",
+        mfaEnabled: user?.mfaEnabled ?? false,
+        createdAt: user?.createdAt ?? new Date().toISOString(),
         student: student ?? null,
+        stay: activeAlloc
+          ? {
+              roomNumber: activeAlloc.roomNumber,
+              bedNumber: activeAlloc.bedNumber,
+              floor: room?.floor ?? "",
+              status: activeAlloc.status,
+              semester: tewuEngine.settings.activeSemesterName,
+            }
+          : null,
         sessions: [
           {
             id: auth.session.sessionId,
-            device: req.headers.get("user-agent")?.slice(0, 60) ?? "Current Browser",
+            device: req.headers.get("user-agent")?.slice(0, 72) ?? "Current Browser",
             lastSeenAt: new Date().toISOString(),
             current: true,
           },

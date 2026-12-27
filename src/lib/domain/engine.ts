@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { hashPassword } from "@/lib/auth/session";
+import { hashPassword, verifyPassword } from "@/lib/auth/session";
 import { ROOM_CATEGORIES, TEWU_ROOMS, getCategoryBySlug, type RoomCategorySlug } from "@/lib/data/tewu-rooms";
 import type { RoleName } from "@/lib/auth/permissions";
 import type {
@@ -27,6 +27,7 @@ import type {
   RefundRecord,
   RoomRecord,
   StudentDocumentRecord,
+  StudentGender,
   StudentRecord,
   SystemSettings,
   UserRecord,
@@ -104,9 +105,9 @@ export class TewuEngine {
   constructor() {
     this.settings = {
       hostelName: "Tewu Hospitality",
-      activeAcademicYear: "2026/2027",
-      activeSemesterId: "sem-2026-1",
-      activeSemesterName: "2026/2027 · Semester 1",
+      activeAcademicYear: "2027/2028",
+      activeSemesterId: "sem-2027-2",
+      activeSemesterName: "2027/2028 · Sem 2 Open for Booking",
       semesterStartsOn: "2026-09-01",
       semesterEndsOn: "2027-01-31",
       bedHoldHours: 48,
@@ -115,7 +116,7 @@ export class TewuEngine {
       visitingHoursEnd: "20:00",
       allowMinorsWithGuardian: true,
       policyVersion: "v1.0",
-      allocationMode: "student_picks",
+      allocationMode: "manager_assigns",
     };
     this.seedInitialData();
   }
@@ -239,11 +240,14 @@ export class TewuEngine {
       email: string;
       phone: string;
       name: string;
+      gender: StudentGender;
       instId: string;
       programme: string;
       level: string;
       studentNo: string;
       dob: string;
+      guardianName?: string;
+      guardianPhone?: string;
     }[] = [
       {
         userId: "usr-stu-1",
@@ -251,6 +255,7 @@ export class TewuEngine {
         email: "ama.asante@ug.edu.gh",
         phone: "0551002001",
         name: "Ama Asante",
+        gender: "female",
         instId: "inst-ug",
         programme: "BSc Computer Science",
         level: "Level 300",
@@ -263,6 +268,7 @@ export class TewuEngine {
         email: "kwesi.appiah@upsa.edu.gh",
         phone: "0551002002",
         name: "Kwesi Appiah",
+        gender: "male",
         instId: "inst-upsa",
         programme: "BBA Accounting",
         level: "Level 200",
@@ -275,6 +281,7 @@ export class TewuEngine {
         email: "efua.quaye@gimpa.edu.gh",
         phone: "0551002003",
         name: "Efua Quaye",
+        gender: "female",
         instId: "inst-gimpa",
         programme: "LLB Law",
         level: "Level 400",
@@ -287,11 +294,14 @@ export class TewuEngine {
         email: "yaw.owusu@gctu.edu.gh",
         phone: "0551002004",
         name: "Yaw Owusu",
+        gender: "male",
         instId: "inst-gctu",
         programme: "BSc Software Engineering",
         level: "Level 100",
         studentNo: "GCTU260114",
         dob: "2008-03-19",
+        guardianName: "Mr. Samuel Owusu",
+        guardianPhone: "0244778899",
       },
       {
         userId: "usr-stu-5",
@@ -299,6 +309,7 @@ export class TewuEngine {
         email: "akua.baffour@ug.edu.gh",
         phone: "0551002005",
         name: "Akua Baffour",
+        gender: "female",
         instId: "inst-ug",
         programme: "BA Economics",
         level: "Level 200",
@@ -324,6 +335,7 @@ export class TewuEngine {
         id: s.studentId,
         userId: s.userId,
         fullName: s.name,
+        gender: s.gender,
         institutionId: inst.id,
         institutionName: inst.name,
         programme: s.programme,
@@ -334,6 +346,8 @@ export class TewuEngine {
         emergencyContactName: `Mr. ${s.name.split(" ")[1]}`,
         emergencyContactPhone: "0209998877",
         nextOfKin: `Mrs. ${s.name.split(" ")[1]}`,
+        guardianName: s.guardianName,
+        guardianPhone: s.guardianPhone,
         documentsVerified: s.studentId !== "stu-4",
         documentsUploaded: ["Ghana Card", "Admission Letter"],
       });
@@ -941,6 +955,7 @@ export class TewuEngine {
   // ---- Student Registration & Application (BR-01, BR-02, BR-07) ----
   registerStudent(input: {
     fullName: string;
+    gender: StudentGender;
     email: string;
     phone: string;
     password: string;
@@ -986,6 +1001,7 @@ export class TewuEngine {
       id: `stu-${crypto.randomUUID().slice(0, 8)}`,
       userId: user.id,
       fullName: input.fullName,
+      gender: input.gender,
       institutionId: inst.id,
       institutionName: inst.name,
       programme: input.programme,
@@ -1041,10 +1057,68 @@ export class TewuEngine {
     return this.settings;
   }
 
-  getAvailableRoomsForCategory(categorySlug: RoomCategorySlug) {
+  updateBookingPeriod(
+    input: { activeAcademicYear: string; activeSemesterName: string },
+    actorId: string,
+    actorRole: RoleName
+  ): SystemSettings {
+    const prev = this.settings.activeSemesterName;
+    this.settings.activeAcademicYear = input.activeAcademicYear.trim();
+    this.settings.activeSemesterName = input.activeSemesterName.trim();
+    this.logAudit(
+      actorId,
+      actorRole,
+      "settings.booking_period_changed",
+      "system_settings",
+      "booking_period",
+      `Updated booking period from "${prev}" to "${this.settings.activeSemesterName}"`
+    );
+    return this.settings;
+  }
+
+  // ---- Dynamic Room-Level Gender Lock (Mixed-Floor Safety) ----
+  getRoomGender(roomId: string, semesterId = this.settings.activeSemesterId): StudentGender | "open" {
+    const activeAllocs = this.allocations.filter(
+      (a) =>
+        a.roomId === roomId &&
+        a.semesterId === semesterId &&
+        (a.status === "held" || a.status === "confirmed" || a.status === "active")
+    );
+    for (const a of activeAllocs) {
+      const stu = this.students.find((s) => s.id === a.studentId);
+      if (stu?.gender) return stu.gender;
+    }
+    return "open";
+  }
+
+  assertRoomGenderCompatible(
+    roomId: string,
+    studentId: string,
+    semesterId = this.settings.activeSemesterId
+  ): void {
+    const room = this.rooms.find((r) => r.id === roomId);
+    if (!room || room.capacity <= 1) return;
+    const incoming = this.students.find((s) => s.id === studentId);
+    if (!incoming) {
+      throw new DomainError(404, "student.not_found", "Student record not found");
+    }
+    const currentRoomGender = this.getRoomGender(roomId, semesterId);
+    if (currentRoomGender !== "open" && currentRoomGender !== incoming.gender) {
+      const occupantLabel = currentRoomGender === "female" ? "Female" : "Male";
+      const incomingLabel = incoming.gender === "female" ? "Female" : "Male";
+      throw new DomainError(
+        409,
+        "room.gender_mismatch",
+        `Room ${room.roomNumber} is currently occupied by a ${occupantLabel} resident. Assign a ${incomingLabel}-compatible or open room.`
+      );
+    }
+  }
+
+  getAvailableRoomsForCategory(categorySlug: RoomCategorySlug, studentGender?: StudentGender) {
     return this.rooms
       .filter((r) => r.categorySlug === categorySlug && r.status === "available")
       .map((room) => {
+        const roomGender = this.getRoomGender(room.id);
         const roomBeds = this.beds
           .filter((b) => b.roomId === room.id)
           .map((bed) => ({
@@ -1057,11 +1131,18 @@ export class TewuEngine {
           roomNumber: room.roomNumber,
           floor: room.floor,
           floorOrder: room.floorOrder,
+          roomGender,
           freeCount: roomBeds.filter((b) => b.state === "free").length,
           beds: roomBeds,
         };
       })
-      .filter((r) => r.freeCount > 0);
+      .filter((r) => {
+        if (r.freeCount <= 0) return false;
+        if (studentGender && r.roomGender !== "open" && r.roomGender !== studentGender) {
+          return false;
+        }
+        return true;
+      });
   }
 
   submitBooking(
@@ -1115,6 +1196,7 @@ export class TewuEngine {
           `Room ${pickedBed.roomNumber} ${pickedBed.bedNumber} was just taken by another student`
         );
       }
+      this.assertRoomGenderCompatible(pickedBed.roomId, studentId, this.settings.activeSemesterId);
     }
 
     const category = getCategoryBySlug(categorySlug);
@@ -1281,6 +1363,9 @@ export class TewuEngine {
         "This student already has an active bed allocation for this semester"
       );
     }
+
+    // Exclusion check 3: Same-gender roommate lock for shared rooms
+    this.assertRoomGenderCompatible(bed.roomId, booking.studentId, booking.semesterId);
 
     const allocation: AllocationRecord = {
       id: `alloc-${crypto.randomUUID().slice(0, 8)}`,
@@ -2323,6 +2408,162 @@ export class TewuEngine {
     return stu;
   }
 
+  updateStaffProfile(
+    userId: string,
+    actorRole: RoleName,
+    input: { name: string; phone: string; mfaEnabled?: boolean }
+  ): UserRecord {
+    const usr = this.users.find((u) => u.id === userId);
+    if (!usr) throw new DomainError(404, "user.not_found", "User account not found");
+    const phoneConflict = this.users.find((u) => u.id !== userId && u.phone === input.phone);
+    if (phoneConflict) {
+      throw new DomainError(409, "user.phone_in_use", "This phone number is already linked to another account");
+    }
+    usr.name = input.name.trim();
+    usr.phone = input.phone.trim();
+    if (typeof input.mfaEnabled === "boolean") {
+      usr.mfaEnabled = input.mfaEnabled;
+    }
+    this.logAudit(
+      userId,
+      actorRole,
+      "profile.staff_updated",
+      "user",
+      usr.id,
+      `Updated profile contact details${typeof input.mfaEnabled === "boolean" ? ` (MFA: ${usr.mfaEnabled ? "on" : "off"})` : ""}`
+    );
+    return usr;
+  }
+
+  changeUserPassword(
+    userId: string,
+    actorRole: RoleName,
+    currentPassword: string,
+    newPassword: string
+  ): void {
+    const usr = this.users.find((u) => u.id === userId);
+    if (!usr) throw new DomainError(404, "user.not_found", "User account not found");
+    if (!verifyPassword(currentPassword, usr.passwordHash)) {
+      throw new DomainError(400, "auth.invalid_current_password", "Current password is incorrect");
+    }
+    usr.passwordHash = hashPassword(newPassword);
+    this.logAudit(userId, actorRole, "auth.password_changed", "user", usr.id, "Updated account password");
+  }
+
+  getRoleProfileSummary(userId: string, role: RoleName) {
+    const recentActions = this.auditLogs
+      .filter((a) => a.actorId === userId)
+      .slice(0, 6)
+      .map((a) => ({
+        id: a.id,
+        action: a.action,
+        summary: a.summary,
+        createdAt: a.createdAt,
+      }));
+
+    if (role === "porter") {
+      const visitorsLogged = this.visitors.filter((v) => v.loggedBy === userId).length;
+      const activeVisitors = this.visitors.filter((v) => !v.timeOut).length;
+      const inspectionsLogged = this.inspections.filter((i) => i.inspectorId === userId).length;
+      const incidentsLogged = this.incidents.filter((i) => i.reportedBy === userId).length;
+      return {
+        station: "24/7 Front Desk · Kinshasha Avenue",
+        shiftPolicy: "8-hour staff session · Curfew enforcement at 20:00 GMT",
+        escalationContacts: [
+          { label: "Duty Hostel Manager", name: "Abena Mensah", phone: "0244100001" },
+          { label: "Finance & Accounts Desk", name: "Kojo Boateng", phone: "0244100002" },
+          { label: "Ghana Emergency (Police / Fire / Ambulance)", name: "National Dispatch", phone: "112" },
+        ],
+        metrics: [
+          { label: "Visitors Signed In", value: String(visitorsLogged) },
+          { label: "On Premises Now", value: String(activeVisitors) },
+          { label: "Inspections Filed", value: String(inspectionsLogged) },
+          { label: "Incidents Logged", value: String(incidentsLogged) },
+        ],
+        recentActions,
+      };
+    }
+
+    if (role === "manager") {
+      const paymentsDecided = this.payments.filter((p) => p.decidedBy === userId).length;
+      const bookingsDecided = this.bookings.filter((b) => b.decidedBy === userId).length;
+      const expensesRecorded = this.expenses.filter((e) => e.recordedBy === userId).length;
+      const pendingPayments = this.payments.filter((p) => p.decision === "pending").length;
+      return {
+        station: "Operations & Admissions Office · Kinshasha Avenue",
+        shiftPolicy: "BR-04 Separation of Duties active: cannot approve self-recorded payments",
+        metrics: [
+          { label: "Payments Decided", value: String(paymentsDecided) },
+          { label: "Bookings Reviewed", value: String(bookingsDecided) },
+          { label: "Expenses Recorded", value: String(expensesRecorded) },
+          { label: "Pending Queue", value: String(pendingPayments) },
+        ],
+        recentActions,
+      };
+    }
+
+    if (role === "owner") {
+      const expensesDecided = this.expenses.filter((e) => e.approvedBy === userId).length;
+      const refundsDecided = this.refunds.filter((r) => r.approvedBy === userId).length;
+      const pendingApprovals =
+        this.expenses.filter((e) => e.status === "pending").length +
+        this.refunds.filter((r) => r.status === "pending").length;
+      return {
+        station: "Executive Oversight · Tewu Hospitality",
+        shiftPolicy: "Final sign-off authority for expenses, refunds, and semester fee schedules",
+        metrics: [
+          { label: "Expenses Decided", value: String(expensesDecided) },
+          { label: "Refunds Decided", value: String(refundsDecided) },
+          { label: "Pending Approvals", value: String(pendingApprovals) },
+          { label: "Total Rooms", value: String(this.rooms.length) },
+        ],
+        recentActions,
+      };
+    }
+
+    if (role === "laundry_staff") {
+      const processed = this.laundryRequests.filter((l) => l.status === "collected").length;
+      const activeQueue = this.laundryRequests.filter((l) => l.status !== "collected").length;
+      const addOnCharges = this.invoices
+        .flatMap((inv) => inv.lines)
+        .filter((line) => line.kind === "laundry" && line.createdBy === userId).length;
+      return {
+        station: "On-Site Laundry Desk · Ground Floor",
+        shiftPolicy: "Scoped strictly to wash batches, bag tags, and laundry add-on billing",
+        metrics: [
+          { label: "Batches Handled", value: String(processed) },
+          { label: "Active Wash Queue", value: String(activeQueue) },
+          { label: "Add-On Charges Posted", value: String(addOnCharges) },
+          { label: "Total Requests", value: String(this.laundryRequests.length) },
+        ],
+        recentActions,
+      };
+    }
+
+    if (role === "super_admin") {
+      const activeUsers = this.users.filter((u) => u.status === "active").length;
+      const openDsrs = this.dataRequests.filter((d) => d.status !== "completed" && d.status !== "declined").length;
+      return {
+        station: "System Governance & Compliance · Act 843",
+        shiftPolicy: "MFA enforced · Self-suspension guard active · Immutable audit trail",
+        metrics: [
+          { label: "Active Accounts", value: String(activeUsers) },
+          { label: "Open Act 843 DSRs", value: String(openDsrs) },
+          { label: "Audit Entries", value: String(this.auditLogs.length) },
+          { label: "Allocation Mode", value: this.settings.allocationMode === "manager_assigns" ? "Manager" : "Student" },
+        ],
+        recentActions,
+      };
+    }
+
+    return {
+      station: "Resident Account",
+      shiftPolicy: "Standard resident session",
+      metrics: [],
+      recentActions,
+    };
+  }
+
   createComplaint(
     studentId: string,
     userId: string,
@@ -2422,6 +2663,10 @@ export const tewuEngine: TewuEngine =
   typeof existingEngine.decideExpense === "function" &&
   typeof existingEngine.createStaffUser === "function" &&
   typeof existingEngine.createWalkInLaundry === "function" &&
-  typeof existingEngine.addLaundryInvoiceLine === "function"
+  typeof existingEngine.addLaundryInvoiceLine === "function" &&
+  typeof existingEngine.getRoomGender === "function" &&
+  typeof existingEngine.changeUserPassword === "function" &&
+  typeof existingEngine.getRoleProfileSummary === "function" &&
+  typeof existingEngine.updateBookingPeriod === "function"
     ? existingEngine
     : (globalForEngine.__tewuEngine = new TewuEngine());

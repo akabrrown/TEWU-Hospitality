@@ -3,11 +3,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Tewu Hospitality — Student Hostel Management System",
-    template: "%s | Tewu Hospitality HMS",
+    default: "Tewu Hospitality | Student Residence in Accra",
+    template: "%s | Tewu Hospitality",
   },
   description:
-    "Apply for accommodation, view live bed availability, pay via Mobile Money, and manage hostel operations at Tewu Hospitality.",
+    "Book a room, check open beds, and pay by Mobile Money at Tewu Hospitality on Kinshasha Avenue, Accra.",
   manifest: "/manifest.webmanifest",
 };
 

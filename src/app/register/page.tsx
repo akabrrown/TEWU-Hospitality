@@ -32,6 +32,7 @@ const STEPS = [
 
 type RegisterFormState = {
   fullName: string;
+  gender: "" | "male" | "female";
   email: string;
   phone: string;
   password: string;
@@ -55,6 +56,7 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState<RegisterFormState>({
     fullName: "",
+    gender: "",
     email: "",
     phone: "",
     password: "",
@@ -117,7 +119,7 @@ export default function RegisterPage() {
   function nextStep() {
     setError(null);
     if (step === 1) {
-      if (validateFields(["fullName", "email", "phone", "password"])) setStep(2);
+      if (validateFields(["fullName", "gender", "email", "phone", "password"])) setStep(2);
     } else if (step === 2) {
       if (validateFields(["institutionId", "programme", "studentNumber", "level"])) setStep(3);
     }
@@ -199,7 +201,7 @@ export default function RegisterPage() {
 
           <div className="space-y-0.5">
             <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#EBD2A4]">
-              TEWU HOSPITALITY · 2026/2027
+              TEWU HOSPITALITY · 2027/2028 · SEM 2
             </p>
             <h2 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
               Reserve your bed.
@@ -233,7 +235,7 @@ export default function RegisterPage() {
 
         <div className="relative z-10 space-y-4">
           <h2 className="font-heading text-3xl font-bold leading-[1.15]">
-            Reserve your bed for 2026/2027.
+            Reserve your bed for 2027/2028 · Sem 2.
           </h2>
           <ul className="space-y-2 text-sm text-white/90">
             <li className="flex items-center gap-2">
@@ -332,6 +334,42 @@ export default function RegisterPage() {
                     className={fieldInputClass(Boolean(fieldErrors.fullName))}
                   />
                   <FieldError id="fullName-err" message={fieldErrors.fullName} />
+                </div>
+
+                <div>
+                  <span className="block text-sm font-medium mb-1.5">
+                    Gender <span className="text-xs font-normal text-[#4B5955]">(for same-gender room placement)</span>
+                  </span>
+                  <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Gender">
+                    {(
+                      [
+                        { value: "female", label: "Female" },
+                        { value: "male", label: "Male" },
+                      ] as const
+                    ).map((opt) => {
+                      const active = form.gender === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => updateField("gender", opt.value)}
+                          onBlur={() => validateFields(["gender"])}
+                          className={`min-h-[44px] rounded-[10px] border px-4 text-sm font-semibold transition-all ${
+                            active
+                              ? "border-[#0E4A46] bg-[#0E4A46] text-white"
+                              : fieldErrors.gender
+                                ? "border-[#A32D2D] bg-[#FBEAEA]/40 text-[#1B2321]"
+                                : "border-[#DFD6C5] bg-white text-[#1B2321] hover:border-[#0E4A46]"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <FieldError id="gender-err" message={fieldErrors.gender} />
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">

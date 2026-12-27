@@ -223,7 +223,7 @@ export default async function StudentRoomPage() {
                           </p>
                           <p className="text-xs text-[#4B5955]">
                             {bed.state === "free"
-                              ? "Currently open — no roommate assigned yet."
+                              ? "Open bed. No roommate assigned yet."
                               : "Bed currently unavailable."}
                           </p>
                         </div>

@@ -248,7 +248,7 @@ export default async function StudentHomePage() {
                     <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
                     {allocation
                       ? `${formatAccraDate(allocation.startsOn)} – ${formatAccraDate(allocation.endsOn)}`
-                      : "2026/2027 Semester 1"}
+                      : "2027/2028 · Sem 2"}
                   </span>
                   <span>No auto-renewal · Re-apply each semester</span>
                 </div>
@@ -436,14 +436,14 @@ export default async function StudentHomePage() {
                 <span>Residence Notice</span>
               </p>
               <p className="font-heading text-sm font-bold">
-                2026/2027 Key Handover &amp; Check-In
+                2027/2028 Key Handover &amp; Check-In
               </p>
               <p className="text-xs text-white/85 leading-relaxed">
                 Bring your official QR receipt and student ID to the Kinshasha Avenue porter desk between 08:00 and 20:00 for instant key handover.
               </p>
               <div className="pt-1 flex items-center gap-3 text-xs text-[#EBD2A4]">
                 <BedDouble className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Need help? Call +233 24 410 0001</span>
+                <span>Client Service Desk: +233 27 559 9559</span>
               </div>
             </section>
           </div>

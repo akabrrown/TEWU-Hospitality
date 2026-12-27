@@ -13,10 +13,13 @@ export interface UserRecord {
   createdAt: string;
 }
 
+export type StudentGender = "male" | "female";
+
 export interface StudentRecord {
   id: string;
   userId: string;
   fullName: string;
+  gender: StudentGender;
   institutionId: string;
   institutionName: string;
   programme: string;

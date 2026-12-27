@@ -385,7 +385,7 @@ export default function PorterDeskOverviewPage() {
                 <div className="h-16 animate-pulse rounded-[12px] bg-[#F2ECE0]" />
               ) : openIncidents.length === 0 ? (
                 <p className="rounded-[12px] bg-[#E6F3EB] p-4 text-xs font-medium text-[#1E5936]">
-                  All clear — no open security or safety incidents.
+                  No open security or safety incidents.
                 </p>
               ) : (
                 <ul className="divide-y divide-[#F2ECE0]">
