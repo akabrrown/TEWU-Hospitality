@@ -37,6 +37,7 @@ export interface ManagerQuoteItem {
   quotedAmountPesewas?: number;
   quoteNote?: string;
   paymentReference?: string;
+  paymentProofUrl?: string;
   decisionReason?: string;
   submittedAt: string;
   allocation?: {
@@ -487,14 +488,29 @@ export function QuoteAllocationConsole({
                         Sent note: {q.quoteNote}
                       </p>
                     )}
+                    {q.paymentProofUrl && (
+                      <div className="sm:col-span-12 rounded-[10px] border border-[#D8E7E3] bg-[#F7FBFA] p-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0E4A46]">Proof of payment</p>
+                        <div className="mt-2 flex items-center gap-3">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={q.paymentProofUrl} alt={`Payment proof for ${q.quoteNo}`} className="h-20 w-20 rounded-[8px] border border-[#DFD6C5] object-cover bg-white" />
+                          <a href={q.paymentProofUrl} target="_blank" rel="noreferrer" className="text-xs font-semibold text-[#0E4A46] underline underline-offset-4">View full proof</a>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
                 {q.status === "paid_confirmed" && !q.allocation && (
-                  <div className="border-t border-[#F2ECE0] pt-4 flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-xs text-[#2F7D4F] font-medium">
-                      Bank payment confirmed (Ref: <strong>{q.paymentReference}</strong>). Assign a gender-matched room &amp; bed.
-                    </p>
+                  <div className="border-t border-[#F2ECE0] pt-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <p className="text-xs text-[#2F7D4F] font-medium">
+                        Bank payment confirmed (Ref: <strong>{q.paymentReference}</strong>). Assign a gender-matched room &amp; bed.
+                      </p>
+                    {q.paymentProofUrl && (
+                      <a href={q.paymentProofUrl} target="_blank" rel="noreferrer" className="text-xs font-semibold text-[#0E4A46] underline underline-offset-4">View payment proof</a>
+                    )}
+                    </div>
                     <button
                       type="button"
                       disabled={busy}

@@ -50,6 +50,7 @@ export default async function StudentApplyPage() {
                 quotedAmountPesewas: latestQuote.quotedAmountPesewas,
                 quoteNote: latestQuote.quoteNote,
                 paymentReference: latestQuote.paymentReference,
+                paymentProofUrl: latestQuote.paymentProofUrl,
                 decisionReason: latestQuote.decisionReason,
                 submittedAt: latestQuote.submittedAt,
                 allocation: latestQuote.allocation

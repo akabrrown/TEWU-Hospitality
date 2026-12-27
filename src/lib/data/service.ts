@@ -853,9 +853,9 @@ export async function svcResetSemesterBookings(actorId: string, actorRole: RoleN
   throw new DomainError(501, "feature.live_only", "Resetting semester bookings is currently available in live mode only.");
 }
 
-export async function svcSubmitQuotePaymentReference(bookingId: string, studentUserId: string, paymentReference: string, host?: string | null) {
+export async function svcSubmitQuotePaymentReference(bookingId: string, studentUserId: string, paymentReference: string, paymentProofUrl?: string, host?: string | null) {
   if (isLiveMode(host)) {
-    return liveSubmitQuotePaymentReference(bookingId, studentUserId, paymentReference);
+    return liveSubmitQuotePaymentReference(bookingId, studentUserId, paymentReference, paymentProofUrl);
   }
   throw new DomainError(501, "feature.live_only", "Submitting payment reference is currently available in live mode only.");
 }

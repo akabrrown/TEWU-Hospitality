@@ -39,6 +39,7 @@ interface ExistingQuote {
   quotedAmountPesewas?: number;
   quoteNote?: string;
   paymentReference?: string;
+  paymentProofUrl?: string;
   decisionReason?: string;
   submittedAt: string;
   allocation?: {
@@ -102,6 +103,7 @@ export function RequestQuoteForm({
   const [submitting, setSubmitting] = useState(false);
   const [submittedQuote, setSubmittedQuote] = useState<ExistingQuote | null>(existingQuote);
   const [paymentRef, setPaymentRef] = useState(existingQuote?.paymentReference ?? "");
+  const [paymentProofUrl, setPaymentProofUrl] = useState(existingQuote?.paymentProofUrl ?? "");
   const [submittingRef, setSubmittingRef] = useState(false);
   const [refMsg, setRefMsg] = useState<string | null>(null);
 
@@ -277,48 +279,76 @@ export function RequestQuoteForm({
               {(submittedQuote.status === "quoted" || submittedQuote.status === "approved" || submittedQuote.status === "quote_requested" || submittedQuote.status === "submitted") && (
                 <div className="rounded-[12px] border border-[#DFD6C5] bg-white p-4 space-y-3">
                   <div>
-                    <p className="text-sm font-semibold text-[#1B2321]">I’ve paid — submit bank reference</p>
+                    <p className="text-sm font-semibold text-[#1B2321]">I’ve paid — submit bank reference & proof</p>
                     <p className="text-xs text-[#4B5955] mt-1">
-                      After bank transfer/branch deposit, enter your reference here so management can confirm and allocate your room.
+                      After bank transfer/branch deposit, enter your reference and upload a screenshot/photo of the payment proof so management can confirm and allocate your room.
                     </p>
                   </div>
                   {refMsg && <p role="status" className="text-xs font-medium text-[#2F7D4F]">{refMsg}</p>}
-                  <div className="flex flex-col gap-2 sm:flex-row">
+                  <div className="grid gap-3">
                     <input
                       value={paymentRef}
                       onChange={(e) => setPaymentRef(e.target.value)}
                       placeholder="e.g. bank transfer / teller reference"
-                      className="min-h-[44px] flex-1 rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-3.5 text-sm"
+                      className="min-h-[44px] w-full rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-3.5 text-sm"
                     />
-                    <button
-                      type="button"
-                      disabled={submittingRef}
-                      onClick={async () => {
-                        setRefMsg(null);
-                        setError(null);
-                        const ref = paymentRef.trim();
-                        if (ref.length < 3) { setError("Enter a valid payment reference (at least 3 characters)."); return; }
-                        setSubmittingRef(true);
-                        try {
-                          const res = await fetch(`/api/v1/quotes/${submittedQuote.id}/submit-payment`, {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ paymentReference: ref }),
-                          });
-                          const json = await res.json();
-                          if (!res.ok) { setError(json.detail ?? "Could not submit payment reference."); return; }
-                          setSubmittedQuote({ ...submittedQuote, paymentReference: ref });
-                          setRefMsg("Payment reference submitted. Management will confirm your payment.");
-                        } catch {
-                          setError("Network error while submitting payment reference.");
-                        } finally {
-                          setSubmittingRef(false);
-                        }
-                      }}
-                      className="min-h-[44px] rounded-full bg-[#0E4A46] px-5 text-sm font-semibold text-white hover:bg-[#0A3835] disabled:opacity-60"
-                    >
-                      {submittingRef ? "Submitting..." : "Submit reference"}
-                    </button>
+                    <div className="space-y-2">
+                      <label className="block text-xs font-semibold text-[#1B2321]">Proof of payment (image, max 1.5MB)</label>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          if (file.size > 1_500_000) { setError("Payment proof image must be 1.5MB or smaller."); e.target.value = ""; return; }
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            const result = typeof reader.result === "string" ? reader.result : "";
+                            setPaymentProofUrl(result);
+                          };
+                          reader.readAsDataURL(file);
+                        }}
+                        className="block w-full text-xs text-[#4B5955] file:mr-3 file:rounded-full file:border-0 file:bg-[#EAF4F2] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#0E4A46]"
+                      />
+                      {paymentProofUrl && (
+                        <div className="flex items-center gap-3">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={paymentProofUrl} alt="Payment proof preview" className="h-20 w-20 rounded-[10px] border border-[#DFD6C5] object-cover bg-[#FAF6EF]" />
+                          <span className="text-[11px] text-[#4B5955]">Proof attached. You can replace it before/after submitting.</span>
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <button
+                        type="button"
+                        disabled={submittingRef}
+                        onClick={async () => {
+                          setRefMsg(null);
+                          setError(null);
+                          const ref = paymentRef.trim();
+                          if (ref.length < 3) { setError("Enter a valid payment reference (at least 3 characters)."); return; }
+                          setSubmittingRef(true);
+                          try {
+                            const res = await fetch(`/api/v1/quotes/${submittedQuote.id}/submit-payment`, {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ paymentReference: ref, paymentProofUrl: paymentProofUrl || undefined }),
+                            });
+                            const json = await res.json();
+                            if (!res.ok) { setError(json.detail ?? "Could not submit payment reference."); return; }
+                            setSubmittedQuote({ ...submittedQuote, paymentReference: ref, paymentProofUrl: paymentProofUrl || submittedQuote.paymentProofUrl });
+                            setRefMsg("Payment reference/proof submitted. Management will confirm your payment.");
+                          } catch {
+                            setError("Network error while submitting payment reference.");
+                          } finally {
+                            setSubmittingRef(false);
+                          }
+                        }}
+                        className="min-h-[44px] rounded-full bg-[#0E4A46] px-5 text-sm font-semibold text-white hover:bg-[#0A3835] disabled:opacity-60"
+                      >
+                        {submittingRef ? "Submitting..." : "Submit reference & proof"}
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}

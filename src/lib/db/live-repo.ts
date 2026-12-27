@@ -626,6 +626,8 @@ export interface EnrichedQuoteView {
   quoteNote?: string;
   quoteSentAt?: string;
   paymentReference?: string;
+  paymentProofUrl?: string;
+  paymentProofSubmittedAt?: string;
   paymentVerifiedAt?: string;
   decisionReason?: string;
   submittedAt: string;
@@ -730,6 +732,8 @@ export async function liveListQuotes(filterStudentId?: string): Promise<Enriched
     quote_note: string | null;
     quote_sent_at: Date | null;
     payment_reference: string | null;
+    payment_proof_url: string | null;
+    payment_proof_submitted_at: Date | null;
     payment_verified_at: Date | null;
     decision_reason: string | null;
     submitted_at: Date | null;
@@ -743,7 +747,7 @@ export async function liveListQuotes(filterStudentId?: string): Promise<Enriched
     SELECT
       bk.id, bk.booking_no, bk.quote_no, bk.flow_type, bk.student_id,
       bk.status, bk.preferences, bk.price_snapshot_pesewas, bk.quoted_amount_pesewas,
-      bk.quote_note, bk.quote_sent_at, bk.payment_reference, bk.payment_verified_at,
+      bk.quote_note, bk.quote_sent_at, bk.payment_reference, bk.payment_proof_url, bk.payment_proof_submitted_at, bk.payment_verified_at,
       bk.decision_reason, bk.submitted_at, bk.created_at,
       s.full_name AS student_name, s.gender, s.student_number,
       u.phone AS student_phone, u.email AS student_email,
@@ -784,6 +788,8 @@ export async function liveListQuotes(filterStudentId?: string): Promise<Enriched
     quoteNote: r.quote_note ?? undefined,
     quoteSentAt: r.quote_sent_at?.toISOString(),
     paymentReference: r.payment_reference ?? undefined,
+    paymentProofUrl: r.payment_proof_url ?? undefined,
+    paymentProofSubmittedAt: r.payment_proof_submitted_at?.toISOString(),
     paymentVerifiedAt: r.payment_verified_at?.toISOString(),
     decisionReason: r.decision_reason ?? undefined,
     submittedAt: (r.submitted_at ?? r.created_at).toISOString(),
@@ -2014,28 +2020,32 @@ export async function liveResetSemesterBookings(
 export async function liveSubmitQuotePaymentReference(
   bookingId: string,
   studentUserId: string,
-  paymentReference: string
+  paymentReference: string,
+  paymentProofUrl?: string
 ) {
   const pool = requirePool();
   try {
-    const res = await pool.query<{ id: string; payment_reference: string | null; status: BookingStatus }>(
+    const proof = paymentProofUrl?.trim() || null;
+    const res = await pool.query<{ id: string; payment_reference: string | null; payment_proof_url: string | null; status: BookingStatus }>(
       `UPDATE bookings bk
        SET payment_reference = $2,
+           payment_proof_url = COALESCE($4, bk.payment_proof_url),
+           payment_proof_submitted_at = CASE WHEN $4 IS NOT NULL THEN now() ELSE bk.payment_proof_submitted_at END,
            updated_at = now()
        FROM students s
        WHERE bk.id = $1
          AND bk.student_id = s.id
          AND s.user_id = $3
          AND bk.status IN ('quoted','approved','quote_requested','submitted')
-       RETURNING bk.id, bk.payment_reference, bk.status`,
-      [bookingId, paymentReference.trim(), studentUserId]
+       RETURNING bk.id, bk.payment_reference, bk.payment_proof_url, bk.status`,
+      [bookingId, paymentReference.trim(), studentUserId, proof]
     );
     const row = res.rows[0];
     if (!row) throw new DomainError(404, "quote.not_found", "Quote not found or not ready for payment reference.");
     await pool.query(
       `INSERT INTO activity_logs (actor_id, actor_role, action, object_type, object_id, new_values)
-       VALUES ($1, 'student', 'quote.payment_reference_submitted', 'booking', $2::text, jsonb_build_object('reference', $3::text))`,
-      [studentUserId, bookingId, paymentReference.trim()]
+       VALUES ($1, 'student', 'quote.payment_reference_submitted', 'booking', $2::text, jsonb_build_object('reference', $3::text, 'hasProof', $4::boolean))`,
+      [studentUserId, bookingId, paymentReference.trim(), Boolean(proof)]
     );
     return row;
   } catch (err) {
