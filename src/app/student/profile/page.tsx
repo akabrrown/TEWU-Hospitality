@@ -169,7 +169,7 @@ export default function StudentProfilePage() {
               Profile, Security &amp; Stay Record
             </h1>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <Link
               href="/student/announcements"
               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#DFD6C5] bg-white px-4 text-xs font-semibold text-[#1B2321] hover:border-[#0E4A46]"
@@ -346,7 +346,7 @@ export default function StudentProfilePage() {
             <div className="lg:col-span-5 space-y-5">
               {/* Academic & Verified Identity Card */}
               {data?.student && (
-                <section className="rounded-[14px] border border-[#DFD6C5] bg-white p-5 space-y-3 text-sm">
+                <section className="rounded-[14px] border border-[#DFD6C5] bg-white p-5 space-y-3 text-sm overflow-hidden">
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="font-heading text-sm font-bold text-[#0E4A46]">
                       Verified Identity &amp; Academic Record
@@ -427,12 +427,12 @@ export default function StudentProfilePage() {
                 {data?.stay ? (
                   <div className="space-y-1.5 text-xs">
                     <p className="font-semibold text-[#1B2321]">
-                      Room {data.stay.roomNumber} · {data.stay.bedNumber}
+                      Room {data.stay.roomNumber} · Bed {data.stay.bedNumber}
                     </p>
                     <p className="text-[#4B5955]">
                       {data.stay.floor} · {data.stay.semester}
                     </p>
-                    <div className="pt-1 flex items-center justify-between">
+                    <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
                       <StatusChip label={data.stay.status} tone="teal" />
                       <Link
                         href="/student/room"
