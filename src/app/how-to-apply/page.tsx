@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BedDouble, Building2, CheckCircle2, CreditCard, FileText, UserPlus } from "lucide-react";
+import { EditorialHeader } from "@/components/home/editorial-header";
 import { SiteFooter } from "@/components/ui/footer";
 
 export const metadata: Metadata = {
@@ -47,7 +48,7 @@ const STEPS = [
     number: "02",
     title: "Request a room quote",
     description:
-      "Choose your preferred room type and floor, then submit a quote request. You’ll see your request status in your student dashboard.",
+      "Choose your preferred room type and floor, then submit a quote request. You'll see your request status in your student dashboard.",
     href: "/rooms",
     cta: "View rooms",
     icon: FileText,
@@ -65,7 +66,7 @@ const STEPS = [
     number: "04",
     title: "Get your room & bed allocation",
     description:
-      "After payment is confirmed, management allocates your room and bed (same-gender room policy applies). You’ll see your assigned room in your dashboard and can check in at the porter desk.",
+      "After payment is confirmed, management allocates your room and bed (same-gender room policy applies). You'll see your assigned room in your dashboard and can check in at the porter desk.",
     href: "/login",
     cta: "Sign in to dashboard",
     icon: BedDouble,
@@ -75,6 +76,7 @@ const STEPS = [
 export default function HowToApplyPage() {
   return (
     <main id="main-content" className="min-h-screen bg-[#FAF6EF] text-[#1B2321]">
+      <EditorialHeader />
       <section className="border-b border-[#DFD6C5] bg-[#0E4A46] text-white">
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-18">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D7EAE7]">How to apply</p>
@@ -82,7 +84,7 @@ export default function HowToApplyPage() {
             Apply for a room in 4 clear steps
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-[#E6F2F0] sm:text-base">
-            From account creation to room allocation. Follow the steps below — your dashboard will show your progress after you sign in.
+            From account creation to room allocation. Follow the steps below - your dashboard will show your progress after you sign in.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link href="/register" className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#F4E7D3] px-6 text-sm font-semibold text-[#0E4A46] hover:bg-white">
