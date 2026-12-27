@@ -18,6 +18,11 @@ export default function AdminSettingsPage() {
 
   const [resetConfirm, setResetConfirm] = useState("");
   const [resetReason, setResetReason] = useState("");
+  const [semesters, setSemesters] = useState<Array<{id:string;name:string;status:string;startsOn:string;endsOn:string;academicYear:string;bookingCount:number;allocationCount:number}>>([]);
+  const [rolloverMsg, setRolloverMsg] = useState<string | null>(null);
+  const [rolloverBusy, setRolloverBusy] = useState(false);
+  const [rollover, setRollover] = useState({ academicYearLabel: "", semesterName: "", startsOn: "", endsOn: "", applicationOpensAt: "", applicationClosesAt: "" });
+  useEffect(() => { void loadSemesters(); }, []);
   const [resetBusy, setResetBusy] = useState(false);
   const [resetMsg, setResetMsg] = useState<string | null>(null);
   const [form, setForm] = useState({
@@ -97,6 +102,36 @@ export default function AdminSettingsPage() {
       setFieldErrors({});
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function loadSemesters() {
+    try {
+      const res = await fetch("/api/v1/semesters");
+      const json = await res.json();
+      if (res.ok && Array.isArray(json.data)) setSemesters(json.data);
+    } catch {}
+  }
+
+  async function handleRollover(e: React.FormEvent) {
+    e.preventDefault();
+    setRolloverMsg(null); setError(null);
+    setRolloverBusy(true);
+    try {
+      const res = await fetch("/api/v1/semesters/rollover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...rollover, closeCurrentBookings: true }),
+      });
+      const json = await res.json();
+      if (!res.ok) { setError(json.detail ?? "Could not roll over semester."); return; }
+      setRolloverMsg("Semester rollover complete. Previous semester was closed and its bookings were archived as completed. Past records remain visible.");
+      setRollover({ academicYearLabel: "", semesterName: "", startsOn: "", endsOn: "", applicationOpensAt: "", applicationClosesAt: "" });
+      await loadSemesters();
+    } catch {
+      setError("Network error while rolling over semester.");
+    } finally {
+      setRolloverBusy(false);
     }
   }
 
@@ -294,12 +329,52 @@ export default function AdminSettingsPage() {
           </button>
         </form>
 
+        <section className="rounded-[14px] border border-[#DFD6C5] bg-white p-5 space-y-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0E4A46]">Semester rollover (keeps history)</p>
+            <h2 className="mt-1 font-heading text-lg font-bold text-[#1B2321]">Close semester & open next</h2>
+            <p className="mt-1 text-xs text-[#4B5955]">Use this when a semester ends. It closes the current open semester, marks its active bookings/allocations as completed, and opens a new semester for new bookings. Past booking records remain stored and visible by semester.</p>
+          </div>
+          {rolloverMsg && <div role="status" className="rounded-[10px] border border-[#B9DFC8] bg-[#E6F3EB] px-4 py-2.5 text-sm text-[#1E5936]">{rolloverMsg}</div>}
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-[#1B2321]">Semester history</p>
+            <div className="overflow-auto">
+              <table className="w-full text-xs">
+                <thead><tr className="text-left text-[#4B5955] border-b border-[#F2ECE0]"><th className="py-2 pr-3">Academic year</th><th className="py-2 pr-3">Semester</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Dates</th><th className="py-2 pr-3">Bookings</th></tr></thead>
+                <tbody>
+                  {semesters.map((s) => (
+                    <tr key={s.id} className="border-b border-[#F8F4EE]">
+                      <td className="py-2 pr-3">{s.academicYear}</td>
+                      <td className="py-2 pr-3 font-medium text-[#1B2321]">{s.name}</td>
+                      <td className="py-2 pr-3">{s.status}</td>
+                      <td className="py-2 pr-3">{s.startsOn} → {s.endsOn}</td>
+                      <td className="py-2 pr-3">{s.bookingCount} bookings / {s.allocationCount} allocations</td>
+                    </tr>
+                  ))}
+                  {semesters.length === 0 && <tr><td className="py-2 text-[#4B5955]" colSpan={5}>No semester records loaded.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <form onSubmit={handleRollover} className="grid gap-3 sm:grid-cols-2">
+            <label className="block text-xs font-semibold text-[#1B2321]">Academic year<input value={rollover.academicYearLabel} onChange={(e)=>setRollover({...rollover, academicYearLabel:e.target.value})} className="mt-1 w-full min-h-[44px] rounded-[10px] border border-[#DFD6C5] px-3 text-sm" placeholder="2028/2029" required /></label>
+            <label className="block text-xs font-semibold text-[#1B2321]">Semester name<input value={rollover.semesterName} onChange={(e)=>setRollover({...rollover, semesterName:e.target.value})} className="mt-1 w-full min-h-[44px] rounded-[10px] border border-[#DFD6C5] px-3 text-sm" placeholder="Semester 1" required /></label>
+            <label className="block text-xs font-semibold text-[#1B2321]">Start date<input type="date" value={rollover.startsOn} onChange={(e)=>setRollover({...rollover, startsOn:e.target.value})} className="mt-1 w-full min-h-[44px] rounded-[10px] border border-[#DFD6C5] px-3 text-sm" required /></label>
+            <label className="block text-xs font-semibold text-[#1B2321]">End date<input type="date" value={rollover.endsOn} onChange={(e)=>setRollover({...rollover, endsOn:e.target.value})} className="mt-1 w-full min-h-[44px] rounded-[10px] border border-[#DFD6C5] px-3 text-sm" required /></label>
+            <label className="block text-xs font-semibold text-[#1B2321]">Application opens<input type="datetime-local" value={rollover.applicationOpensAt} onChange={(e)=>setRollover({...rollover, applicationOpensAt:e.target.value})} className="mt-1 w-full min-h-[44px] rounded-[10px] border border-[#DFD6C5] px-3 text-sm" required /></label>
+            <label className="block text-xs font-semibold text-[#1B2321]">Application closes<input type="datetime-local" value={rollover.applicationClosesAt} onChange={(e)=>setRollover({...rollover, applicationClosesAt:e.target.value})} className="mt-1 w-full min-h-[44px] rounded-[10px] border border-[#DFD6C5] px-3 text-sm" required /></label>
+            <div className="sm:col-span-2">
+              <button type="submit" disabled={rolloverBusy} className="min-h-[44px] rounded-full bg-[#0E4A46] px-5 text-sm font-semibold text-white hover:bg-[#0A3835] disabled:opacity-50">{rolloverBusy ? "Rolling over..." : "Close current semester & open new semester"}</button>
+            </div>
+          </form>
+        </section>
+
         <form onSubmit={handleResetBookings} className="rounded-[14px] border border-[#E8BDBD] bg-[#FFF8F8] p-5 space-y-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#A32D2D]">Danger zone</p>
             <h2 className="mt-1 font-heading text-lg font-bold text-[#8B2323]">Reset semester bookings</h2>
             <p className="mt-1 text-xs text-[#6B4A4A]">
-              Cancels active bookings/quotes and releases active allocations for the current semester. Use only when you need a clean booking slate. This action is audit-logged.
+              Cancels active bookings/quotes and releases active allocations for the current semester. Use only for cleanup. It does NOT open a new semester. Historical booking rows remain in the database; for normal end-of-semester rollover use the Semester rollover section above.
             </p>
           </div>
           {resetMsg && (

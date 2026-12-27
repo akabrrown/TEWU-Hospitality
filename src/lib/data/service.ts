@@ -32,6 +32,8 @@ import {
   liveEndAllocation,
   liveReassignAllocation,
   liveResetSemesterBookings,
+  liveListSemesters,
+  liveRolloverSemester,
   liveSubmitQuotePaymentReference,
   type EnrichedQuoteView,
 } from "@/lib/db/live-repo";
@@ -858,4 +860,15 @@ export async function svcSubmitQuotePaymentReference(bookingId: string, studentU
     return liveSubmitQuotePaymentReference(bookingId, studentUserId, paymentReference, paymentProofUrl);
   }
   throw new DomainError(501, "feature.live_only", "Submitting payment reference is currently available in live mode only.");
+}
+
+
+export async function svcListSemesters(host?: string | null) {
+  if (isLiveMode(host)) return liveListSemesters();
+  return [];
+}
+
+export async function svcRolloverSemester(input: { academicYearLabel: string; semesterName: string; startsOn: string; endsOn: string; applicationOpensAt: string; applicationClosesAt: string; actorId: string; actorRole: import("@/lib/auth/permissions").RoleName; closeCurrentBookings?: boolean; }, host?: string | null) {
+  if (isLiveMode(host)) return liveRolloverSemester(input);
+  throw new DomainError(501, "feature.live_only", "Semester rollover is available in live mode only.");
 }

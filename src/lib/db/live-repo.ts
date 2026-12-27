@@ -2052,3 +2052,87 @@ export async function liveSubmitQuotePaymentReference(
     mapPgError(err);
   }
 }
+
+
+export async function liveListSemesters() {
+  const pool = requirePool();
+  const hostel = await pool.query<{ id: string }>(`SELECT id FROM hostels ORDER BY created_at LIMIT 1`);
+  if (!hostel.rows[0]) return [];
+  const res = await pool.query<{
+    id: string; name: string; status: string; starts_on: Date; ends_on: Date;
+    academic_year: string; booking_count: string; allocation_count: string;
+  }>(`
+    SELECT s.id, s.name, s.status, s.starts_on, s.ends_on, ay.label AS academic_year,
+      (SELECT COUNT(*)::text FROM bookings b WHERE b.semester_id = s.id) AS booking_count,
+      (SELECT COUNT(*)::text FROM allocations a WHERE a.semester_id = s.id) AS allocation_count
+    FROM semesters s
+    JOIN academic_years ay ON ay.id = s.academic_year_id
+    WHERE ay.hostel_id = $1
+    ORDER BY s.starts_on DESC, s.created_at DESC
+  `, [hostel.rows[0].id]);
+  return res.rows.map((r) => ({
+    id: r.id, name: r.name, status: r.status,
+    startsOn: r.starts_on.toISOString().slice(0, 10),
+    endsOn: r.ends_on.toISOString().slice(0, 10),
+    academicYear: r.academic_year,
+    bookingCount: Number(r.booking_count),
+    allocationCount: Number(r.allocation_count),
+  }));
+}
+
+export async function liveRolloverSemester(input: {
+  academicYearLabel: string; semesterName: string; startsOn: string; endsOn: string;
+  applicationOpensAt: string; applicationClosesAt: string; actorId: string; actorRole: RoleName; closeCurrentBookings?: boolean;
+}) {
+  const pool = requirePool();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const hostel = await client.query<{ id: string }>(`SELECT id FROM hostels ORDER BY created_at LIMIT 1`);
+    if (!hostel.rows[0]) throw new DomainError(503, "db.not_seeded", "Hostel not initialized.");
+    const hostelId = hostel.rows[0].id;
+    const prev = await client.query<{ id: string; name: string }>(
+      `SELECT s.id, s.name FROM semesters s JOIN academic_years ay ON ay.id = s.academic_year_id
+       WHERE ay.hostel_id = $1 AND s.status = 'open' ORDER BY s.starts_on DESC LIMIT 1`,
+      [hostelId]
+    );
+    if (prev.rows[0]) {
+      await client.query(`UPDATE semesters SET status = 'closed', updated_at = now() WHERE id = $1`, [prev.rows[0].id]);
+      if (input.closeCurrentBookings !== false) {
+        await client.query(`UPDATE allocations SET status = 'ended', updated_at = now(), checked_out_at = COALESCE(checked_out_at, now())
+           WHERE semester_id = $1 AND status IN ('held','confirmed','active')`, [prev.rows[0].id]);
+        await client.query(`UPDATE bookings SET status = 'completed', updated_at = now(), decision_reason = COALESCE(decision_reason, 'Semester closed (rollover)')
+           WHERE semester_id = $1 AND status IN ('approved','paid_confirmed','allocated','active','quoted','quote_requested','submitted')`, [prev.rows[0].id]);
+      }
+    }
+    const ay = await client.query<{ id: string }>(
+      `INSERT INTO academic_years (hostel_id, label, starts_on, ends_on, status)
+       VALUES ($1,$2,$3::date,$4::date,'active')
+       ON CONFLICT (hostel_id, label) DO UPDATE SET status='active', updated_at=now() RETURNING id`,
+      [hostelId, input.academicYearLabel.trim(), input.startsOn, input.endsOn]
+    );
+    const sem = await client.query<{ id: string }>(
+      `INSERT INTO semesters (academic_year_id, name, starts_on, ends_on, application_opens_at, application_closes_at, status)
+       VALUES ($1,$2,$3::date,$4::date,$5::timestamptz,$6::timestamptz,'open') RETURNING id`,
+      [ay.rows[0]!.id, input.semesterName.trim(), input.startsOn, input.endsOn, input.applicationOpensAt, input.applicationClosesAt]
+    );
+    await client.query(
+      `INSERT INTO system_settings (key, value, updated_at)
+       VALUES ('active_academic_year', to_jsonb($1::text), now()), ('active_semester_label', to_jsonb($2::text), now())
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+      [input.academicYearLabel.trim(), input.semesterName.trim()]
+    );
+    await client.query(
+      `INSERT INTO activity_logs (actor_id, actor_role, action, object_type, object_id, new_values)
+       VALUES ($1,$2,'semester.rolled_over','semester',$3::text,jsonb_build_object('previousSemesterId',$4::text,'newSemesterName',$5::text,'academicYear',$6::text))`,
+      [input.actorId, input.actorRole, sem.rows[0]!.id, prev.rows[0]?.id ?? null, input.semesterName.trim(), input.academicYearLabel.trim()]
+    );
+    await client.query("COMMIT");
+    return { previousSemesterId: prev.rows[0]?.id ?? null, newSemesterId: sem.rows[0]!.id };
+  } catch (err) {
+    await client.query("ROLLBACK");
+    mapPgError(err);
+  } finally {
+    client.release();
+  }
+}
