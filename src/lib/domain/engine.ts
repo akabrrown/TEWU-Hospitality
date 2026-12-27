@@ -290,7 +290,10 @@ export class TewuEngine {
     }
 
     // 2. Seed 6 role accounts + 5 demo students
-    const defaultPwd = hashPassword("Tewu@2026");
+    // No hardcoded demo password in source. For local in-memory seeding only:
+    // set DEMO_SEED_PASSWORD in local env if you need deterministic demo logins.
+    const seedPwd = process.env.DEMO_SEED_PASSWORD?.trim() || crypto.randomBytes(24).toString("hex");
+    const defaultPwd = hashPassword(seedPwd);
     const staffUsers: Omit<UserRecord, "passwordHash" | "createdAt">[] = [
       {
         id: "usr-manager-1",
