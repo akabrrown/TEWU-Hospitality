@@ -251,14 +251,14 @@ export default function LandingPage() {
           <div className="grid gap-4 md:grid-cols-12">
             <figure className="md:col-span-7 relative aspect-[16/11] md:aspect-auto md:min-h-[440px] overflow-hidden rounded-[16px] bg-[#F2ECE0]">
               <Image
-                src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=85"
-                alt="Quiet study lounge with fiber Wi-Fi"
+                src="/images/rooms/corridor-main.jpg"
+                alt="Illuminated marble residence corridor with LED cove lighting at Tewu Hospitality"
                 fill
                 sizes="(max-width: 768px) 100vw, 58vw"
                 className="object-cover"
               />
               <figcaption className="absolute bottom-4 left-4 rounded-full bg-[#FAF6EF]/95 px-3.5 py-1.5 text-xs font-semibold text-[#1B2321]">
-                Study lounge · Fiber Wi-Fi
+                LED-lit corridors · Fiber Wi-Fi
               </figcaption>
             </figure>
 

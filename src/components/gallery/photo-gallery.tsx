@@ -66,9 +66,16 @@ const PHOTOS: GalleryPhoto[] = [
   },
   {
     id: "sp-1",
-    url: "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=85",
-    title: "Study Corridor & Lounge",
-    caption: "Fiber Wi-Fi and standby generator power",
+    url: "/images/rooms/corridor-main.jpg",
+    title: "Residence Corridor · Daytime",
+    caption: "Marble-tiled hallways with signature emerald LED cove lighting and fiber Wi-Fi",
+    category: "spaces",
+  },
+  {
+    id: "sp-3",
+    url: "/images/rooms/corridor-evening.jpg",
+    title: "Residence Corridor · Evening Ambient",
+    caption: "24/7 illuminated emerald cove lighting backed by standby generator",
     category: "spaces",
   },
   {
