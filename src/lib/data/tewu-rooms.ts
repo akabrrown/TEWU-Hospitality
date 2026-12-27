@@ -51,7 +51,14 @@ export const ROOM_CATEGORIES: RoomCategorySpec[] = [
     depositPesewas: 50_000,
     minCheckinPesewas: 500_000,
     description: "Shared two-bed room with individual study desks, wardrobes, and ensuite bath.",
-    amenities: ["2 individual beds", "Study desks", "Wardrobes", "Ensuite bathroom", "High-speed Wi-Fi", "Underground car park"],
+    amenities: [
+      "2 individual beds",
+      "Study desks & wardrobes",
+      "Ensuite bathroom",
+      "Big stand-alone kitchen access",
+      "Elevator & conference room",
+      "Underground car park",
+    ],
   },
   {
     id: "cat-1in1-std",
@@ -66,7 +73,14 @@ export const ROOM_CATEGORIES: RoomCategorySpec[] = [
     depositPesewas: 50_000,
     minCheckinPesewas: 750_000,
     description: "Private single-occupancy room on lower floors with full study setup and ensuite bath.",
-    amenities: ["Private bed", "Dedicated desk", "Wardrobe", "Ensuite bathroom", "Quiet lower-floor wing", "Underground car park"],
+    amenities: [
+      "Private bed & dedicated desk",
+      "Walnut wardrobe & AC",
+      "Ensuite bathroom",
+      "Big stand-alone kitchen access",
+      "Elevator & conference room",
+      "Underground car park",
+    ],
   },
   {
     id: "cat-2in1-kit",
@@ -81,7 +95,14 @@ export const ROOM_CATEGORIES: RoomCategorySpec[] = [
     depositPesewas: 50_000,
     minCheckinPesewas: 750_000,
     description: "Shared two-bed room on upper floors equipped with a private kitchenette.",
-    amenities: ["2 individual beds", "Private kitchenette", "Study desks", "Ensuite bathroom", "Upper-floor views", "Underground car park"],
+    amenities: [
+      "2 individual beds",
+      "Private kitchenette",
+      "Ensuite bathroom",
+      "Elevator & conference room",
+      "Big stand-alone kitchen access",
+      "Underground car park",
+    ],
   },
   {
     id: "cat-1in1-kit",
@@ -96,7 +117,14 @@ export const ROOM_CATEGORIES: RoomCategorySpec[] = [
     depositPesewas: 50_000,
     minCheckinPesewas: 850_000,
     description: "Self-contained private studio room with kitchenette and ensuite bathroom.",
-    amenities: ["Private bed", "Private kitchenette", "Dedicated desk", "Ensuite bathroom", "Priority quiet zone", "Underground car park"],
+    amenities: [
+      "Private bed & dedicated desk",
+      "Private kitchenette",
+      "Ensuite bathroom",
+      "Elevator & conference room",
+      "Big stand-alone kitchen access",
+      "Underground car park",
+    ],
   },
   {
     id: "cat-2in1-big",
@@ -111,7 +139,14 @@ export const ROOM_CATEGORIES: RoomCategorySpec[] = [
     depositPesewas: 50_000,
     minCheckinPesewas: 850_000,
     description: "Oversized two-bed suite on the 4th and 5th floors with expanded living space and kitchenette.",
-    amenities: ["2 individual beds", "Expanded floor area", "Private kitchenette", "Dual study zone", "Ensuite bathroom", "Underground car park"],
+    amenities: [
+      "2 individual beds & expanded floor",
+      "Private kitchenette",
+      "Ensuite bathroom",
+      "Elevator & conference room",
+      "Big stand-alone kitchen access",
+      "Underground car park",
+    ],
   },
 ];
 
