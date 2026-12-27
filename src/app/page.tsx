@@ -14,28 +14,28 @@ const CATEGORY_META: Record<
   { url: string; alt: string; floorRange: string }
 > = {
   "2-in-1-standard": {
-    url: "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=900&q=80",
-    alt: "Two-bed shared room with study desks",
+    url: "/images/rooms/room-2in1-standard.jpg",
+    alt: "Tewu Hospitality 2 in 1 Standard room with twin walnut beds and marble tiles",
     floorRange: "Ground – 5th Floor",
   },
   "1-in-1-standard": {
-    url: "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=900&q=80",
-    alt: "Private single room with natural light",
+    url: "/images/rooms/room-1in1.jpg",
+    alt: "Tewu Hospitality 1 in 1 Standard private room with walnut wardrobe and AC",
     floorRange: "Ground & 1st Floor",
   },
   "2-in-1-standard-kitchen": {
-    url: "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=900&q=80",
-    alt: "Shared two-bed suite with private kitchen",
+    url: "/images/rooms/room-2in1-standard.jpg",
+    alt: "Tewu Hospitality 2 in 1 Standard suite with private kitchen",
     floorRange: "3rd – 5th Floor",
   },
   "1-in-1-standard-kitchen": {
-    url: "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=900&q=80",
-    alt: "Private studio room with kitchenette",
+    url: "/images/rooms/room-1in1.jpg",
+    alt: "Tewu Hospitality 1 in 1 Studio room with private kitchenette",
     floorRange: "3rd – 5th Floor",
   },
   "2-in-1-big-kitchen": {
-    url: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=900&q=80",
-    alt: "Spacious upper-floor two-bed suite with kitchen",
+    url: "/images/rooms/room-2in1-big.jpg",
+    alt: "Tewu Hospitality spacious 2 in 1 Big Room with marble floor and dual fans",
     floorRange: "4th & 5th Floor",
   },
 };
@@ -132,8 +132,8 @@ export default function LandingPage() {
           <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-6 relative aspect-[4/3] overflow-hidden rounded-[16px] bg-[#F2ECE0]">
               <Image
-                src="https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=1200&q=85"
-                alt="Sunlit residence room at Tewu Hospitality"
+                src="/images/rooms/room-2in1-big.jpg"
+                alt="Spacious student suite at Tewu Hospitality on Kinshasha Avenue"
                 fill
                 sizes="(max-width: 1024px) 100vw, 50vw"
                 className="object-cover"

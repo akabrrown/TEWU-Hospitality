@@ -112,8 +112,8 @@ export default function LoginPage() {
       {/* Mobile & Tablet Residence Photo Banner (< lg) */}
       <div className="relative lg:hidden h-[205px] sm:h-[240px] shrink-0 overflow-hidden bg-[#0E4A46] text-white">
         <Image
-          src="https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=1200&q=85"
-          alt="Sunlit student bedroom at Tewu Hospitality"
+          src="/images/rooms/room-1in1.jpg"
+          alt="Private student bedroom at Tewu Hospitality"
           fill
           priority
           sizes="100vw"
@@ -152,8 +152,8 @@ export default function LoginPage() {
       {/* Left Visual Column (Desktop lg+) */}
       <div className="relative hidden lg:flex lg:col-span-6 flex-col justify-between overflow-hidden bg-[#0E4A46] p-10 text-white">
         <Image
-          src="https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=1400&q=85"
-          alt="Sunlit student bedroom at Tewu Hospitality"
+          src="/images/rooms/room-1in1.jpg"
+          alt="Private student bedroom at Tewu Hospitality"
           fill
           priority
           sizes="50vw"

@@ -43,8 +43,8 @@ export default function AboutPage() {
             </div>
             <div className="hidden md:block md:col-span-4 relative overflow-hidden rounded-[16px] bg-[#F2ECE0]">
               <Image
-                src="https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=900&q=85"
-                alt="Sunlit single student bedroom"
+                src="/images/rooms/room-1in1.jpg"
+                alt="Private single student bedroom at Tewu Hospitality"
                 fill
                 sizes="33vw"
                 className="object-cover"

@@ -171,8 +171,8 @@ export default function RegisterPage() {
       {/* Mobile & Tablet Residence Photo Banner (< lg) */}
       <div className="relative lg:hidden h-[195px] sm:h-[230px] shrink-0 overflow-hidden bg-[#0E4A46] text-white">
         <Image
-          src="https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=1200&q=85"
-          alt="Bright student room at Tewu Hospitality"
+          src="/images/rooms/room-2in1-standard.jpg"
+          alt="Twin student room at Tewu Hospitality"
           fill
           priority
           sizes="100vw"
@@ -211,8 +211,8 @@ export default function RegisterPage() {
       {/* Left Visual Column (Desktop lg+) */}
       <div className="relative hidden lg:flex lg:col-span-5 flex-col justify-between overflow-hidden bg-[#0E4A46] p-10 text-white">
         <Image
-          src="https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=1400&q=85"
-          alt="Bright student room at Tewu Hospitality"
+          src="/images/rooms/room-2in1-standard.jpg"
+          alt="Twin student room at Tewu Hospitality"
           fill
           priority
           sizes="42vw"

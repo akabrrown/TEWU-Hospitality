@@ -20,16 +20,11 @@ import { VisitorPassCard } from "@/components/student/visitor-pass-card";
 import { formatAccraDate, formatAccraDateTime } from "@/lib/format";
 
 const ROOM_PHOTOS: Record<RoomCategorySlug, string> = {
-  "2-in-1-standard":
-    "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=1200&q=85",
-  "1-in-1-standard":
-    "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=1200&q=85",
-  "2-in-1-standard-kitchen":
-    "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=85",
-  "1-in-1-standard-kitchen":
-    "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=85",
-  "2-in-1-big-kitchen":
-    "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1200&q=85",
+  "2-in-1-standard": "/images/rooms/room-2in1-standard.jpg",
+  "1-in-1-standard": "/images/rooms/room-1in1.jpg",
+  "2-in-1-standard-kitchen": "/images/rooms/room-2in1-standard.jpg",
+  "1-in-1-standard-kitchen": "/images/rooms/room-1in1.jpg",
+  "2-in-1-big-kitchen": "/images/rooms/room-2in1-big.jpg",
 };
 
 export default async function StudentRoomPage() {
