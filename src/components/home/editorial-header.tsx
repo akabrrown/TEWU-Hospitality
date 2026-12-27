@@ -42,6 +42,8 @@ export function EditorialHeader() {
       document.documentElement.scrollTop ||
       document.body.scrollTop ||
       0;
+    let idleTimer: ReturnType<typeof setTimeout> | null = null;
+
     const onScroll = () => {
       const y =
         window.scrollY ||
@@ -49,18 +51,25 @@ export function EditorialHeader() {
         document.body.scrollTop ||
         0;
       setScrolled(y > 32);
-      if (y <= 32) {
+      if (idleTimer) clearTimeout(idleTimer);
+
+      if (y <= 24) {
         setHeaderHidden(false);
-      } else if (y - lastY > 6 && y > 64) {
+      } else if (Math.abs(y - lastY) > 4) {
         setHeaderHidden(true);
-      } else if (lastY - y > 6) {
-        setHeaderHidden(false);
+        idleTimer = setTimeout(() => {
+          setHeaderHidden(false);
+        }, 420);
       }
       lastY = y;
     };
+
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (idleTimer) clearTimeout(idleTimer);
+    };
   }, []);
 
   useEffect(() => {

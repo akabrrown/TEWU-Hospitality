@@ -214,22 +214,31 @@ export function AppShell({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // Hide mobile header & bottom tab nav while scrolling down; reveal on scroll up
+  // Hide mobile header & bottom tab nav while actively scrolling; glide back in when scrolling stops
   useEffect(() => {
     let lastY = window.scrollY;
+    let idleTimer: ReturnType<typeof setTimeout> | null = null;
+
     const onScroll = () => {
       const y = window.scrollY;
-      if (y <= 32) {
+      if (idleTimer) clearTimeout(idleTimer);
+
+      if (y <= 24) {
         setChromeHidden(false);
-      } else if (y - lastY > 6 && y > 48) {
+      } else if (Math.abs(y - lastY) > 4) {
         setChromeHidden(true);
-      } else if (lastY - y > 6) {
-        setChromeHidden(false);
+        idleTimer = setTimeout(() => {
+          setChromeHidden(false);
+        }, 420);
       }
       lastY = y;
     };
+
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (idleTimer) clearTimeout(idleTimer);
+    };
   }, []);
 
   // Auto-hide the mobile More menu whenever the user scrolls
