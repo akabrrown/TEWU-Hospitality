@@ -4,38 +4,83 @@ import { ArrowRight, Car, Mail, MapPin, Navigation, Phone, Shield, Wifi, Zap } f
 import { tewuEngine } from "@/lib/domain/engine";
 import { SiteFooter } from "@/components/ui/footer";
 import { EditorialHeader } from "@/components/home/editorial-header";
-import { RoomShowcase, type ShowcaseCategory } from "@/components/home/room-showcase";
+import { RoomShowcase, type RoomPhotoSlide, type ShowcaseCategory } from "@/components/home/room-showcase";
 import type { RoomCategorySlug } from "@/lib/data/tewu-rooms";
 
 export const revalidate = 60;
 
+const ENSUITE_SLIDE: RoomPhotoSlide = {
+  url: "/images/rooms/room-ensuite.jpg",
+  alt: "Private ensuite bathroom with frameless glass shower and water heater",
+  label: "Ensuite",
+};
+
+const KITCHEN_SLIDE: RoomPhotoSlide = {
+  url: "/images/rooms/room-kitchenette.jpg",
+  alt: "Private kitchenette with marble countertop and geometric tiles",
+  label: "Kitchenette",
+};
+
 const CATEGORY_META: Record<
   RoomCategorySlug,
-  { url: string; alt: string; floorRange: string }
+  { photos: RoomPhotoSlide[]; floorRange: string }
 > = {
   "2-in-1-standard": {
-    url: "/images/rooms/room-2in1-standard.jpg",
-    alt: "Tewu Hospitality 2 in 1 Standard room with twin walnut beds and marble tiles",
+    photos: [
+      {
+        url: "/images/rooms/room-2in1-standard.jpg",
+        alt: "Tewu Hospitality 2 in 1 Standard room with twin walnut beds and marble tiles",
+        label: "Bedroom",
+      },
+      ENSUITE_SLIDE,
+    ],
     floorRange: "Ground – 5th Floor",
   },
   "1-in-1-standard": {
-    url: "/images/rooms/room-1in1.jpg",
-    alt: "Tewu Hospitality 1 in 1 Standard private room with walnut wardrobe and AC",
+    photos: [
+      {
+        url: "/images/rooms/room-1in1.jpg",
+        alt: "Tewu Hospitality 1 in 1 Standard private room with walnut wardrobe and AC",
+        label: "Bedroom",
+      },
+      ENSUITE_SLIDE,
+    ],
     floorRange: "Ground & 1st Floor",
   },
   "2-in-1-standard-kitchen": {
-    url: "/images/rooms/room-2in1-standard.jpg",
-    alt: "Tewu Hospitality 2 in 1 Standard suite with private kitchen",
+    photos: [
+      {
+        url: "/images/rooms/room-2in1-standard.jpg",
+        alt: "Tewu Hospitality 2 in 1 Standard suite with private kitchen",
+        label: "Bedroom",
+      },
+      KITCHEN_SLIDE,
+      ENSUITE_SLIDE,
+    ],
     floorRange: "3rd – 5th Floor",
   },
   "1-in-1-standard-kitchen": {
-    url: "/images/rooms/room-1in1.jpg",
-    alt: "Tewu Hospitality 1 in 1 Studio room with private kitchenette",
+    photos: [
+      {
+        url: "/images/rooms/room-1in1.jpg",
+        alt: "Tewu Hospitality 1 in 1 Studio room with private kitchenette",
+        label: "Bedroom",
+      },
+      KITCHEN_SLIDE,
+      ENSUITE_SLIDE,
+    ],
     floorRange: "3rd – 5th Floor",
   },
   "2-in-1-big-kitchen": {
-    url: "/images/rooms/room-2in1-big.jpg",
-    alt: "Tewu Hospitality spacious 2 in 1 Big Room with marble floor and dual fans",
+    photos: [
+      {
+        url: "/images/rooms/room-2in1-big.jpg",
+        alt: "Tewu Hospitality spacious 2 in 1 Big Room with marble floor and dual fans",
+        label: "Bedroom",
+      },
+      KITCHEN_SLIDE,
+      ENSUITE_SLIDE,
+    ],
     floorRange: "4th & 5th Floor",
   },
 };
@@ -53,8 +98,7 @@ export default function LandingPage() {
     totalRooms: c.totalRooms,
     freeBeds: c.freeBeds,
     pricePesewas: c.pricePesewas,
-    photoUrl: CATEGORY_META[c.slug].url,
-    photoAlt: CATEGORY_META[c.slug].alt,
+    photos: CATEGORY_META[c.slug].photos,
     floorRange: CATEGORY_META[c.slug].floorRange,
   }));
 
@@ -221,8 +265,8 @@ export default function LandingPage() {
             <div className="md:col-span-5 grid gap-4">
               <figure className="relative aspect-[16/10] overflow-hidden rounded-[16px] bg-[#F2ECE0]">
                 <Image
-                  src="https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=900&q=80"
-                  alt="Private kitchenette in upper floor suite"
+                  src="/images/rooms/room-kitchenette.jpg"
+                  alt="Private kitchenette in upper floor suite at Tewu Hospitality"
                   fill
                   sizes="(max-width: 768px) 100vw, 42vw"
                   className="object-cover"
@@ -234,14 +278,14 @@ export default function LandingPage() {
 
               <figure className="relative aspect-[16/10] overflow-hidden rounded-[16px] bg-[#F2ECE0]">
                 <Image
-                  src="https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?auto=format&fit=crop&w=900&q=80"
-                  alt="On-site residence laundry service"
+                  src="/images/rooms/room-ensuite.jpg"
+                  alt="Private ensuite bathroom with glass shower at Tewu Hospitality"
                   fill
                   sizes="(max-width: 768px) 100vw, 42vw"
                   className="object-cover"
                 />
                 <figcaption className="absolute bottom-3 left-3 rounded-full bg-[#FAF6EF]/95 px-3 py-1 text-xs font-semibold text-[#1B2321]">
-                  On-site laundry service
+                  Ensuite bathrooms · Hot water
                 </figcaption>
               </figure>
             </div>

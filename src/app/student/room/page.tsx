@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import { redirect } from "next/navigation";
 import {
   ArrowRight,
@@ -17,6 +16,7 @@ import { getCategoryBySlug, type RoomCategorySlug } from "@/lib/data/tewu-rooms"
 import { AppShell } from "@/components/shell/app-shell";
 import { StatusChip } from "@/components/ui/status-chip";
 import { VisitorPassCard } from "@/components/student/visitor-pass-card";
+import { RoomPhotoViewer } from "@/components/student/room-photo-viewer";
 import { formatAccraDate, formatAccraDateTime } from "@/lib/format";
 
 const ROOM_PHOTOS: Record<RoomCategorySlug, string> = {
@@ -98,27 +98,33 @@ export default async function StudentRoomPage() {
           </div>
         ) : (
           <>
-            {/* Photo Hero */}
+            {/* Photo Hero with Bedroom / Kitchenette / Ensuite Switcher */}
             <section className="overflow-hidden rounded-[16px] border border-[#DFD6C5] bg-white grid lg:grid-cols-12">
-              <div className="relative lg:col-span-5 min-h-[240px] bg-[#0E4A46]">
-                <Image
-                  src={ROOM_PHOTOS[room.categorySlug]}
-                  alt={category.name}
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 42vw"
-                  className="object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-                <div className="absolute bottom-4 left-4 text-white">
-                  <p className="text-[11px] uppercase tracking-[0.14em] text-[#EBD2A4]">
-                    {room.floor} · {category.name}
-                  </p>
-                  <p className="font-heading text-2xl font-bold">
-                    Room {room.roomNumber} · {allocation.bedNumber}
-                  </p>
-                </div>
-              </div>
+              <RoomPhotoViewer
+                kicker={`${room.floor} · ${category.name}`}
+                title={`Room ${room.roomNumber} · ${allocation.bedNumber}`}
+                slides={[
+                  {
+                    url: ROOM_PHOTOS[room.categorySlug],
+                    alt: `${category.name} bedroom`,
+                    label: "Bedroom",
+                  },
+                  ...(category.hasKitchen
+                    ? [
+                        {
+                          url: "/images/rooms/room-kitchenette.jpg",
+                          alt: "Private in-room kitchenette",
+                          label: "Kitchenette",
+                        },
+                      ]
+                    : []),
+                  {
+                    url: "/images/rooms/room-ensuite.jpg",
+                    alt: "Private ensuite bathroom with walk-in glass shower",
+                    label: "Ensuite",
+                  },
+                ]}
+              />
 
               <div className="lg:col-span-7 p-6 sm:p-7 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">

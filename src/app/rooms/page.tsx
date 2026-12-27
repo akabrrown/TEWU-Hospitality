@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { tewuEngine } from "@/lib/domain/engine";
 import { FLOORS, TEWU_ROOMS, type RoomCategorySlug } from "@/lib/data/tewu-rooms";
 import { EditorialHeader } from "@/components/home/editorial-header";
-import { RoomShowcase, type ShowcaseCategory } from "@/components/home/room-showcase";
+import { RoomShowcase, type RoomPhotoSlide, type ShowcaseCategory } from "@/components/home/room-showcase";
 import { SiteFooter } from "@/components/ui/footer";
 import { formatGhs } from "@/lib/format";
 
@@ -16,33 +16,78 @@ export const metadata: Metadata = {
     "Explore all 5 room categories, 79 ensuite rooms, and live bed availability at Tewu Hospitality on Kinshasha Avenue, Accra.",
 };
 
+const ENSUITE_SLIDE: RoomPhotoSlide = {
+  url: "/images/rooms/room-ensuite.jpg",
+  alt: "Private ensuite bathroom with frameless glass shower and water heater",
+  label: "Ensuite",
+};
+
+const KITCHEN_SLIDE: RoomPhotoSlide = {
+  url: "/images/rooms/room-kitchenette.jpg",
+  alt: "Private kitchenette with marble countertop and geometric tiles",
+  label: "Kitchenette",
+};
+
 const CATEGORY_META: Record<
   RoomCategorySlug,
-  { url: string; alt: string; floorRange: string }
+  { photos: RoomPhotoSlide[]; floorRange: string }
 > = {
   "2-in-1-standard": {
-    url: "/images/rooms/room-2in1-standard.jpg",
-    alt: "Tewu Hospitality 2 in 1 Standard room with twin walnut beds",
+    photos: [
+      {
+        url: "/images/rooms/room-2in1-standard.jpg",
+        alt: "Tewu Hospitality 2 in 1 Standard room with twin walnut beds",
+        label: "Bedroom",
+      },
+      ENSUITE_SLIDE,
+    ],
     floorRange: "Ground – 5th Floor",
   },
   "1-in-1-standard": {
-    url: "/images/rooms/room-1in1.jpg",
-    alt: "Tewu Hospitality 1 in 1 Standard private room with walnut wardrobe and AC",
+    photos: [
+      {
+        url: "/images/rooms/room-1in1.jpg",
+        alt: "Tewu Hospitality 1 in 1 Standard private room with walnut wardrobe and AC",
+        label: "Bedroom",
+      },
+      ENSUITE_SLIDE,
+    ],
     floorRange: "Ground & 1st Floor",
   },
   "2-in-1-standard-kitchen": {
-    url: "/images/rooms/room-2in1-standard.jpg",
-    alt: "Tewu Hospitality 2 in 1 Standard suite with private kitchen",
+    photos: [
+      {
+        url: "/images/rooms/room-2in1-standard.jpg",
+        alt: "Tewu Hospitality 2 in 1 Standard suite with private kitchen",
+        label: "Bedroom",
+      },
+      KITCHEN_SLIDE,
+      ENSUITE_SLIDE,
+    ],
     floorRange: "3rd – 5th Floor",
   },
   "1-in-1-standard-kitchen": {
-    url: "/images/rooms/room-1in1.jpg",
-    alt: "Tewu Hospitality 1 in 1 Studio room with kitchenette",
+    photos: [
+      {
+        url: "/images/rooms/room-1in1.jpg",
+        alt: "Tewu Hospitality 1 in 1 Studio room with kitchenette",
+        label: "Bedroom",
+      },
+      KITCHEN_SLIDE,
+      ENSUITE_SLIDE,
+    ],
     floorRange: "3rd – 5th Floor",
   },
   "2-in-1-big-kitchen": {
-    url: "/images/rooms/room-2in1-big.jpg",
-    alt: "Tewu Hospitality spacious 2 in 1 Big Room with kitchen",
+    photos: [
+      {
+        url: "/images/rooms/room-2in1-big.jpg",
+        alt: "Tewu Hospitality spacious 2 in 1 Big Room with kitchen",
+        label: "Bedroom",
+      },
+      KITCHEN_SLIDE,
+      ENSUITE_SLIDE,
+    ],
     floorRange: "4th & 5th Floor",
   },
 };
@@ -58,8 +103,7 @@ export default function RoomsPage() {
     totalRooms: c.totalRooms,
     freeBeds: c.freeBeds,
     pricePesewas: c.pricePesewas,
-    photoUrl: CATEGORY_META[c.slug].url,
-    photoAlt: CATEGORY_META[c.slug].alt,
+    photos: CATEGORY_META[c.slug].photos,
     floorRange: CATEGORY_META[c.slug].floorRange,
   }));
 
