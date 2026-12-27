@@ -7,6 +7,7 @@ import {
   ArrowRight,
   BedDouble,
   Building2,
+  FileText,
   Home,
   Images,
   LogIn,
@@ -18,6 +19,7 @@ import {
 const LEFT_LINKS = [
   { href: "/", label: "Home" },
   { href: "/rooms", label: "Rooms" },
+  { href: "/how-to-apply", label: "How to apply" },
   { href: "/about", label: "About Us" },
   { href: "/gallery", label: "Gallery" },
 ];
@@ -25,6 +27,7 @@ const LEFT_LINKS = [
 const MOBILE_LINKS = [
   { href: "/", label: "Home", hint: "Overview", icon: Home },
   { href: "/rooms", label: "Rooms", hint: "5 categories", icon: BedDouble },
+  { href: "/how-to-apply", label: "How to apply", hint: "4 simple steps", icon: FileText },
   { href: "/about", label: "About Us", hint: "Our residence", icon: Building2 },
   { href: "/gallery", label: "Gallery", hint: "Photo tour", icon: Images },
   { href: "/contact", label: "Contact Us", hint: "Kinshasha Ave", icon: Phone },
