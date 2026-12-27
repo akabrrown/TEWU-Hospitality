@@ -25,7 +25,7 @@ export default function ContactPage() {
               Visit us on Kinshasha Avenue.
             </h1>
             <p className="text-[15px] sm:text-base text-[#4B5955]">
-              Questions about rooms, Mobile Money billing, or scheduling a walk-through? Reach our desk directly.
+              Questions about rooms, bank payments, or scheduling a walk-through? Reach our desk directly.
             </p>
           </div>
 

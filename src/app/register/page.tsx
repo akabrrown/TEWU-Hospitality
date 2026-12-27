@@ -248,7 +248,7 @@ export default function RegisterPage() {
             </li>
             <li className="flex items-center gap-2">
               <Check className="h-4 w-4 text-[#8CD9A8]" aria-hidden="true" />
-              <span>Pay via Mobile Money or card</span>
+              <span>Pay via bank transfer or branch deposit</span>
             </li>
           </ul>
         </div>

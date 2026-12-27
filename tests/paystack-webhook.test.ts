@@ -22,13 +22,14 @@ describe("Paystack Webhook Security & Daily Reconciliation (FR-F10)", () => {
     const engine = new TewuEngine();
     const rec = computeDailyReconciliation(engine.payments);
 
-    // Seeded pay-3 (GH₵ 4,000) is gateway_status='confirmed' but decision='pending'
+    // Seeded pending bank payments awaiting management approval (pay-3 GH₵ 4,000 + pay-4 GH₵ 10,000 = GH₵ 14,000)
     expect(rec.status).toBe("mismatch");
-    expect(rec.unmatchedPesewas).toBe(400_000);
+    expect(rec.unmatchedPesewas).toBe(1_400_000);
     expect(rec.unmatchedPayments.some((p) => p.id === "pay-3")).toBe(true);
 
-    // Once manager approves pay-3, online reconciliation balances to 0
-    engine.decidePayment("pay-3", "usr-manager-1", "manager", "approved", "Matched batch");
+    // Once manager approves pending bank payments (pay-3 & pay-4), reconciliation balances to 0
+    engine.decidePayment("pay-3", "usr-manager-1", "manager", "approved", "Matched bank transfer");
+    engine.decidePayment("pay-4", "usr-manager-1", "manager", "approved", "Matched bank slip");
     const after = computeDailyReconciliation(engine.payments);
     expect(after.status).toBe("matched");
     expect(after.unmatchedPesewas).toBe(0);

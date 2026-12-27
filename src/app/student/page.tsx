@@ -297,7 +297,7 @@ export default async function StudentHomePage() {
             {
               href: "/student/pay",
               title: "Pay & Receipts",
-              sub: payments.length > 0 ? `${payments.length} recorded` : "MoMo or card",
+              sub: payments.length > 0 ? `${payments.length} recorded` : "Bank transfer / deposit",
               icon: CreditCard,
             },
             {
@@ -344,7 +344,7 @@ export default async function StudentHomePage() {
 
             {payments.length === 0 ? (
               <div className="rounded-[10px] bg-[#FAF6EF] p-5 text-sm text-[#4B5955] flex items-center justify-between gap-3">
-                <span>No payments yet. Submit Mobile Money, card, or bank proof once invoiced.</span>
+                <span>No payments yet. Submit your bank transfer or deposit slip proof once invoiced.</span>
                 <Link
                   href="/student/pay"
                   className="shrink-0 rounded-full bg-[#0E4A46] px-4 py-1.5 text-xs font-semibold text-white"

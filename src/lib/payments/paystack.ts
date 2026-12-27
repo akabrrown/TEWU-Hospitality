@@ -37,8 +37,10 @@ export function computeDailyReconciliation(
   const approvedOffline = payments.filter(
     (p) => p.channel === "offline" && p.decision === "approved"
   );
-  const unmatchedPayments = gatewayConfirmed.filter(
-    (p) => p.decision !== "approved"
+  const unmatchedPayments = payments.filter(
+    (p) =>
+      (p.channel === "online" && p.gatewayStatus === "confirmed" && p.decision !== "approved") ||
+      (p.channel === "offline" && p.decision === "pending")
   );
 
   const gatewayConfirmedPesewas = gatewayConfirmed.reduce(
@@ -53,7 +55,10 @@ export function computeDailyReconciliation(
     (s, p) => s + p.amountPesewas,
     0
   );
-  const unmatchedPesewas = gatewayConfirmedPesewas - approvedOnlinePesewas;
+  const unmatchedPesewas = unmatchedPayments.reduce(
+    (s, p) => s + p.amountPesewas,
+    0
+  );
 
   return {
     gatewayConfirmedPesewas,

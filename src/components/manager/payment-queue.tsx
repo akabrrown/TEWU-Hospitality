@@ -266,7 +266,7 @@ export function PaymentQueue({ currentUserId }: { currentUserId: string }) {
                         id="decisionNote"
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
-                        placeholder="e.g. Matched to Paystack settlement or GCB statement line"
+                        placeholder="e.g. Matched to bank statement credit line"
                         className="w-full min-h-[44px] rounded-[10px] border border-[#DFD6C5] bg-[#FAF6EF] px-3.5 text-sm"
                       />
                     </div>

@@ -7,7 +7,7 @@ export const metadata: Metadata = {
     template: "%s | Tewu Hospitality",
   },
   description:
-    "Book a room, check open beds, and pay by Mobile Money at Tewu Hospitality on Kinshasha Avenue, Accra.",
+    "Book a room, check open beds, and submit bank payments at Tewu Hospitality on Kinshasha Avenue, Accra.",
   manifest: "/manifest.webmanifest",
 };
 

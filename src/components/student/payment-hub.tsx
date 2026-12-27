@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Clock, Loader2, QrCode, Smartphone, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, Landmark, Loader2, QrCode, XCircle } from "lucide-react";
 import { formatAccraDateTime, formatGhs } from "@/lib/format";
 import { StatusChip } from "@/components/ui/status-chip";
 import { FieldError, fieldInputClass } from "@/components/ui/field-error";
@@ -43,7 +43,7 @@ export function PaymentHub({
   initialPayments: PaymentItem[];
 }) {
   const router = useRouter();
-  const [method, setMethod] = useState<"momo" | "card" | "bank_transfer">("momo");
+  const [bankChannel, setBankChannel] = useState<"transfer" | "branch_deposit">("transfer");
   const [amountGhs, setAmountGhs] = useState(
     balancePesewas > 0 ? String(balancePesewas / 100) : ""
   );
@@ -63,8 +63,8 @@ export function PaymentHub({
     if (!Number.isFinite(pesewas) || pesewas < 100) {
       nextErrs.amount = "Enter a valid amount of at least GH₵ 1.00.";
     }
-    if (method === "bank_transfer" && proofRef.trim().length < 4) {
-      nextErrs.proofRef = "Enter your bank slip or transfer reference (min 4 characters).";
+    if (proofRef.trim().length < 4) {
+      nextErrs.proofRef = "Enter your bank transfer reference or teller slip number (min 4 characters).";
     }
     if (nextErrs.amount || nextErrs.proofRef) {
       setFieldErrors(nextErrs);
@@ -76,33 +76,30 @@ export function PaymentHub({
     setError(null);
     setSuccessMsg(null);
     try {
-      const channel = method === "bank_transfer" ? "offline" : "online";
       const res = await fetch("/api/v1/payments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           invoiceId,
           amountPesewas: pesewas,
-          method,
-          channel,
-          proofReference: proofRef || undefined,
+          method: "bank_transfer",
+          channel: "offline",
+          proofReference: `${bankChannel === "branch_deposit" ? "SLIP" : "TRF"}: ${proofRef.trim()}`,
           idempotencyKey: crypto.randomUUID(),
         }),
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.detail ?? "Payment could not be submitted.");
+        setError(json.detail ?? "Bank payment proof could not be submitted.");
         return;
       }
       setSuccessMsg(
-        channel === "online"
-          ? "Gateway confirmed your Mobile Money/Card payment. It is now with management for approval."
-          : "Offline bank transfer proof submitted. Management will verify against the statement."
+        "Bank payment proof submitted. Management will verify against the bank statement and issue your official QR receipt."
       );
       setProofRef("");
       router.refresh();
     } catch {
-      setError("Network error while submitting payment.");
+      setError("Network error while submitting bank payment proof.");
     } finally {
       setSubmitting(false);
     }
@@ -147,13 +144,22 @@ export function PaymentHub({
         </div>
       )}
 
-      {/* MoMo-First Payment Form */}
+      {/* Bank Payment Proof Form */}
       {invoiceId && balancePesewas > 0 && (
         <form onSubmit={handleSubmit} noValidate className="rounded-[10px] border border-[#DFD6C5] bg-white p-6 space-y-5">
           <h2 className="font-heading text-lg font-bold text-[#0E4A46] flex items-center gap-2">
-            <Smartphone className="h-5 w-5" aria-hidden="true" />
-            <span>Make a Payment</span>
+            <Landmark className="h-5 w-5" aria-hidden="true" />
+            <span>Submit Bank Payment</span>
           </h2>
+
+          <div className="rounded-[8px] border border-[#DFD6C5] bg-[#FAF6EF] px-4 py-3 text-xs text-[#4B5955] leading-relaxed">
+            Payments are accepted strictly via <strong className="text-[#1B2321]">Bank Transfer</strong> or{" "}
+            <strong className="text-[#1B2321]">Bank Branch Deposit</strong>. Confirm official Tewu Hospitality bank account details with the Client Service Desk (
+            <a href="tel:+233275599559" className="font-semibold text-[#0E4A46] hover:underline">
+              +233 27 559 9559
+            </a>
+            ) before paying, then enter your reference below.
+          </div>
 
           {error && (
             <div role="alert" className="rounded-[8px] border border-[#E8BDBD] bg-[#FBEAEA] px-4 py-2.5 text-sm text-[#8B2323]">
@@ -166,18 +172,17 @@ export function PaymentHub({
             </div>
           )}
 
-          <div className="grid gap-2.5 sm:grid-cols-3">
+          <div className="grid gap-2.5 sm:grid-cols-2">
             {[
-              { id: "momo", title: "Mobile Money", sub: "MTN · Telecel · AT" },
-              { id: "card", title: "Debit / Credit Card", sub: "Visa · Mastercard" },
-              { id: "bank_transfer", title: "I Paid Offline", sub: "Bank slip / Cash ref" },
+              { id: "transfer", title: "Bank Transfer", sub: "Online banking / ACH / GIP" },
+              { id: "branch_deposit", title: "Bank Branch Deposit", sub: "Teller pay-in slip at bank" },
             ].map((opt) => (
               <button
                 key={opt.id}
                 type="button"
-                onClick={() => setMethod(opt.id as "momo" | "card" | "bank_transfer")}
+                onClick={() => setBankChannel(opt.id as "transfer" | "branch_deposit")}
                 className={`rounded-[8px] border p-3.5 text-left transition-colors ${
-                  method === opt.id
+                  bankChannel === opt.id
                     ? "border-[#0E4A46] bg-[#E4F0EF]/50 ring-1 ring-[#0E4A46]"
                     : "border-[#DFD6C5] bg-[#FAF6EF]"
                 }`}
@@ -190,7 +195,7 @@ export function PaymentHub({
 
           <div className="space-y-2">
             <label htmlFor="amountGhs" className="block text-sm font-medium">
-              Amount (GH₵)
+              Amount Paid (GH₵)
             </label>
             <div className="flex flex-wrap gap-2">
               <button
@@ -225,26 +230,24 @@ export function PaymentHub({
             <FieldError id="amount-err" message={fieldErrors.amount} />
           </div>
 
-          {method === "bank_transfer" && (
-            <div>
-              <label htmlFor="proofRef" className="block text-sm font-medium mb-1">
-                Bank slip or transfer reference
-              </label>
-              <input
-                id="proofRef"
-                aria-invalid={Boolean(fieldErrors.proofRef)}
-                aria-describedby={fieldErrors.proofRef ? "proof-err" : undefined}
-                placeholder="e.g. GCB-SLIP-998120"
-                value={proofRef}
-                onChange={(e) => {
-                  setProofRef(e.target.value);
-                  if (fieldErrors.proofRef) setFieldErrors((p) => ({ ...p, proofRef: undefined }));
-                }}
-                className={fieldInputClass(Boolean(fieldErrors.proofRef), "sm:max-w-md")}
-              />
-              <FieldError id="proof-err" message={fieldErrors.proofRef} />
-            </div>
-          )}
+          <div>
+            <label htmlFor="proofRef" className="block text-sm font-medium mb-1">
+              {bankChannel === "branch_deposit" ? "Bank teller slip number" : "Bank transfer reference"}
+            </label>
+            <input
+              id="proofRef"
+              aria-invalid={Boolean(fieldErrors.proofRef)}
+              aria-describedby={fieldErrors.proofRef ? "proof-err" : undefined}
+              placeholder={bankChannel === "branch_deposit" ? "e.g. GCB-SLIP-998120" : "e.g. GIP-TRF-20270814"}
+              value={proofRef}
+              onChange={(e) => {
+                setProofRef(e.target.value);
+                if (fieldErrors.proofRef) setFieldErrors((p) => ({ ...p, proofRef: undefined }));
+              }}
+              className={fieldInputClass(Boolean(fieldErrors.proofRef), "sm:max-w-md")}
+            />
+            <FieldError id="proof-err" message={fieldErrors.proofRef} />
+          </div>
 
           <button
             type="submit"
@@ -254,12 +257,10 @@ export function PaymentHub({
             {submitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                <span>Submitting payment…</span>
+                <span>Submitting bank proof…</span>
               </>
             ) : (
-              <span>
-                {method === "bank_transfer" ? "Submit Offline Proof" : "Pay via Paystack"}
-              </span>
+              <span>Submit Bank Payment Proof</span>
             )}
           </button>
         </form>

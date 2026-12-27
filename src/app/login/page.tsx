@@ -18,7 +18,7 @@ import { FieldError, fieldInputClass } from "@/components/ui/field-error";
 
 const DEMO_ACCOUNTS = [
   { label: "Student (Checked In)", email: "ama.asante@ug.edu.gh", sub: "Room 034 · Paid" },
-  { label: "Student (Paying)", email: "kwesi.appiah@upsa.edu.gh", sub: "Room 014 · MoMo Queue" },
+  { label: "Student (Paying)", email: "kwesi.appiah@upsa.edu.gh", sub: "Room 014 · Bank Queue" },
   { label: "Student (New)", email: "akua.baffour@ug.edu.gh", sub: "Pick Room & Bed" },
   { label: "Manager", email: "manager@tewuhospitality.gh", sub: "Floor Map & Approvals" },
   { label: "Porter", email: "porter@tewuhospitality.gh", sub: "Offline Ops & Visitors" },
@@ -181,7 +181,7 @@ export default function LoginPage() {
             Welcome back to your residence.
           </h2>
           <p className="text-sm text-white/85">
-            Manage your room, Mobile Money payments, receipts, and laundry in one place.
+            Manage your room, bank payments, and official QR receipts in one place.
           </p>
         </div>
       </div>
