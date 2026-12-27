@@ -25,6 +25,9 @@ export function SiteFooter() {
             aria-label="Legal and policies"
             className="grid grid-cols-2 gap-x-4 gap-y-1 sm:flex sm:flex-wrap sm:gap-x-5 sm:gap-y-2 text-xs w-full sm:w-auto"
           >
+            <Link href="/how-to-apply" className="min-h-[34px] inline-flex items-center hover:text-[#0E4A46] hover:underline font-semibold text-[#0E4A46]">
+              How to apply
+            </Link>
             <Link href="/terms" className="min-h-[34px] inline-flex items-center hover:text-[#0E4A46] hover:underline">
               Accommodation Terms
             </Link>

@@ -252,6 +252,35 @@ export default async function LandingPage() {
           </div>
         </section>
 
+        {/* How to apply */}
+        <section className="border-y border-[#DFD6C5] bg-white/60">
+          <div className="mx-auto max-w-[1240px] px-4 py-12 sm:px-6 lg:px-8">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B34E28]">How to apply</p>
+                <h2 className="mt-1 font-heading text-2xl sm:text-3xl font-bold text-[#1B2321]">Get a room in 4 simple steps.</h2>
+              </div>
+              <Link href="/how-to-apply" className="text-xs font-semibold uppercase tracking-[0.12em] text-[#0E4A46] hover:text-[#B34E28]">
+                Full guide →
+              </Link>
+            </div>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                { n: "1", t: "Create account", d: "Register with your student and contact details." },
+                { n: "2", t: "Request quote", d: "Choose a room type and submit your request." },
+                { n: "3", t: "Pay & confirm", d: "Pay by bank transfer/deposit using your Quote # and submit the reference." },
+                { n: "4", t: "Get allocated", d: "Management confirms payment and assigns your room and bed." },
+              ].map((s) => (
+                <div key={s.n} className="rounded-[14px] border border-[#DFD6C5] bg-[#FAF6EF] p-5">
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0E4A46] text-xs font-bold text-white">{s.n}</span>
+                  <p className="mt-3 font-heading text-base font-bold text-[#0E4A46]">{s.t}</p>
+                  <p className="mt-1.5 text-sm leading-6 text-[#4B5955]">{s.d}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* Visual Gallery */}
         <section id="gallery" className="mx-auto max-w-[1240px] px-4 py-12 sm:px-6 lg:px-8">
           <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
