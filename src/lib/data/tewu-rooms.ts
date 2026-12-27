@@ -72,12 +72,12 @@ export const ROOM_CATEGORIES: RoomCategorySpec[] = [
     pricePesewas: 1_500_000, // GH₵ 15,000.00
     depositPesewas: 50_000,
     minCheckinPesewas: 750_000,
-    description: "Private single-occupancy room on lower floors with full study setup and ensuite bath.",
+    description: "Private single-occupancy room on lower floors with full study setup and private jacuzzi bath.",
     amenities: [
       "Private bed & dedicated desk",
       "Walnut wardrobe & AC",
-      "Ensuite bathroom",
-      "Big stand-alone kitchen access",
+      "Private jacuzzi bathroom",
+      "Common kitchen (coming soon)",
       "Elevator & conference room",
       "Car park",
     ],

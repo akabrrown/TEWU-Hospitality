@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight, Maximize2, Pause, Play, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
 
 type FilterGroup = "all" | "lobby" | "suites" | "exterior";
 
@@ -223,18 +223,6 @@ export function GallerySlideshow() {
               <span className="font-mono text-xs font-semibold tracking-wider text-[#EBD2A4] tabular-nums">
                 {String(safeIdx + 1).padStart(2, "0")} / {String(visible.length).padStart(2, "0")}
               </span>
-              <button
-                type="button"
-                onClick={() => setAutoPlay((v) => !v)}
-                aria-label={autoPlay ? "Pause slideshow" : "Play slideshow"}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-md hover:bg-white/20 transition-colors"
-              >
-                {autoPlay ? (
-                  <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <Play className="h-3.5 w-3.5 ml-0.5" aria-hidden="true" />
-                )}
-              </button>
               <button
                 type="button"
                 onClick={() => setLightboxOpen(true)}

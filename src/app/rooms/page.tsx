@@ -56,7 +56,7 @@ const CATEGORY_META: Record<
         alt: "Tewu Hospitality 1 in 1 Standard private room with walnut wardrobe and AC",
         label: "Bedroom",
       },
-      ENSUITE_SLIDE,
+      JACUZZI_SLIDE,
     ],
     floorRange: "Ground & 1st Floor",
   },
