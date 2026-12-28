@@ -39,13 +39,24 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   outputFileTracingRoot: process.cwd(),
   images: {
-    loader: "custom",
-    loaderFile: "./src/lib/image-loader.ts",
+    formats: ["image/avif", "image/webp"],
     deviceSizes: [360, 640, 1024, 1440],
     imageSizes: [64, 128, 256],
   },
   async headers() {
     return [
+      {
+        source: "/images/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
+      {
+        source: "/front-night-view.jpg",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
       {
         source: "/(.*)",
         headers: securityHeaders,
