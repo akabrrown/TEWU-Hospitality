@@ -13,6 +13,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { formatAccraDateTime, formatGhs } from "@/lib/format";
+import { buildStudentWhatsAppUpdateMessage, buildWhatsAppUrl } from "@/lib/notifications/whatsapp";
 import { StatusChip } from "@/components/ui/status-chip";
 import type { RoomCategorySlug } from "@/lib/data/tewu-rooms";
 import type { BookingStatus, StudentGender } from "@/lib/domain/types";
@@ -84,6 +85,7 @@ export function QuoteAllocationConsole({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [lastWaAction, setLastWaAction] = useState<{ studentName: string; url: string } | null>(null);
 
   // Per-card inputs
   const [quoteAmountGhs, setQuoteAmountGhs] = useState<Record<string, string>>({});
@@ -134,6 +136,18 @@ export function QuoteAllocationConsole({
         return;
       }
       setFeedback(`Quote ${q.quoteNo} sent at GH₵ ${numeric.toLocaleString("en-GH", { minimumFractionDigits: 2 })}.`);
+      const waUrl = buildWhatsAppUrl(
+        q.studentPhone,
+        buildStudentWhatsAppUpdateMessage({
+          studentName: q.studentName,
+          quoteNo: q.quoteNo,
+          categoryName: q.categoryName,
+          status: "quoted",
+          quotedAmountPesewas: Math.round(numeric * 100),
+          quoteNote: quoteNotes[q.id]?.trim() || undefined,
+        })
+      );
+      setLastWaAction(waUrl ? { studentName: q.studentName, url: waUrl } : null);
       await refreshQuotes();
     } finally {
       setBusyId(null);
@@ -167,6 +181,17 @@ export function QuoteAllocationConsole({
         return;
       }
       setFeedback(`Payment confirmed for ${q.studentName} (${q.quoteNo}). Ready to allocate a room & bed.`);
+      const waUrl = buildWhatsAppUrl(
+        q.studentPhone,
+        buildStudentWhatsAppUpdateMessage({
+          studentName: q.studentName,
+          quoteNo: q.quoteNo,
+          categoryName: q.categoryName,
+          status: "paid_confirmed",
+          paymentReference: ref,
+        })
+      );
+      setLastWaAction(waUrl ? { studentName: q.studentName, url: waUrl } : null);
       await refreshQuotes();
     } finally {
       setBusyId(null);
@@ -195,6 +220,17 @@ export function QuoteAllocationConsole({
         return;
       }
       setFeedback(`Quote ${q.quoteNo} declined.`);
+      const waUrl = buildWhatsAppUrl(
+        q.studentPhone,
+        buildStudentWhatsAppUpdateMessage({
+          studentName: q.studentName,
+          quoteNo: q.quoteNo,
+          categoryName: q.categoryName,
+          status: "rejected",
+          reason,
+        })
+      );
+      setLastWaAction(waUrl ? { studentName: q.studentName, url: waUrl } : null);
       await refreshQuotes();
     } finally {
       setBusyId(null);
@@ -241,6 +277,18 @@ export function QuoteAllocationConsole({
       setFeedback(
         `Allocated Room ${json.data.roomNumber} · ${json.data.bedNumber} to ${allocQuote.studentName}.`
       );
+      const waUrl = buildWhatsAppUrl(
+        allocQuote.studentPhone,
+        buildStudentWhatsAppUpdateMessage({
+          studentName: allocQuote.studentName,
+          quoteNo: allocQuote.quoteNo,
+          categoryName: allocQuote.categoryName,
+          status: "allocated",
+          roomNumber: json.data.roomNumber,
+          bedNumber: json.data.bedNumber,
+        })
+      );
+      setLastWaAction(waUrl ? { studentName: allocQuote.studentName, url: waUrl } : null);
       setAllocQuote(null);
       await refreshQuotes();
     } finally {
@@ -316,10 +364,23 @@ export function QuoteAllocationConsole({
       {feedback && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-[12px] border border-[#B9DFC8] bg-[#E6F3EB] px-4 py-3 text-xs font-medium text-[#1E5936]"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#B9DFC8] bg-[#E6F3EB] px-4 py-3 text-xs font-medium text-[#1E5936]"
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>{feedback}</span>
+          <span className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{feedback}</span>
+          </span>
+          {lastWaAction && (
+            <a
+              href={lastWaAction.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#25D366] px-4 text-xs font-semibold text-white hover:bg-[#1DA851] transition-colors"
+            >
+              <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Send WhatsApp update to {lastWaAction.studentName.split(" ")[0]}</span>
+            </a>
+          )}
         </div>
       )}
 
@@ -488,6 +549,32 @@ export function QuoteAllocationConsole({
                         Sent note: {q.quoteNote}
                       </p>
                     )}
+                    {(() => {
+                      const waUrl = buildWhatsAppUrl(
+                        q.studentPhone,
+                        buildStudentWhatsAppUpdateMessage({
+                          studentName: q.studentName,
+                          quoteNo: q.quoteNo,
+                          categoryName: q.categoryName,
+                          status: "quoted",
+                          quotedAmountPesewas: q.quotedAmountPesewas ?? q.priceSnapshotPesewas,
+                          quoteNote: q.quoteNote,
+                        })
+                      );
+                      return waUrl ? (
+                        <div className="sm:col-span-12">
+                          <a
+                            href={waUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[#25D366] px-3.5 text-[11px] font-semibold text-white hover:bg-[#1DA851]"
+                          >
+                            <Phone className="h-3 w-3" aria-hidden="true" />
+                            <span>WhatsApp quote to student</span>
+                          </a>
+                        </div>
+                      ) : null;
+                    })()}
                     {q.paymentProofUrl && (
                       <div className="sm:col-span-12 rounded-[10px] border border-[#D8E7E3] bg-[#F7FBFA] p-3">
                         <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0E4A46]">Proof of payment</p>
@@ -520,6 +607,29 @@ export function QuoteAllocationConsole({
                       <BedDouble className="h-4 w-4" />
                       <span>Allocate Room &amp; Bed</span>
                     </button>
+                    {(() => {
+                      const waUrl = buildWhatsAppUrl(
+                        q.studentPhone,
+                        buildStudentWhatsAppUpdateMessage({
+                          studentName: q.studentName,
+                          quoteNo: q.quoteNo,
+                          categoryName: q.categoryName,
+                          status: "paid_confirmed",
+                          paymentReference: q.paymentReference,
+                        })
+                      );
+                      return waUrl ? (
+                        <a
+                          href={waUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="ml-2 inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[#25D366] px-4 text-xs font-semibold text-white hover:bg-[#1DA851]"
+                        >
+                          <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>WhatsApp update</span>
+                        </a>
+                      ) : null;
+                    })()}
                   </div>
                 )}
 
@@ -529,8 +639,33 @@ export function QuoteAllocationConsole({
                       <BedDouble className="h-4 w-4 text-[#2F7D4F]" />
                       Room {q.allocation.roomNumber} · {q.allocation.bedNumber} ({q.allocation.floor})
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {q.paymentReference && <span className="text-[#4B5955]">Ref: {q.paymentReference}</span>}
+                      {(() => {
+                        const waUrl = buildWhatsAppUrl(
+                          q.studentPhone,
+                          buildStudentWhatsAppUpdateMessage({
+                            studentName: q.studentName,
+                            quoteNo: q.quoteNo,
+                            categoryName: q.categoryName,
+                            status: "allocated",
+                            roomNumber: q.allocation.roomNumber,
+                            bedNumber: q.allocation.bedNumber,
+                            floor: q.allocation.floor,
+                          })
+                        );
+                        return waUrl ? (
+                          <a
+                            href={waUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#25D366] px-3 text-[11px] font-semibold text-white hover:bg-[#1DA851]"
+                          >
+                            <Phone className="h-3 w-3" aria-hidden="true" />
+                            <span>WhatsApp student</span>
+                          </a>
+                        ) : null;
+                      })()}
                       <button
                         type="button"
                         onClick={async () => {
@@ -563,9 +698,32 @@ export function QuoteAllocationConsole({
                 )}
 
                 {q.status === "rejected" && q.decisionReason && (
-                  <p className="border-t border-[#F2ECE0] pt-3 text-xs text-[#8B2323]">
-                    Declined: {q.decisionReason}
-                  </p>
+                  <div className="border-t border-[#F2ECE0] pt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <p className="text-[#8B2323]">Declined: {q.decisionReason}</p>
+                    {(() => {
+                      const waUrl = buildWhatsAppUrl(
+                        q.studentPhone,
+                        buildStudentWhatsAppUpdateMessage({
+                          studentName: q.studentName,
+                          quoteNo: q.quoteNo,
+                          categoryName: q.categoryName,
+                          status: "rejected",
+                          reason: q.decisionReason,
+                        })
+                      );
+                      return waUrl ? (
+                        <a
+                          href={waUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[#25D366] px-3 text-[11px] font-semibold text-white hover:bg-[#1DA851]"
+                        >
+                          <Phone className="h-3 w-3" aria-hidden="true" />
+                          <span>WhatsApp student</span>
+                        </a>
+                      ) : null;
+                    })()}
+                  </div>
                 )}
               </article>
             );

@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getServerSession } from "@/lib/auth/session";
 import { areWipStudentModulesEnabled } from "@/lib/runtime/env";
-import { svcGetCategoryAvailability, svcGetSettings, svcListQuotes } from "@/lib/data/service";
+import { svcGetCategoryAvailability, svcGetSettings, svcGetStudentProfile, svcListQuotes } from "@/lib/data/service";
 import { AppShell } from "@/components/shell/app-shell";
 import { RequestQuoteForm } from "@/components/student/request-quote-form";
 
@@ -16,13 +16,16 @@ export default async function StudentApplyPage() {
   const host = hdrs.get("host");
   const showWip = areWipStudentModulesEnabled(host);
 
-  const [categories, settings, quotes] = await Promise.all([
+  const [categories, settings, quotes, profile] = await Promise.all([
     svcGetCategoryAvailability(host),
     svcGetSettings(host),
     svcListQuotes(session.studentId, host),
+    svcGetStudentProfile(session.userId, session.studentId, host),
   ]);
 
-  const latestQuote = quotes[0] ?? null;
+  const terminalStatuses = new Set(["rejected", "cancelled", "lapsed", "completed"]);
+  const latestQuote =
+    quotes.find((q) => !terminalStatuses.has(q.status)) ?? quotes[0] ?? null;
 
   return (
     <AppShell role="student" userName={session.name} showWipModules={showWip}>
@@ -37,6 +40,16 @@ export default async function StudentApplyPage() {
           freeBeds: c.freeBeds,
         }))}
         semesterName={settings.activeSemesterName}
+        studentInfo={{
+          fullName: profile?.student?.fullName ?? session.name,
+          studentNumber: profile?.student?.studentNumber ?? "",
+          institutionName: profile?.student?.institutionName ?? "UPSA, Accra",
+          programme: profile?.student?.programme ?? "",
+          level: profile?.student?.level ?? "",
+          gender: profile?.student?.gender ?? "",
+          email: profile?.email ?? session.email,
+          phone: profile?.phone ?? latestQuote?.studentPhone ?? "",
+        }}
         existingQuote={
           latestQuote
             ? {
@@ -51,6 +64,7 @@ export default async function StudentApplyPage() {
                 quoteNote: latestQuote.quoteNote,
                 paymentReference: latestQuote.paymentReference,
                 paymentProofUrl: latestQuote.paymentProofUrl,
+                paymentVerifiedAt: latestQuote.paymentVerifiedAt,
                 decisionReason: latestQuote.decisionReason,
                 submittedAt: latestQuote.submittedAt,
                 allocation: latestQuote.allocation

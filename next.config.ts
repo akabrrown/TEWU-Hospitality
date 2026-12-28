@@ -38,6 +38,7 @@ const nextConfig: NextConfig = {
   compress: true,
   poweredByHeader: false,
   outputFileTracingRoot: process.cwd(),
+  serverExternalPackages: ["web-push"],
   images: {
     formats: ["image/avif", "image/webp"],
     deviceSizes: [360, 640, 1024, 1440],
@@ -55,6 +56,13 @@ const nextConfig: NextConfig = {
         source: "/front-night-view.jpg",
         headers: [
           { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
         ],
       },
       {

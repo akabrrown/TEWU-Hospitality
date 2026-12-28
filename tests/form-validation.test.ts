@@ -14,7 +14,7 @@ describe("Client & Server Shared Zod Field Validation", () => {
     expect(res.success).toBe(false);
     if (!res.success) {
       const errs = res.error.flatten().fieldErrors;
-      expect(errs.identifier?.[0]).toMatch(/email or phone/i);
+      expect(errs.identifier?.[0]).toMatch(/valid email/i);
       expect(errs.password?.[0]).toMatch(/at least 6/i);
     }
   });

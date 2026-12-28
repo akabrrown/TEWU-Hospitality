@@ -22,6 +22,7 @@ import { tewuEngine } from "@/lib/domain/engine";
 import { getCategoryBySlug, type RoomCategorySlug } from "@/lib/data/tewu-rooms";
 import { AppShell } from "@/components/shell/app-shell";
 import { StatusChip } from "@/components/ui/status-chip";
+import { PushOptInCard } from "@/components/student/push-opt-in-card";
 import { formatAccraDate, formatGhs } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +34,12 @@ const ROOM_PHOTOS: Record<RoomCategorySlug, string> = {
   "1-in-1-standard-kitchen": "/images/rooms/room-1in1.jpg",
   "2-in-1-big-kitchen": "/images/rooms/room-2in1-big.jpg",
 };
+
+const TERMINAL_QUOTE_STATUSES = new Set(["rejected", "cancelled", "lapsed", "completed"]);
+
+function isActiveQuoteStatus(status: string): boolean {
+  return !TERMINAL_QUOTE_STATUSES.has(status);
+}
 
 const RFQ_STEPS = ["Requested", "Quoted", "Paid", "Room Assigned"];
 
@@ -61,7 +68,7 @@ export default async function StudentHomePage() {
   if (!stay) redirect("/login");
 
   const { student, allocation } = stay;
-  const activeQuote = quotes.find((q) => q.status !== "rejected" && q.status !== "cancelled") ?? quotes[0] ?? null;
+  const activeQuote = quotes.find((q) => isActiveQuoteStatus(q.status)) ?? null;
 
   const category = allocation
     ? getCategoryBySlug(allocation.categorySlug)
@@ -209,11 +216,20 @@ export default async function StudentHomePage() {
                 <p className="font-heading text-3xl sm:text-4xl font-bold text-[#0E4A46] tabular-nums">
                   {feeDisplay > 0 ? formatGhs(feeDisplay) : "GH₵ 10,000"}
                 </p>
-                {activeQuote?.paymentReference && (
-                  <p className="text-xs text-[#2F7D4F] font-medium">
-                    Bank payment verified · Ref {activeQuote.paymentReference}
-                  </p>
-                )}
+                {activeQuote?.paymentReference &&
+                  (activeQuote.paymentVerifiedAt ||
+                    ["paid_confirmed", "allocated", "active"].includes(activeQuote.status)) && (
+                    <p className="text-xs text-[#2F7D4F] font-medium">
+                      Bank payment verified · Ref {activeQuote.paymentReference}
+                    </p>
+                  )}
+                {activeQuote?.paymentReference &&
+                  !activeQuote.paymentVerifiedAt &&
+                  !["paid_confirmed", "allocated", "active"].includes(activeQuote.status) && (
+                    <p className="text-xs text-[#8F5B0C] font-medium">
+                      Payment reference submitted · Pending review ({activeQuote.paymentReference})
+                    </p>
+                  )}
               </div>
 
               <div className="flex flex-wrap gap-2">
@@ -351,15 +367,21 @@ export default async function StudentHomePage() {
                       <StatusChip
                         label={q.status.replace(/_/g, " ")}
                         tone={
-                          q.status === "allocated" || q.status === "active"
+                          q.status === "allocated" || q.status === "active" || q.status === "completed"
                             ? "moss"
-                            : q.status === "rejected"
+                            : q.status === "rejected" || q.status === "cancelled" || q.status === "lapsed"
                               ? "brick"
                               : q.status === "paid_confirmed"
                                 ? "teal"
                                 : "amber"
                         }
-                        icon={q.allocation ? "check" : q.status === "rejected" ? "x" : "clock"}
+                        icon={
+                          q.allocation || q.status === "completed"
+                            ? "check"
+                            : q.status === "rejected" || q.status === "cancelled" || q.status === "lapsed"
+                              ? "x"
+                              : "clock"
+                        }
                       />
                     </div>
                   </div>
@@ -369,6 +391,8 @@ export default async function StudentHomePage() {
           </section>
 
           <div className="lg:col-span-5 space-y-5">
+            <PushOptInCard />
+
             <section className="rounded-[14px] border border-[#DFD6C5] bg-white p-5 space-y-3">
               <h2 className="font-heading text-base font-bold text-[#1B2321] flex items-center gap-2">
                 <Shield className="h-4 w-4 text-[#0E4A46]" aria-hidden="true" />

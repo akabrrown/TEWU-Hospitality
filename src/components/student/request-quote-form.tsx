@@ -15,6 +15,7 @@ import {
 import { createQuoteRequestSchema } from "@/lib/domain/schemas";
 import { formatAccraDateTime, formatGhs } from "@/lib/format";
 import { StatusChip } from "@/components/ui/status-chip";
+import { PushOptInCard } from "@/components/student/push-opt-in-card";
 import { FieldError, fieldInputClass } from "@/components/ui/field-error";
 import type { FloorName, RoomCategorySlug } from "@/lib/data/tewu-rooms";
 
@@ -40,6 +41,7 @@ interface ExistingQuote {
   quoteNote?: string;
   paymentReference?: string;
   paymentProofUrl?: string;
+  paymentVerifiedAt?: string;
   decisionReason?: string;
   submittedAt: string;
   allocation?: {
@@ -82,13 +84,26 @@ function quoteStageIndex(status: string): number {
   return 0;
 }
 
+interface StudentInfo {
+  fullName: string;
+  studentNumber: string;
+  institutionName: string;
+  programme: string;
+  level: string;
+  gender: string;
+  email: string;
+  phone: string;
+}
+
 export function RequestQuoteForm({
   categories,
   semesterName,
+  studentInfo,
   existingQuote,
 }: {
   categories: CategoryOption[];
   semesterName: string;
+  studentInfo?: StudentInfo;
   existingQuote: ExistingQuote | null;
 }) {
   const router = useRouter();
@@ -106,6 +121,42 @@ export function RequestQuoteForm({
   const [paymentProofUrl, setPaymentProofUrl] = useState(existingQuote?.paymentProofUrl ?? "");
   const [submittingRef, setSubmittingRef] = useState(false);
   const [refMsg, setRefMsg] = useState<string | null>(null);
+  const [copiedWa, setCopiedWa] = useState(false);
+  const [waAutoStatus, setWaAutoStatus] = useState<"idle" | "opened" | "blocked">("idle");
+
+  function buildWhatsAppMessage(q: ExistingQuote) {
+    const amt = q.quotedAmountPesewas ?? q.priceSnapshotPesewas;
+    const amtLabel = q.quotedAmountPesewas ? "Official quoted fee" : "Guide semester rate";
+    const lines = [
+      "Hello TEWU Client Service Desk,",
+      "I have submitted a room quote request on the TEWU website.",
+      "",
+      `Reference: ${q.quoteNo}`,
+      `Academic period: ${semesterName}`,
+      `Status: ${q.status.replace(/_/g, " ")}`,
+      `Submitted: ${formatAccraDateTime(q.submittedAt)}`,
+      "",
+      "Student Details:",
+      studentInfo?.fullName ? `Name: ${studentInfo.fullName}` : null,
+      studentInfo?.gender ? `Gender: ${studentInfo.gender}` : null,
+      studentInfo?.institutionName ? `Institution: ${studentInfo.institutionName}` : null,
+      studentInfo?.studentNumber ? `Student ID: ${studentInfo.studentNumber}` : null,
+      studentInfo?.programme
+        ? `Programme: ${studentInfo.programme}${studentInfo.level ? ` (${studentInfo.level})` : ""}`
+        : null,
+      studentInfo?.phone ? `Phone: ${studentInfo.phone}` : null,
+      studentInfo?.email ? `Email: ${studentInfo.email}` : null,
+      "",
+      "Room Request:",
+      `Category: ${q.categoryName}`,
+      `Floor preference: ${q.floorPreference}`,
+      `${amtLabel}: ${amt > 0 ? formatGhs(amt) : "Pending quote"}`,
+      q.notes ? `Note: ${q.notes}` : null,
+      "",
+      "Please assist me with the official quote and bank payment details.",
+    ].filter((line): line is string => line !== null);
+    return lines.join("\n");
+  }
 
   const selectedCategory = categories.find((c) => c.slug === selectedSlug) ?? categories[0];
 
@@ -152,7 +203,7 @@ export function RequestQuoteForm({
         return;
       }
 
-      setSubmittedQuote({
+      const nextQuote: ExistingQuote = {
         id: json.data.id,
         quoteNo: json.data.quoteNo,
         categoryName: selectedCategory?.name ?? selectedSlug,
@@ -162,7 +213,12 @@ export function RequestQuoteForm({
         priceSnapshotPesewas: json.data.priceSnapshotPesewas,
         submittedAt: new Date().toISOString(),
         allocation: null,
-      });
+      };
+      setSubmittedQuote(nextQuote);
+      // Try opening the Client Service Desk WhatsApp DM right after persisting to DB
+      const waTarget = `https://wa.me/233275599559?text=${encodeURIComponent(buildWhatsAppMessage(nextQuote))}`;
+      const win = window.open(waTarget, "_blank", "noopener,noreferrer");
+      setWaAutoStatus(win ? "opened" : "blocked");
       router.refresh();
     } catch {
       setError("Network error. Please try again.");
@@ -171,20 +227,12 @@ export function RequestQuoteForm({
     }
   }
 
-  if (submittedQuote && submittedQuote.status !== "rejected" && submittedQuote.status !== "cancelled") {
+  const TERMINAL_STATUSES = new Set(["rejected", "cancelled", "lapsed", "completed"]);
+
+  if (submittedQuote && !TERMINAL_STATUSES.has(submittedQuote.status)) {
     const activeIdx = quoteStageIndex(submittedQuote.status);
     const displayAmount = submittedQuote.quotedAmountPesewas ?? submittedQuote.priceSnapshotPesewas;
-    const amountLabel = submittedQuote.quotedAmountPesewas ? "Official quoted fee" : "Guide semester rate";
-    const waMessage = `Hello TEWU Client Service Desk, I have submitted a room quote request on the TEWU website.
-
-Reference: ${submittedQuote.quoteNo}
-Room category: ${submittedQuote.categoryName}
-Floor preference: ${submittedQuote.floorPreference}
-${amountLabel}: ${displayAmount > 0 ? formatGhs(displayAmount) : "Pending quote"}
-Submitted: ${formatAccraDateTime(submittedQuote.submittedAt)}
-Status: ${submittedQuote.status.replace(/_/g, " ")}${submittedQuote.notes ? `\nNote: ${submittedQuote.notes}` : ""}
-
-Please assist me with the next steps.`;
+    const waMessage = buildWhatsAppMessage(submittedQuote);
     const waUrl = `https://wa.me/233275599559?text=${encodeURIComponent(waMessage)}`;
 
     return (
@@ -267,37 +315,78 @@ Please assist me with the next steps.`;
           </div>
 
           {/* Request received / details */}
-          <div className="rounded-[12px] border border-[#CFE3DE] bg-[#F3F8F7] p-5 space-y-3">
+          <div className="rounded-[12px] border border-[#CFE3DE] bg-[#F3F8F7] p-5 space-y-4">
             <div>
-              <p className="text-sm font-semibold text-[#0E4A46]">Request received on TEWU website</p>
+              <p className="text-sm font-semibold text-[#0E4A46]">Request saved on TEWU website</p>
               <p className="mt-1 text-xs text-[#4B5955] leading-relaxed">
-                Your quote request has been recorded. Management can see it on the TEWU portal. Send the details to the Client Service Desk on WhatsApp for faster follow-up.
+                {waAutoStatus === "blocked"
+                  ? "Your browser blocked the automatic WhatsApp pop-up. Tap the button below to send your full request details to the Client Service Desk on WhatsApp (+233 27 559 9559)."
+                  : waAutoStatus === "opened"
+                    ? "Your request is saved on the portal and WhatsApp opened in a new tab. If you did not see it, tap the button below."
+                    : "Your quote request is saved on the TEWU portal for management. Send the full details to the Client Service Desk on WhatsApp for faster follow-up."}
               </p>
             </div>
-            <dl className="grid gap-2 text-xs text-[#1B2321] sm:grid-cols-2">
-              <div><dt className="text-[#4B5955]">Reference</dt><dd className="font-semibold">{submittedQuote.quoteNo}</dd></div>
+            <dl className="grid gap-2.5 text-xs text-[#1B2321] sm:grid-cols-2">
+              <div><dt className="text-[#4B5955]">Reference</dt><dd className="font-mono font-semibold">{submittedQuote.quoteNo}</dd></div>
+              <div><dt className="text-[#4B5955]">Academic period</dt><dd className="font-semibold">{semesterName}</dd></div>
               <div><dt className="text-[#4B5955]">Status</dt><dd className="font-semibold capitalize">{submittedQuote.status.replace(/_/g, " ")}</dd></div>
+              <div><dt className="text-[#4B5955]">Submitted (Accra)</dt><dd className="font-semibold">{formatAccraDateTime(submittedQuote.submittedAt)}</dd></div>
+              {studentInfo?.fullName && (
+                <div><dt className="text-[#4B5955]">Student name</dt><dd className="font-semibold">{studentInfo.fullName}</dd></div>
+              )}
+              {studentInfo?.gender && (
+                <div><dt className="text-[#4B5955]">Gender</dt><dd className="font-semibold capitalize">{studentInfo.gender}</dd></div>
+              )}
+              {studentInfo?.institutionName && (
+                <div><dt className="text-[#4B5955]">Institution &amp; ID</dt><dd className="font-semibold">{studentInfo.institutionName}{studentInfo.studentNumber ? ` · ${studentInfo.studentNumber}` : ""}</dd></div>
+              )}
+              {studentInfo?.programme && (
+                <div><dt className="text-[#4B5955]">Programme &amp; level</dt><dd className="font-semibold">{studentInfo.programme}{studentInfo.level ? ` (${studentInfo.level})` : ""}</dd></div>
+              )}
+              {studentInfo?.phone && (
+                <div><dt className="text-[#4B5955]">Phone</dt><dd className="font-semibold tabular-nums">{studentInfo.phone}</dd></div>
+              )}
+              {studentInfo?.email && (
+                <div><dt className="text-[#4B5955]">Email</dt><dd className="font-semibold break-all">{studentInfo.email}</dd></div>
+              )}
               <div><dt className="text-[#4B5955]">Room category</dt><dd className="font-semibold">{submittedQuote.categoryName}</dd></div>
               <div><dt className="text-[#4B5955]">Floor preference</dt><dd className="font-semibold">{submittedQuote.floorPreference}</dd></div>
-              <div><dt className="text-[#4B5955]">Submitted</dt><dd className="font-semibold">{formatAccraDateTime(submittedQuote.submittedAt)}</dd></div>
-              <div><dt className="text-[#4B5955]">{submittedQuote.quotedAmountPesewas ? "Official quoted fee" : "Guide semester rate"}</dt><dd className="font-semibold">{displayAmount > 0 ? formatGhs(displayAmount) : "Pending quote"}</dd></div>
+              <div><dt className="text-[#4B5955]">{submittedQuote.quotedAmountPesewas ? "Official quoted fee" : "Guide semester rate"}</dt><dd className="font-semibold tabular-nums">{displayAmount > 0 ? formatGhs(displayAmount) : "Pending quote"}</dd></div>
             </dl>
             {submittedQuote.notes && (
               <p className="text-xs text-[#4B5955]"><span className="font-medium text-[#1B2321]">Your note:</span> {submittedQuote.notes}</p>
             )}
-            <a
-              href={waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 text-sm font-semibold text-white hover:bg-[#1DA851] transition-colors"
-            >
-              <Phone className="h-4 w-4" aria-hidden="true" />
-              <span>Send request to Client Service Desk on WhatsApp</span>
-            </a>
-            <p className="text-[11px] text-[#4B5955]">WhatsApp opens with your request details prefilled to +233 27 559 9559.</p>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <a
+                href={waUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 text-sm font-semibold text-white hover:bg-[#1DA851] transition-colors"
+              >
+                <Phone className="h-4 w-4" aria-hidden="true" />
+                <span>Send request on WhatsApp</span>
+              </a>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(waMessage);
+                    setCopiedWa(true);
+                    setTimeout(() => setCopiedWa(false), 2500);
+                  } catch {
+                    setCopiedWa(false);
+                  }
+                }}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#DFD6C5] bg-white px-4 text-xs font-semibold text-[#1B2321] hover:border-[#0E4A46]"
+              >
+                {copiedWa ? "Copied details" : "Copy message"}
+              </button>
+            </div>
+            <p className="text-[11px] text-[#4B5955]">Opens WhatsApp prefilled to Client Service Desk (+233 27 559 9559).</p>
           </div>
 
           {/* Assigned Room Confirmation */}
+          {!submittedQuote.allocation && <PushOptInCard compact />}
           {submittedQuote.allocation ? (
             <div className="rounded-[12px] bg-[#0E4A46] p-5 text-white flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-0.5">
@@ -434,6 +523,15 @@ Please assist me with the next steps.`;
           Choose your preferred room type. Management sends your official fee and bank transfer details, then assigns your room and bed once payment clears.
         </p>
       </div>
+
+      {existingQuote?.status === "cancelled" && (
+        <div
+          role="status"
+          className="rounded-[12px] border border-[#DFD6C5] bg-[#FAF6EF] px-4 py-3 text-sm text-[#4B5955]"
+        >
+          Your previous quote ({existingQuote.quoteNo}) was cancelled. You can submit a new room quote request below.
+        </div>
+      )}
 
       {existingQuote?.status === "rejected" && (
         <div

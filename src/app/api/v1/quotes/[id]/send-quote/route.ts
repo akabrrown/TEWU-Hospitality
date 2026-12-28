@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth, jsonOk, handleApiError } from "@/lib/api-helpers";
 import { sendQuoteSchema } from "@/lib/domain/schemas";
 import { svcSendQuote } from "@/lib/data/service";
-import { createProblem } from "@/lib/format";
+import { resolveUserIdForBooking, sendPushToUser } from "@/lib/push/web-push";
+import { createProblem, formatGhs } from "@/lib/format";
+
+export const runtime = "nodejs";
 
 export async function POST(
   req: NextRequest,
@@ -29,14 +32,30 @@ export async function POST(
       );
     }
 
+    const host = req.headers.get("host");
     const result = await svcSendQuote(
       id,
       auth.session.userId,
       auth.session.role,
       Math.round(parsed.data.quotedAmountGhs * 100),
       parsed.data.quoteNote,
-      req.headers.get("host")
+      host
     );
+
+    const owner = await resolveUserIdForBooking(id, host).catch(() => null);
+    if (owner) {
+      await sendPushToUser(
+        owner.userId,
+        {
+          title: `Quote ${owner.quoteNo} is ready`,
+          body: `Official fee: ${formatGhs(Math.round(parsed.data.quotedAmountGhs * 100))}. Open your portal to view bank payment details.`,
+          url: "/student/apply",
+          tag: `quote-${owner.quoteNo}`,
+        },
+        host
+      ).catch(() => undefined);
+    }
+
     return jsonOk(result, "/api/v1/quotes/[id]/send-quote", startedAt);
   } catch (err) {
     return handleApiError(err, "/api/v1/quotes/[id]/send-quote", startedAt);

@@ -34,6 +34,6 @@ describe("Official QR Receipt Generator & Cryptographic Seal (FR-F6)", () => {
 
     expect(original.fullHex).toBe(repeat.fullHex);
     expect(original.fullHex).not.toBe(tampered.fullHex);
-    expect(original.shortDigest).toMatch(/^SIG·[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/);
+    expect(original.shortDigest).toMatch(/^SIG-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/);
   });
 });
