@@ -93,6 +93,7 @@ export interface LiveSettingsView {
   minCheckinPercent: number;
   visitingHoursStart: string;
   visitingHoursEnd: string;
+  allowMinorsWithGuardian: boolean;
   policyVersion: string;
 }
 
@@ -112,6 +113,10 @@ export async function liveGetSettings(): Promise<LiveSettingsView> {
     const v = map.get(k);
     return typeof v === "number" ? v : Number(v ?? fallback) || fallback;
   };
+  const bool = (k: string, fallback: boolean) => {
+    const v = map.get(k);
+    return typeof v === "boolean" ? v : fallback;
+  };
   const vh = map.get("visiting_hours") as { start?: string; end?: string } | undefined;
   const rawMode = str("allocation_mode", "manager_assigns");
 
@@ -123,6 +128,7 @@ export async function liveGetSettings(): Promise<LiveSettingsView> {
     minCheckinPercent: num("min_checkin_percent", 50),
     visitingHoursStart: vh?.start ?? "08:00",
     visitingHoursEnd: vh?.end ?? "20:00",
+    allowMinorsWithGuardian: bool("allow_minors_with_guardian", true),
     policyVersion: str("policy_version", "v1.0"),
   };
 }
@@ -1398,6 +1404,7 @@ export async function liveListManagerStudents() {
         id: d.id,
         studentId: d.student_id,
         type: d.type,
+        fileName: d.storage_path.split("/").pop() || d.storage_path,
         storagePath: d.storage_path,
         verificationStatus: d.verification_status,
         rejectionReason: d.rejection_reason ?? undefined,
@@ -1413,6 +1420,7 @@ export async function liveListManagerStudents() {
       studentId: d.student_id,
       studentName: d.student_name,
       type: d.type,
+      fileName: d.storage_path.split("/").pop() || d.storage_path,
       storagePath: d.storage_path,
       verificationStatus: d.verification_status,
       uploadedAt: d.created_at.toISOString(),
@@ -1486,9 +1494,51 @@ export async function liveGetStaffProfile(userId: string) {
     `SELECT count(*)::text AS count FROM activity_logs WHERE actor_id = $1`,
     [userId]
   );
+  const recentRows = await pool.query<{
+    id: string;
+    action: string;
+    object_type: string;
+    object_id: string | null;
+    created_at: Date;
+  }>(
+    `SELECT id, action, object_type, object_id, created_at
+     FROM activity_logs
+     WHERE actor_id = $1
+     ORDER BY created_at DESC
+     LIMIT 8`,
+    [userId]
+  );
   const pendingQuotes = await pool.query<{ count: string }>(
     `SELECT count(*)::text AS count FROM bookings WHERE status IN ('quote_requested','quoted','paid_confirmed')`
   );
+
+  const ROLE_STATIONS: Record<RoleName, { station: string; shiftPolicy: string }> = {
+    student: {
+      station: "Resident Portal · Kinshasha Avenue",
+      shiftPolicy: "30-day resident session · Act 843 privacy safeguards enabled",
+    },
+    porter: {
+      station: "24/7 Front Desk · Kinshasha Avenue",
+      shiftPolicy: "8-hour staff session · Curfew & visitor log enforcement",
+    },
+    manager: {
+      station: "Management & Allocation Office · Kinshasha Avenue",
+      shiftPolicy: "8-hour staff session · Quotes, payment confirmation & gender-locked allocations",
+    },
+    owner: {
+      station: "Executive Oversight · TEWU Hospitality",
+      shiftPolicy: "8-hour staff session · Read-only audit, approvals & fee governance",
+    },
+    laundry_staff: {
+      station: "Laundry Desk · Kinshasha Avenue",
+      shiftPolicy: "8-hour staff session · Drop-off intake & order tracking",
+    },
+    super_admin: {
+      station: "System Administration · TEWU Hospitality",
+      shiftPolicy: "8-hour staff session · RBAC, policies, semester rollover & immutable audit trail",
+    },
+  };
+  const roleMeta = ROLE_STATIONS[row.role] ?? ROLE_STATIONS.manager;
 
   return {
     user: {
@@ -1502,13 +1552,21 @@ export async function liveGetStaffProfile(userId: string) {
       createdAt: row.created_at.toISOString(),
     },
     summary: {
+      station: roleMeta.station,
+      shiftPolicy: roleMeta.shiftPolicy,
       actionsRecorded: Number(recentLogs.rows[0]?.count ?? 0),
       activeQueueItems: Number(pendingQuotes.rows[0]?.count ?? 0),
       metrics: [
-        { label: "Role", value: row.role.replace("_", " ") },
+        { label: "Role", value: row.role.replace(/_/g, " ") },
         { label: "Activity Logged", value: String(recentLogs.rows[0]?.count ?? 0) },
         { label: "Active Quotes", value: String(pendingQuotes.rows[0]?.count ?? 0) },
       ],
+      recentActions: recentRows.rows.map((a) => ({
+        id: a.id,
+        action: a.action,
+        summary: `${a.action.replace(/\./g, " ")} (${a.object_type}${a.object_id ? ` · ${a.object_id.slice(0, 8)}` : ""})`,
+        createdAt: a.created_at.toISOString(),
+      })),
     },
   };
 }
@@ -1516,16 +1574,24 @@ export async function liveGetStaffProfile(userId: string) {
 export async function liveUpdateStaffProfile(
   userId: string,
   actorRole: RoleName,
-  data: { name?: string; phone?: string }
+  data: { name?: string; phone?: string; mfaEnabled?: boolean }
 ) {
   const pool = requirePool();
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    if (data.phone) {
+    if (data.phone !== undefined || typeof data.mfaEnabled === "boolean") {
       await client.query(
-        `UPDATE users SET phone = $2, updated_at = now() WHERE id = $1`,
-        [userId, data.phone.trim()]
+        `UPDATE users
+         SET phone = COALESCE($2, phone),
+             mfa_enabled = COALESCE($3, mfa_enabled),
+             updated_at = now()
+         WHERE id = $1`,
+        [
+          userId,
+          data.phone ? data.phone.trim() : null,
+          typeof data.mfaEnabled === "boolean" ? data.mfaEnabled : null,
+        ]
       );
     }
     if (data.name || data.phone) {
@@ -1846,6 +1912,8 @@ export async function liveUpdateSystemSettings(
     minCheckinPercent: number;
     visitingHoursStart: string;
     visitingHoursEnd: string;
+    allowMinorsWithGuardian: boolean;
+    policyVersion: string;
   }>,
   actorId: string,
   actorRole: RoleName
@@ -1867,6 +1935,8 @@ export async function liveUpdateSystemSettings(
     if (patch.allocationMode !== undefined) await upsert("allocation_mode", patch.allocationMode);
     if (patch.bedHoldHours !== undefined) await upsert("bed_hold_hours", patch.bedHoldHours);
     if (patch.minCheckinPercent !== undefined) await upsert("min_checkin_percent", patch.minCheckinPercent);
+    if (patch.allowMinorsWithGuardian !== undefined) await upsert("allow_minors_with_guardian", patch.allowMinorsWithGuardian);
+    if (patch.policyVersion !== undefined) await upsert("policy_version", patch.policyVersion);
     if (patch.visitingHoursStart !== undefined || patch.visitingHoursEnd !== undefined) {
       const current = await liveGetSettings();
       await upsert("visiting_hours", {

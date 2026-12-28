@@ -229,7 +229,7 @@ export function PaymentQueue({ currentUserId }: { currentUserId: string }) {
                 <div className="rounded-[10px] bg-[#FAF6EF] p-3">
                   <dt className="text-xs text-[#4B5955]">Gateway Status</dt>
                   <dd className="font-semibold capitalize mt-0.5">
-                    {selected.gatewayStatus.replace("_", " ")}
+                    {(selected.gatewayStatus ?? "pending").replace(/_/g, " ")}
                   </dd>
                 </div>
                 <div className="rounded-[10px] bg-[#FAF6EF] p-3">

@@ -79,11 +79,15 @@ export function InteractiveFloorMap({ role }: { role: RoleName }) {
     setLoading(true);
     const res = await fetch("/api/v1/floor-map");
     if (res.ok) {
-      const json = await res.json();
-      setRooms(json.data.rooms);
-      setApprovedBookings(json.data.approvedBookings);
+      const json = await res.json().catch(() => null);
+      const nextRooms = Array.isArray(json?.data?.rooms) ? (json.data.rooms as RoomView[]) : [];
+      const nextApproved = Array.isArray(json?.data?.approvedBookings)
+        ? json.data.approvedBookings
+        : [];
+      setRooms(nextRooms);
+      setApprovedBookings(nextApproved);
       if (selectedRoom) {
-        const refreshed = json.data.rooms.find((r: RoomView) => r.id === selectedRoom.id);
+        const refreshed = nextRooms.find((r) => r.id === selectedRoom.id);
         setSelectedRoom(refreshed ?? null);
       }
     }

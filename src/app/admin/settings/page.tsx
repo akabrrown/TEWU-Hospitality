@@ -41,18 +41,19 @@ export default function AdminSettingsPage() {
       try {
         const res = await fetch("/api/v1/admin/settings", { credentials: "same-origin" });
         if (res.ok) {
-          const json = await res.json();
-          const s = json.data as SystemSettings;
-          setAllocationMode(s.allocationMode);
+          const json = await res.json().catch(() => null);
+          const s = json?.data as Partial<SystemSettings> | undefined;
+          if (!s) return;
+          setAllocationMode(s.allocationMode === "student_picks" ? "student_picks" : "manager_assigns");
           setForm({
-            activeAcademicYear: s.activeAcademicYear,
-            activeSemesterName: s.activeSemesterName,
-            bedHoldHours: String(s.bedHoldHours),
-            minCheckinPercent: String(s.minCheckinPercent),
-            visitingHoursStart: s.visitingHoursStart,
-            visitingHoursEnd: s.visitingHoursEnd,
-            allowMinorsWithGuardian: s.allowMinorsWithGuardian,
-            policyVersion: s.policyVersion,
+            activeAcademicYear: s.activeAcademicYear ?? "2027/2028",
+            activeSemesterName: s.activeSemesterName ?? "2027/2028 · Sem 2 Open for Booking",
+            bedHoldHours: String(s.bedHoldHours ?? 48),
+            minCheckinPercent: String(s.minCheckinPercent ?? 50),
+            visitingHoursStart: s.visitingHoursStart ?? "08:00",
+            visitingHoursEnd: s.visitingHoursEnd ?? "20:00",
+            allowMinorsWithGuardian: Boolean(s.allowMinorsWithGuardian ?? true),
+            policyVersion: s.policyVersion ?? "v1.0",
           });
         }
       } finally {

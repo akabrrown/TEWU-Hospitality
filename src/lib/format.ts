@@ -8,8 +8,10 @@ export function formatGhs(pesewas: number): string {
   return `${negative ? "-" : ""}GH₵ ${formatted}`;
 }
 
-export function formatAccraDate(iso: string | Date): string {
+export function formatAccraDate(iso: string | Date | null | undefined): string {
+  if (!iso) return "—";
   const date = typeof iso === "string" ? new Date(iso) : iso;
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return "—";
   return new Intl.DateTimeFormat("en-GB", {
     timeZone: "Africa/Accra",
     day: "2-digit",
@@ -18,8 +20,10 @@ export function formatAccraDate(iso: string | Date): string {
   }).format(date);
 }
 
-export function formatAccraDateTime(iso: string | Date): string {
+export function formatAccraDateTime(iso: string | Date | null | undefined): string {
+  if (!iso) return "—";
   const date = typeof iso === "string" ? new Date(iso) : iso;
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return "—";
   return new Intl.DateTimeFormat("en-GB", {
     timeZone: "Africa/Accra",
     day: "2-digit",

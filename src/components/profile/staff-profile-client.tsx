@@ -82,13 +82,32 @@ export function StaffProfileClient({
           setLoadError("Unable to load your staff profile.");
           return;
         }
-        const json = await res.json();
-        const payload = json.data as StaffProfilePayload;
-        setData(payload);
+        const json = await res.json().catch(() => null);
+        const payload = json?.data as StaffProfilePayload | undefined;
+        if (!payload?.user) {
+          setLoadError("Unable to load your staff profile.");
+          return;
+        }
+        setData({
+          ...payload,
+          permissions: Array.isArray(payload.permissions) ? payload.permissions : [],
+          summary: {
+            station: payload.summary?.station ?? "",
+            shiftPolicy: payload.summary?.shiftPolicy ?? "8-hour staff session",
+            escalationContacts: Array.isArray(payload.summary?.escalationContacts)
+              ? payload.summary.escalationContacts
+              : undefined,
+            metrics: Array.isArray(payload.summary?.metrics) ? payload.summary.metrics : [],
+            recentActions: Array.isArray(payload.summary?.recentActions)
+              ? payload.summary.recentActions
+              : [],
+          },
+          sessions: Array.isArray(payload.sessions) ? payload.sessions : [],
+        });
         setForm({
-          name: payload.user.name,
-          phone: payload.user.phone,
-          mfaEnabled: payload.user.mfaEnabled,
+          name: payload.user.name ?? initialName,
+          phone: payload.user.phone ?? "",
+          mfaEnabled: Boolean(payload.user.mfaEnabled),
         });
       } catch {
         setLoadError("Connection lost while loading your profile.");
@@ -97,7 +116,7 @@ export function StaffProfileClient({
       }
     }
     void load();
-  }, []);
+  }, [initialName]);
 
   function validateField(key: "name" | "phone", next = form) {
     const parsed = updateStaffProfileSchema.safeParse(next);
@@ -183,9 +202,9 @@ export function StaffProfileClient({
         ) : (
           <>
             {/* Role Operational / Governance Metrics */}
-            {data && data.summary.metrics.length > 0 && (
+            {data && (data.summary?.metrics ?? []).length > 0 && (
               <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-                {data.summary.metrics.map((m) => (
+                {(data.summary?.metrics ?? []).map((m) => (
                   <div
                     key={m.label}
                     className="rounded-[12px] border border-[#DFD6C5] bg-white p-4"
@@ -348,14 +367,14 @@ export function StaffProfileClient({
                       <span>Authority &amp; Guardrails</span>
                     </h2>
                     <p className="rounded-[8px] border border-[#DFD6C5] bg-[#FAF6EF] px-3 py-2 text-xs text-[#1B2321]">
-                      {data.summary.shiftPolicy}
+                      {data.summary?.shiftPolicy || "8-hour staff session"}
                     </p>
                     <div>
                       <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4B5955] mb-2">
-                        Active RBAC Permissions ({data.permissions.length})
+                        Active RBAC Permissions ({(data.permissions ?? []).length})
                       </p>
                       <div className="flex flex-wrap gap-1.5">
-                        {data.permissions.slice(0, 12).map((p) => (
+                        {(data.permissions ?? []).slice(0, 12).map((p) => (
                           <span
                             key={p}
                             className="rounded-full bg-[#F2ECE0] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#0E4A46]"
@@ -363,9 +382,9 @@ export function StaffProfileClient({
                             {p}
                           </span>
                         ))}
-                        {data.permissions.length > 12 && (
+                        {(data.permissions ?? []).length > 12 && (
                           <span className="rounded-full bg-[#0E4A46]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#0E4A46]">
-                            +{data.permissions.length - 12} more
+                            +{(data.permissions ?? []).length - 12} more
                           </span>
                         )}
                       </div>
@@ -405,9 +424,9 @@ export function StaffProfileClient({
                     <Activity className="h-4 w-4" aria-hidden="true" />
                     <span>Your Recent Audited Actions</span>
                   </h2>
-                  {data && data.summary.recentActions.length > 0 ? (
+                  {data && (data.summary?.recentActions ?? []).length > 0 ? (
                     <ul className="divide-y divide-[#F2ECE0] text-xs">
-                      {data.summary.recentActions.map((a) => (
+                      {(data.summary?.recentActions ?? []).map((a) => (
                         <li key={a.id} className="py-2 space-y-0.5">
                           <p className="font-semibold text-[#1B2321]">{a.summary}</p>
                           <p className="text-[11px] text-[#4B5955]">

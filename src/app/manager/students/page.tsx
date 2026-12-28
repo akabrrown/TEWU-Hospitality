@@ -278,7 +278,8 @@ export default function ManagerStudentsPage() {
                       {doc.studentName}
                     </h2>
                     <p className="text-xs text-[#4B5955] capitalize">
-                      {doc.type.replace("_", " ")} · <span className="font-mono">{doc.fileName}</span>
+                      {(doc.type ?? "document").replace(/_/g, " ")} ·{" "}
+                      <span className="font-mono">{doc.fileName || "Document"}</span>
                     </p>
                     <p className="mt-0.5 text-[11px] text-[#4B5955] tabular-nums">
                       Uploaded {formatAccraDateTime(doc.uploadedAt)}
