@@ -17,6 +17,11 @@ import { formatAccraDateTime, formatGhs } from "@/lib/format";
 import { StatusChip } from "@/components/ui/status-chip";
 import { PushOptInCard } from "@/components/student/push-opt-in-card";
 import { FieldError, fieldInputClass } from "@/components/ui/field-error";
+import {
+  TEWU_DESK_WHATSAPP,
+  buildDeskQuoteRequestWhatsAppMessage,
+  buildWhatsAppUrl,
+} from "@/lib/notifications/whatsapp";
 import type { FloorName, RoomCategorySlug } from "@/lib/data/tewu-rooms";
 
 interface CategoryOption {
@@ -125,37 +130,18 @@ export function RequestQuoteForm({
   const [waAutoStatus, setWaAutoStatus] = useState<"idle" | "opened" | "blocked">("idle");
 
   function buildWhatsAppMessage(q: ExistingQuote) {
-    const amt = q.quotedAmountPesewas ?? q.priceSnapshotPesewas;
-    const amtLabel = q.quotedAmountPesewas ? "Official quoted fee" : "Guide semester rate";
-    const lines = [
-      "Hello TEWU Client Service Desk,",
-      "I have submitted a room quote request on the TEWU website.",
-      "",
-      `Reference: ${q.quoteNo}`,
-      `Academic period: ${semesterName}`,
-      `Status: ${q.status.replace(/_/g, " ")}`,
-      `Submitted: ${formatAccraDateTime(q.submittedAt)}`,
-      "",
-      "Student Details:",
-      studentInfo?.fullName ? `Name: ${studentInfo.fullName}` : null,
-      studentInfo?.gender ? `Gender: ${studentInfo.gender}` : null,
-      studentInfo?.institutionName ? `Institution: ${studentInfo.institutionName}` : null,
-      studentInfo?.studentNumber ? `Student ID: ${studentInfo.studentNumber}` : null,
-      studentInfo?.programme
-        ? `Programme: ${studentInfo.programme}${studentInfo.level ? ` (${studentInfo.level})` : ""}`
-        : null,
-      studentInfo?.phone ? `Phone: ${studentInfo.phone}` : null,
-      studentInfo?.email ? `Email: ${studentInfo.email}` : null,
-      "",
-      "Room Request:",
-      `Category: ${q.categoryName}`,
-      `Floor preference: ${q.floorPreference}`,
-      `${amtLabel}: ${amt > 0 ? formatGhs(amt) : "Pending quote"}`,
-      q.notes ? `Note: ${q.notes}` : null,
-      "",
-      "Please assist me with the official quote and bank payment details.",
-    ].filter((line): line is string => line !== null);
-    return lines.join("\n");
+    return buildDeskQuoteRequestWhatsAppMessage({
+      quoteNo: q.quoteNo,
+      semesterName,
+      status: q.status,
+      submittedAt: q.submittedAt,
+      categoryName: q.categoryName,
+      floorPreference: q.floorPreference,
+      priceSnapshotPesewas: q.priceSnapshotPesewas,
+      quotedAmountPesewas: q.quotedAmountPesewas,
+      notes: q.notes,
+      studentInfo,
+    });
   }
 
   const selectedCategory = categories.find((c) => c.slug === selectedSlug) ?? categories[0];
@@ -216,8 +202,8 @@ export function RequestQuoteForm({
       };
       setSubmittedQuote(nextQuote);
       // Try opening the Client Service Desk WhatsApp DM right after persisting to DB
-      const waTarget = `https://wa.me/233275599559?text=${encodeURIComponent(buildWhatsAppMessage(nextQuote))}`;
-      const win = window.open(waTarget, "_blank", "noopener,noreferrer");
+      const waTarget = buildWhatsAppUrl(TEWU_DESK_WHATSAPP, buildWhatsAppMessage(nextQuote));
+      const win = waTarget ? window.open(waTarget, "_blank", "noopener,noreferrer") : null;
       setWaAutoStatus(win ? "opened" : "blocked");
       router.refresh();
     } catch {
@@ -233,7 +219,7 @@ export function RequestQuoteForm({
     const activeIdx = quoteStageIndex(submittedQuote.status);
     const displayAmount = submittedQuote.quotedAmountPesewas ?? submittedQuote.priceSnapshotPesewas;
     const waMessage = buildWhatsAppMessage(submittedQuote);
-    const waUrl = `https://wa.me/233275599559?text=${encodeURIComponent(waMessage)}`;
+    const waUrl = buildWhatsAppUrl(TEWU_DESK_WHATSAPP, waMessage) ?? `https://wa.me/${TEWU_DESK_WHATSAPP}`;
 
     return (
       <div className="space-y-6 max-w-3xl">

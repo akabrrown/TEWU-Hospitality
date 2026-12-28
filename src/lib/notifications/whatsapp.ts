@@ -1,6 +1,14 @@
-import { formatGhs } from "@/lib/format";
+import { formatAccraDateTime, formatGhs } from "@/lib/format";
 
 export const TEWU_DESK_WHATSAPP = "233275599559";
+export const TEWU_DESK_PHONE_DISPLAY = "+233 27 559 9559";
+const DIVIDER = "━━━━━━━━━━━━━━━━━━";
+
+function titleCaseFirst(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+}
 
 export function formatGhanaWhatsAppPhone(raw: string): string | null {
   const digits = raw.replace(/\D+/g, "");
@@ -8,6 +16,79 @@ export function formatGhanaWhatsAppPhone(raw: string): string | null {
   if (digits.startsWith("0") && digits.length === 10) return `233${digits.slice(1)}`;
   if (digits.length === 9) return `233${digits}`;
   return null;
+}
+
+export function buildDeskQuoteRequestWhatsAppMessage(input: {
+  quoteNo: string;
+  semesterName: string;
+  status: string;
+  submittedAt: string;
+  categoryName: string;
+  floorPreference: string;
+  priceSnapshotPesewas: number;
+  quotedAmountPesewas?: number;
+  notes?: string;
+  studentInfo?: {
+    fullName?: string;
+    studentNumber?: string;
+    institutionName?: string;
+    programme?: string;
+    level?: string;
+    gender?: string;
+    email?: string;
+    phone?: string;
+  };
+}): string {
+  const amount = input.quotedAmountPesewas ?? input.priceSnapshotPesewas;
+  const amountLabel = input.quotedAmountPesewas
+    ? "Official Quoted Fee"
+    : "Guide Semester Rate";
+  const statusLabel = titleCaseFirst(input.status.replace(/_/g, " "));
+  const isNewRequest = input.status === "quote_requested" || input.status === "submitted";
+  const subtitle = isNewRequest ? "_New Room Quote Request_" : "_Quote Request Follow-Up_";
+
+  const studentLines = [
+    input.studentInfo?.fullName ? `• Name: ${input.studentInfo.fullName}` : null,
+    input.studentInfo?.gender ? `• Gender: ${titleCaseFirst(input.studentInfo.gender)}` : null,
+    input.studentInfo?.institutionName
+      ? `• Institution: ${input.studentInfo.institutionName}`
+      : null,
+    input.studentInfo?.studentNumber ? `• Student ID: ${input.studentInfo.studentNumber}` : null,
+    input.studentInfo?.programme
+      ? `• Programme: ${input.studentInfo.programme}${input.studentInfo.level ? ` (${input.studentInfo.level})` : ""}`
+      : null,
+    input.studentInfo?.phone ? `• Phone: ${input.studentInfo.phone}` : null,
+    input.studentInfo?.email ? `• Email: ${input.studentInfo.email}` : null,
+  ].filter((line): line is string => line !== null);
+
+  const roomLines = [
+    `• Category: ${input.categoryName}`,
+    `• Floor Pref: ${input.floorPreference}`,
+    `• ${amountLabel}: ${amount > 0 ? formatGhs(amount) : "Pending quote"}`,
+    input.notes?.trim() ? `• Note: ${input.notes.trim()}` : null,
+  ].filter((line): line is string => line !== null);
+
+  const closing = isNewRequest
+    ? "Please share the official quote and bank payment details when ready.\nThank you! 🙏"
+    : "Kindly check my quote request and advise on the next step.\nThank you! 🙏";
+
+  return [
+    "🏨 *TEWU HOSPITALITY*",
+    subtitle,
+    DIVIDER,
+    "",
+    `📌 *Reference:* \`${input.quoteNo}\``,
+    `📅 *Period:* ${input.semesterName}`,
+    `⏳ *Status:* ${statusLabel}`,
+    `🕒 *Submitted:* ${formatAccraDateTime(input.submittedAt)}`,
+    ...(studentLines.length > 0 ? ["", "👤 *STUDENT DETAILS*", ...studentLines] : []),
+    "",
+    "🏠 *ROOM REQUEST*",
+    ...roomLines,
+    "",
+    DIVIDER,
+    closing,
+  ].join("\n");
 }
 
 export function buildStudentWhatsAppUpdateMessage(input: {
@@ -30,28 +111,52 @@ export function buildStudentWhatsAppUpdateMessage(input: {
   if (input.status === "quoted") {
     const feeLine =
       input.quotedAmountPesewas && input.quotedAmountPesewas > 0
-        ? `Official Fee: ${formatGhs(input.quotedAmountPesewas)}`
-        : "Official Fee: Check your portal";
+        ? `• Official Fee: ${formatGhs(input.quotedAmountPesewas)}`
+        : "• Official Fee: Check your student portal";
     return [
-      `Hello ${firstName},`,
-      `Your TEWU Hospitality room quote (${input.quoteNo}) is ready.`,
+      "🏨 *TEWU HOSPITALITY*",
+      "_Official Room Quote Ready_",
+      DIVIDER,
       "",
-      `Room Category: ${input.categoryName}`,
+      `Hello ${firstName}, 👋`,
+      `Your room quote request *\`${input.quoteNo}\`* has been reviewed and your official quote is ready.`,
+      "",
+      "🧾 *QUOTE SUMMARY*",
+      `• Room Category: ${input.categoryName}`,
       feeLine,
-      input.quoteNote ? `Payment Details: ${input.quoteNote}` : "Payment Details: Check your student portal.",
+      input.quoteNote
+        ? `• Payment Details: ${input.quoteNote}`
+        : "• Payment Details: Check your student portal",
       "",
-      `After payment, submit your bank reference and proof here: ${portalUrl}`,
+      "📝 *NEXT STEP*",
+      "After completing your bank transfer or branch deposit, submit your bank reference and proof of payment here:",
+      `🔗 ${portalUrl}`,
+      "",
+      DIVIDER,
+      `Questions? Reply directly to this chat or call *${TEWU_DESK_PHONE_DISPLAY}*.`,
     ].join("\n");
   }
 
   if (input.status === "paid_confirmed") {
     return [
-      `Hello ${firstName},`,
-      `We have confirmed your bank payment for Quote ${input.quoteNo}.`,
-      input.paymentReference ? `Bank Reference: ${input.paymentReference}` : null,
+      "🏨 *TEWU HOSPITALITY*",
+      "_Bank Payment Confirmed_",
+      DIVIDER,
       "",
-      "Management is assigning your room and bed now. Check your live status here:",
-      portalUrl,
+      `Hello ${firstName}, 👋`,
+      `We have verified your bank payment for quote *\`${input.quoteNo}\`*. Thank you! ✅`,
+      "",
+      "💳 *PAYMENT DETAILS*",
+      `• Room Category: ${input.categoryName}`,
+      input.paymentReference ? `• Bank Reference: ${input.paymentReference}` : null,
+      "",
+      "⏳ *WHAT HAPPENS NEXT*",
+      "Management is now assigning your room and bed. We will update you as soon as your allocation is complete.",
+      "",
+      `🔗 Track live status: ${portalUrl}`,
+      "",
+      DIVIDER,
+      `Client Service Desk · *${TEWU_DESK_PHONE_DISPLAY}*`,
     ]
       .filter((line): line is string => line !== null)
       .join("\n");
@@ -59,25 +164,44 @@ export function buildStudentWhatsAppUpdateMessage(input: {
 
   if (input.status === "allocated") {
     return [
-      `Hello ${firstName},`,
-      `Congratulations! Your TEWU Hospitality room has been assigned (${input.quoteNo}).`,
+      "🏨 *TEWU HOSPITALITY*",
+      "_Room & Bed Assigned_",
+      DIVIDER,
       "",
-      `Room: ${input.roomNumber ?? "Assigned"}`,
-      input.bedNumber ? `Bed: ${input.bedNumber}` : null,
-      input.floor ? `Floor: ${input.floor}` : null,
+      `Congratulations, ${firstName}! 🎉`,
+      `Your room allocation for quote *\`${input.quoteNo}\`* is complete. Welcome home! 🔑`,
       "",
-      `View your room details here: https://tewuhospitality.vercel.app/student/room`,
+      "🛏️ *YOUR ROOM DETAILS*",
+      `• Category: ${input.categoryName}`,
+      `• Room: ${input.roomNumber ?? "Assigned"}`,
+      input.bedNumber ? `• Bed: ${input.bedNumber}` : null,
+      input.floor ? `• Floor: ${input.floor}` : null,
+      "",
+      "🔗 View your room details & check-in info:",
+      "https://tewuhospitality.vercel.app/student/room",
+      "",
+      DIVIDER,
+      `Client Service Desk · *${TEWU_DESK_PHONE_DISPLAY}*`,
     ]
       .filter((line): line is string => line !== null)
       .join("\n");
   }
 
   return [
-    `Hello ${firstName},`,
-    `There is an update on your TEWU Hospitality quote request (${input.quoteNo}).`,
-    input.reason ? `Reason: ${input.reason}` : null,
+    "🏨 *TEWU HOSPITALITY*",
+    "_Quote Request Update_",
+    DIVIDER,
     "",
-    `You can review or submit a new request here: ${portalUrl}`,
+    `Hello ${firstName},`,
+    `There is an update regarding your quote request *\`${input.quoteNo}\`* (${input.categoryName}).`,
+    input.reason ? "" : null,
+    input.reason ? `⚠️ *Reason:* ${input.reason}` : null,
+    "",
+    "🔗 Review or submit a new request:",
+    portalUrl,
+    "",
+    DIVIDER,
+    `Need help choosing another room? Reply here or call *${TEWU_DESK_PHONE_DISPLAY}*.`,
   ]
     .filter((line): line is string => line !== null)
     .join("\n");
