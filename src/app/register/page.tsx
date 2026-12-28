@@ -16,10 +16,6 @@ import {
 import { registerStudentSchema } from "@/lib/domain/schemas";
 import { FieldError, fieldInputClass } from "@/components/ui/field-error";
 
-const INSTITUTIONS = [
-  { id: "inst-upsa", name: "UPSA, Accra", short: "UPSA" },
-];
-
 const STEPS = [
   { num: 1, title: "Account" },
   { num: 2, title: "University" },
@@ -298,7 +294,7 @@ export default function RegisterPage() {
               {step === 1
                 ? "Create your account"
                 : step === 2
-                  ? "Your university details"
+                  ? "Your UPSA student details"
                   : "Emergency contact & terms"}
             </h1>
           </div>
@@ -455,25 +451,11 @@ export default function RegisterPage() {
               <>
                 <div className="space-y-2">
                   <span className="block text-sm font-medium">Institution</span>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {INSTITUTIONS.map((inst) => {
-                      const active = form.institutionId === inst.id;
-                      return (
-                        <button
-                          key={inst.id}
-                          type="button"
-                          onClick={() => updateField("institutionId", inst.id)}
-                          className={`min-h-[44px] rounded-[8px] border px-3 py-2 text-xs font-semibold transition-colors ${
-                            active
-                              ? "border-[#0E4A46] bg-[#0E4A46] text-white"
-                              : "border-[#DFD6C5] bg-white text-[#1B2321] hover:border-[#0E4A46]"
-                          }`}
-                        >
-                          {inst.short}
-                        </button>
-                      );
-                    })}
+                  <div className="rounded-[10px] border border-[#0E4A46] bg-[#F3F8F7] px-4 py-3">
+                    <p className="text-sm font-semibold text-[#0E4A46]">UPSA, Accra</p>
+                    <p className="mt-0.5 text-xs text-[#4B5955]">TEWU accommodation is currently available for UPSA students only.</p>
                   </div>
+                  <input type="hidden" name="institutionId" value={form.institutionId} readOnly />
                 </div>
 
                 <div>

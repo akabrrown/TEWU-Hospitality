@@ -45,6 +45,8 @@ export const config = {
     "/owner/:path*",
     "/laundry/:path*",
     "/admin/:path*",
+    "/profile/:path*",
+    "/profile",
     "/api/:path*",
   ],
 };

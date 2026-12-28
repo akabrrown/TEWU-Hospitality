@@ -5,26 +5,69 @@ export const loginSchema = z.object({
   password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
+const GH_PHONE = /^0\d{9}$|^\+233\d{9}$/;
+
 export const registerStudentSchema = z.object({
-  fullName: z.string().trim().min(2, "Enter your full legal name"),
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Enter your full legal name")
+    .max(80, "Name is too long")
+    .regex(/^[A-Za-zÀ-ÖØ-öø-ÿ' -]+$/, "Name can only contain letters, spaces, hyphens, or apostrophes"),
   gender: z.enum(["male", "female"], {
     errorMap: () => ({ message: "Select male or female for same-gender room placement" }),
   }),
-  email: z.string().trim().email("Enter a valid email address"),
+  email: z.string().trim().email("Enter a valid email address").max(120, "Email is too long"),
   phone: z
     .string()
     .trim()
-    .regex(/^0\d{9}$|^\+233\d{9}$/, "Enter a valid 10-digit Ghana phone number (e.g. 0241234567)"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-  institutionId: z.string().min(1, "Select your institution"),
-  programme: z.string().trim().min(2, "Enter your programme of study"),
-  level: z.string().min(1, "Select your academic level"),
-  studentNumber: z.string().trim().min(3, "Enter your student ID number"),
-  dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date of birth"),
-  emergencyContactName: z.string().trim().min(2, "Enter emergency contact name"),
-  emergencyContactPhone: z.string().trim().min(10, "Enter emergency contact phone"),
-  guardianName: z.string().trim().optional(),
-  guardianPhone: z.string().trim().optional(),
+    .regex(GH_PHONE, "Enter a valid 10-digit Ghana phone number (e.g. 0241234567)"),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(72, "Password is too long"),
+  institutionId: z.literal("inst-upsa", {
+    errorMap: () => ({ message: "Only UPSA students can register at this time" }),
+  }),
+  programme: z
+    .string()
+    .trim()
+    .min(2, "Enter your programme of study")
+    .max(120, "Programme name is too long"),
+  level: z.enum(["Level 100", "Level 200", "Level 300", "Level 400", "Postgraduate"], {
+    errorMap: () => ({ message: "Select your academic level" }),
+  }),
+  studentNumber: z
+    .string()
+    .trim()
+    .min(3, "Enter your student ID number")
+    .max(30, "Student ID is too long")
+    .regex(/^[A-Za-z0-9\/-]+$/, "Student ID can only contain letters, numbers, / or -"),
+  dateOfBirth: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date of birth")
+    .refine((v) => {
+      const d = new Date(`${v}T00:00:00Z`);
+      if (Number.isNaN(d.getTime())) return false;
+      const now = new Date();
+      const age = (now.getTime() - d.getTime()) / (365.25 * 24 * 60 * 60 * 1000);
+      return age >= 15 && age <= 80;
+    }, "Enter a valid date of birth (student must be 15+ years old)"),
+  emergencyContactName: z
+    .string()
+    .trim()
+    .min(2, "Enter emergency contact name")
+    .max(80, "Name is too long"),
+  emergencyContactPhone: z
+    .string()
+    .trim()
+    .regex(GH_PHONE, "Enter a valid 10-digit Ghana phone number (e.g. 0241234567)"),
+  guardianName: z.string().trim().max(80, "Name is too long").optional(),
+  guardianPhone: z
+    .string()
+    .trim()
+    .optional()
+    .refine((v) => !v || GH_PHONE.test(v), "Enter a valid 10-digit Ghana phone number"),
   acceptTerms: z.literal(true, {
     errorMap: () => ({ message: "You must accept the Accommodation Terms" }),
   }),

@@ -46,34 +46,64 @@ export async function POST(req: NextRequest) {
   }
 
   const eventType = payload.event ?? "unknown";
-  const ref = payload.data?.reference;
+  const ref = typeof payload.data?.reference === "string" ? payload.data.reference.trim() : "";
   const eventId = `${eventType}:${payload.data?.id ?? ref ?? "none"}`;
 
-  // Deduplicate webhook events (store once, process once)
-  if (tewuEngine.webhookEvents.has(eventId)) {
+  // Persist raw event first when live DB is connected; DB uniqueness is the durable dedupe.
+  const pool = getDbPool();
+  let insertedEvent = true;
+  if (pool) {
+    try {
+      const ins = await pool.query(
+        `INSERT INTO payment_events (provider, event_id, event_type, payload, processed_at)
+         VALUES ('paystack', $1, $2, $3::jsonb, now())
+         ON CONFLICT (provider, event_id) DO NOTHING
+         RETURNING event_id`,
+        [eventId, eventType, rawBody]
+      );
+      insertedEvent = (ins.rowCount ?? 0) > 0;
+    } catch {
+      // Non-blocking fallback to in-memory dedupe below.
+    }
+  }
+
+  // In-memory dedupe (local/dev or DB unavailable). If DB recorded the event already, treat as duplicate.
+  if (!insertedEvent || tewuEngine.webhookEvents.has(eventId)) {
     return NextResponse.json({ data: { deduplicated: true, eventId } });
   }
   tewuEngine.webhookEvents.add(eventId);
 
-  // Persist raw event to Supabase payment_events when live DB is connected
-  const pool = getDbPool();
-  if (pool) {
-    try {
-      await pool.query(
-        `INSERT INTO payment_events (provider, event_id, event_type, payload, processed_at)
-         VALUES ('paystack', $1, $2, $3::jsonb, now())
-         ON CONFLICT (provider, event_id) DO NOTHING`,
-        [eventId, eventType, rawBody]
-      );
-    } catch {
-      // Non-blocking fallback
+  if (eventType === "charge.success" && ref && payload.data?.status === "success") {
+    // Live DB: confirm gateway status only; management decision remains pending (BR-04).
+    if (pool) {
+      try {
+        const updated = await pool.query<{ id: string; amount_pesewas: number }>(
+          `UPDATE payments
+             SET gateway_status = 'confirmed', updated_at = now()
+           WHERE gateway_reference = $1
+             AND gateway_status <> 'confirmed'
+           RETURNING id, amount_pesewas`,
+          [ref]
+        );
+        const row = updated.rows[0];
+        if (row) {
+          const amountPesewas = typeof payload.data?.amount === "number" ? payload.data.amount : row.amount_pesewas;
+          await dbRecordAuditEvent({
+            actorRole: "system",
+            action: "payment.gateway_confirmed",
+            objectType: "payment",
+            objectId: row.id,
+            summary: `Paystack confirmed ${ref} (${amountPesewas} pesewas); queued for management approval`,
+          });
+        }
+      } catch {
+        // Do not fail webhook ack after signature verification; Paystack will retry.
+      }
     }
-  }
 
-  if (eventType === "charge.success" && ref) {
+    // Local/in-memory fallback.
     const payment = tewuEngine.payments.find((p) => p.gatewayReference === ref);
     if (payment && payment.gatewayStatus !== "confirmed") {
-      // BR-04: Gateway confirms funds, but decision stays 'pending' for management approval
       payment.gatewayStatus = "confirmed";
       await dbRecordAuditEvent({
         actorRole: "system",

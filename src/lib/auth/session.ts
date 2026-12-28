@@ -120,6 +120,14 @@ export async function getServerSession(): Promise<SessionPayload | null> {
 // Account lockout state: 5 failed attempts locks for 15 minutes
 const failedAttempts = new Map<string, { count: number; lockedUntil: number }>();
 
+function pruneFailedAttempts(now: number) {
+  if (failedAttempts.size < 500) return;
+  for (const [k, v] of failedAttempts) {
+    if (v.lockedUntil <= now && v.count < 5) failedAttempts.delete(k);
+    if (v.lockedUntil > 0 && v.lockedUntil <= now - 60 * 60 * 1000) failedAttempts.delete(k);
+  }
+}
+
 export function checkLockout(identifier: string): { locked: boolean; retryAfterSec: number } {
   const key = identifier.toLowerCase().trim();
   const entry = failedAttempts.get(key);
@@ -137,6 +145,7 @@ export function checkLockout(identifier: string): { locked: boolean; retryAfterS
 export function recordFailedLogin(identifier: string): { lockedNow: boolean; attempts: number } {
   const key = identifier.toLowerCase().trim();
   const now = Date.now();
+  pruneFailedAttempts(now);
   const prev = failedAttempts.get(key);
   const count = (prev && prev.lockedUntil <= now ? prev.count : 0) + 1;
   const lockedUntil = count >= 5 ? now + 15 * 60 * 1000 : 0;

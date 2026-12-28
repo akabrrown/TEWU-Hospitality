@@ -117,8 +117,9 @@ export default async function AdminPage() {
         </section>
 
         {/* Admin Shortcuts */}
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {[
+            { href: "/manager", title: "Quotes & payments", desc: "Review proofs & confirm", icon: FileText },
             { href: "/admin/users", title: "Users & RBAC", desc: "Provision & suspend", icon: Users },
             { href: "/admin/settings", title: "System Policy", desc: "Hold, hours & term", icon: Settings },
             { href: "/admin/privacy", title: "Act 843 Privacy", desc: "DSRs & consents", icon: Shield },

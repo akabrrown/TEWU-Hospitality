@@ -33,6 +33,6 @@ export async function GET(
   const liveResult = live ? await dbVerifyReceiptByCode(safeCode) : null;
   const result = liveResult ?? (live ? { valid: false as const } : tewuEngine.verifyReceiptByCode(safeCode));
   return jsonOk(result, "/api/v1/public/receipts/[code]", startedAt, {
-    cacheControl: "public, s-maxage=60, stale-while-revalidate=300",
+    cacheControl: "no-store, max-age=0",
   });
 }

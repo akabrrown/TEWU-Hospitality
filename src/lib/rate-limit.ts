@@ -20,6 +20,11 @@ class MemoryRateLimiter {
 
   consume(key: string): RateLimitResult {
     const now = Date.now();
+    if (this.buckets.size > 2000) {
+      for (const [k, v] of this.buckets) {
+        if (v.resetAt <= now) this.buckets.delete(k);
+      }
+    }
     const existing = this.buckets.get(key);
     if (!existing || existing.resetAt <= now) {
       this.buckets.set(key, { count: 1, resetAt: now + this.windowMs });

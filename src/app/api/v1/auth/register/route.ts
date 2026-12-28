@@ -50,6 +50,7 @@ export async function POST(req: NextRequest) {
       path: "/",
       maxAge: 60 * 60 * 24 * 30,
     });
+    res.headers.set("Cache-Control", "no-store, max-age=0");
     return res;
   } catch (err) {
     return handleApiError(err, "/api/v1/auth/register", startedAt);

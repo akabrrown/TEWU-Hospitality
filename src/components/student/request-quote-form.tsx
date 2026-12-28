@@ -174,6 +174,18 @@ export function RequestQuoteForm({
   if (submittedQuote && submittedQuote.status !== "rejected" && submittedQuote.status !== "cancelled") {
     const activeIdx = quoteStageIndex(submittedQuote.status);
     const displayAmount = submittedQuote.quotedAmountPesewas ?? submittedQuote.priceSnapshotPesewas;
+    const amountLabel = submittedQuote.quotedAmountPesewas ? "Official quoted fee" : "Guide semester rate";
+    const waMessage = `Hello TEWU Client Service Desk, I have submitted a room quote request on the TEWU website.
+
+Reference: ${submittedQuote.quoteNo}
+Room category: ${submittedQuote.categoryName}
+Floor preference: ${submittedQuote.floorPreference}
+${amountLabel}: ${displayAmount > 0 ? formatGhs(displayAmount) : "Pending quote"}
+Submitted: ${formatAccraDateTime(submittedQuote.submittedAt)}
+Status: ${submittedQuote.status.replace(/_/g, " ")}${submittedQuote.notes ? `\nNote: ${submittedQuote.notes}` : ""}
+
+Please assist me with the next steps.`;
+    const waUrl = `https://wa.me/233275599559?text=${encodeURIComponent(waMessage)}`;
 
     return (
       <div className="space-y-6 max-w-3xl">
@@ -249,9 +261,40 @@ export function RequestQuoteForm({
 
             {submittedQuote.paymentReference && (
               <p className="text-xs text-[#2F7D4F] font-medium">
-                Bank payment confirmed (Ref: {submittedQuote.paymentReference})
+                Bank payment reference submitted (Ref: {submittedQuote.paymentReference})
               </p>
             )}
+          </div>
+
+          {/* Request received / details */}
+          <div className="rounded-[12px] border border-[#CFE3DE] bg-[#F3F8F7] p-5 space-y-3">
+            <div>
+              <p className="text-sm font-semibold text-[#0E4A46]">Request received on TEWU website</p>
+              <p className="mt-1 text-xs text-[#4B5955] leading-relaxed">
+                Your quote request has been recorded. Management can see it on the TEWU portal. Send the details to the Client Service Desk on WhatsApp for faster follow-up.
+              </p>
+            </div>
+            <dl className="grid gap-2 text-xs text-[#1B2321] sm:grid-cols-2">
+              <div><dt className="text-[#4B5955]">Reference</dt><dd className="font-semibold">{submittedQuote.quoteNo}</dd></div>
+              <div><dt className="text-[#4B5955]">Status</dt><dd className="font-semibold capitalize">{submittedQuote.status.replace(/_/g, " ")}</dd></div>
+              <div><dt className="text-[#4B5955]">Room category</dt><dd className="font-semibold">{submittedQuote.categoryName}</dd></div>
+              <div><dt className="text-[#4B5955]">Floor preference</dt><dd className="font-semibold">{submittedQuote.floorPreference}</dd></div>
+              <div><dt className="text-[#4B5955]">Submitted</dt><dd className="font-semibold">{formatAccraDateTime(submittedQuote.submittedAt)}</dd></div>
+              <div><dt className="text-[#4B5955]">{submittedQuote.quotedAmountPesewas ? "Official quoted fee" : "Guide semester rate"}</dt><dd className="font-semibold">{displayAmount > 0 ? formatGhs(displayAmount) : "Pending quote"}</dd></div>
+            </dl>
+            {submittedQuote.notes && (
+              <p className="text-xs text-[#4B5955]"><span className="font-medium text-[#1B2321]">Your note:</span> {submittedQuote.notes}</p>
+            )}
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 text-sm font-semibold text-white hover:bg-[#1DA851] transition-colors"
+            >
+              <Phone className="h-4 w-4" aria-hidden="true" />
+              <span>Send request to Client Service Desk on WhatsApp</span>
+            </a>
+            <p className="text-[11px] text-[#4B5955]">WhatsApp opens with your request details prefilled to +233 27 559 9559.</p>
           </div>
 
           {/* Assigned Room Confirmation */}
