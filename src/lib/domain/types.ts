@@ -392,6 +392,14 @@ export interface ComplaintRecord {
 
 export type AllocationMode = "student_picks" | "manager_assigns";
 
+export interface QuoteBankDetails {
+  bankName: string;
+  accountName: string;
+  accountNumber: string;
+  branch: string;
+  extraNote?: string;
+}
+
 export interface SystemSettings {
   hostelName: string;
   activeAcademicYear: string;
@@ -406,4 +414,7 @@ export interface SystemSettings {
   allowMinorsWithGuardian: boolean;
   policyVersion: string;
   allocationMode: AllocationMode;
+  defaultQuoteNote?: string;
+  quoteBankDetails?: QuoteBankDetails;
+  autoSendQuote?: boolean;
 }

@@ -4,7 +4,8 @@ import { mirrorSupabaseAuthUser } from "./supabase-auth";
 import { hashPassword, verifyPassword } from "@/lib/auth/session";
 import type { RoleName } from "@/lib/auth/permissions";
 import type { RoomCategorySlug, FloorName } from "@/lib/data/tewu-rooms";
-import type { AllocationMode, BookingStatus, StudentGender } from "@/lib/domain/types";
+import type { AllocationMode, BookingStatus, QuoteBankDetails, StudentGender } from "@/lib/domain/types";
+import { formatHumanizedQuoteMessage } from "@/lib/notifications/whatsapp";
 import { DomainError } from "@/lib/domain/engine";
 
 function requirePool() {
@@ -85,6 +86,27 @@ function nextCode(prefix: string): string {
 // -----------------------------------------------------------------------------
 // Settings
 // -----------------------------------------------------------------------------
+export const DEFAULT_QUOTE_NOTE =
+  "Use your Quote # as payment reference on your bank transfer or branch deposit, then upload your payment proof on the student portal.";
+
+export const EMPTY_BANK_DETAILS: QuoteBankDetails = {
+  bankName: "",
+  accountName: "",
+  accountNumber: "",
+  branch: "",
+  extraNote: "",
+};
+
+function hasCompleteBankDetails(d: QuoteBankDetails | undefined): d is QuoteBankDetails {
+  return Boolean(
+    d &&
+      d.bankName.trim().length >= 2 &&
+      d.accountName.trim().length >= 2 &&
+      d.accountNumber.trim().length >= 5 &&
+      d.branch.trim().length >= 2
+  );
+}
+
 export interface LiveSettingsView {
   activeAcademicYear: string;
   activeSemesterName: string;
@@ -95,6 +117,9 @@ export interface LiveSettingsView {
   visitingHoursEnd: string;
   allowMinorsWithGuardian: boolean;
   policyVersion: string;
+  defaultQuoteNote: string;
+  quoteBankDetails: QuoteBankDetails;
+  autoSendQuote: boolean;
 }
 
 export async function liveGetSettings(): Promise<LiveSettingsView> {
@@ -118,6 +143,14 @@ export async function liveGetSettings(): Promise<LiveSettingsView> {
     return typeof v === "boolean" ? v : fallback;
   };
   const vh = map.get("visiting_hours") as { start?: string; end?: string } | undefined;
+  const rawBank = map.get("quote_bank_details") as Partial<QuoteBankDetails> | undefined;
+  const quoteBankDetails: QuoteBankDetails = {
+    bankName: typeof rawBank?.bankName === "string" ? rawBank.bankName : "",
+    accountName: typeof rawBank?.accountName === "string" ? rawBank.accountName : "",
+    accountNumber: typeof rawBank?.accountNumber === "string" ? rawBank.accountNumber : "",
+    branch: typeof rawBank?.branch === "string" ? rawBank.branch : "",
+    extraNote: typeof rawBank?.extraNote === "string" ? rawBank.extraNote : "",
+  };
   const rawMode = str("allocation_mode", "manager_assigns");
 
   return {
@@ -130,7 +163,100 @@ export async function liveGetSettings(): Promise<LiveSettingsView> {
     visitingHoursEnd: vh?.end ?? "20:00",
     allowMinorsWithGuardian: bool("allow_minors_with_guardian", true),
     policyVersion: str("policy_version", "v1.0"),
+    defaultQuoteNote: str(
+      "default_quote_note",
+      hasCompleteBankDetails(quoteBankDetails)
+        ? formatHumanizedQuoteMessage(quoteBankDetails)
+        : DEFAULT_QUOTE_NOTE
+    ),
+    quoteBankDetails,
+    autoSendQuote: bool("auto_send_quote", false),
   };
+}
+
+export async function liveUpdateQuoteSettings(
+  input: {
+    autoSendQuote: boolean;
+    bankDetails: QuoteBankDetails;
+  },
+  actorId: string,
+  actorRole: RoleName
+): Promise<{
+  autoSendQuote: boolean;
+  quoteBankDetails: QuoteBankDetails;
+  defaultQuoteNote: string;
+}> {
+  const pool = requirePool();
+  const client = await pool.connect();
+  const normalized: QuoteBankDetails = {
+    bankName: input.bankDetails.bankName.trim(),
+    accountName: input.bankDetails.accountName.trim(),
+    accountNumber: input.bankDetails.accountNumber.trim(),
+    branch: input.bankDetails.branch.trim(),
+    extraNote: input.bankDetails.extraNote?.trim() ?? "",
+  };
+  const rendered = hasCompleteBankDetails(normalized)
+    ? formatHumanizedQuoteMessage(normalized)
+    : DEFAULT_QUOTE_NOTE;
+  try {
+    await client.query("BEGIN");
+    await client.query(
+      `INSERT INTO system_settings (key, value, updated_by, updated_at)
+       VALUES
+         ('quote_bank_details', $1::jsonb, $4::uuid, now()),
+         ('auto_send_quote', to_jsonb($2::boolean), $4::uuid, now()),
+         ('default_quote_note', to_jsonb($3::text), $4::uuid, now())
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = $4::uuid, updated_at = now()`,
+      [JSON.stringify(normalized), input.autoSendQuote, rendered, actorId]
+    );
+    await client.query(
+      `INSERT INTO activity_logs (actor_id, actor_role, action, object_type, object_id, new_values)
+       VALUES ($1::uuid, $2, 'settings.quote_settings_changed', 'system_settings', 'quote_settings', jsonb_build_object('autoSendQuote', $3::boolean))`,
+      [actorId, actorRole, input.autoSendQuote]
+    );
+    await client.query("COMMIT");
+    return {
+      autoSendQuote: input.autoSendQuote,
+      quoteBankDetails: normalized,
+      defaultQuoteNote: rendered,
+    };
+  } catch (err) {
+    await client.query("ROLLBACK");
+    mapPgError(err);
+  } finally {
+    client.release();
+  }
+}
+
+export async function liveUpdateDefaultQuoteNote(
+  defaultQuoteNote: string,
+  actorId: string,
+  actorRole: RoleName
+): Promise<{ defaultQuoteNote: string }> {
+  const pool = requirePool();
+  const client = await pool.connect();
+  const cleaned = defaultQuoteNote.trim();
+  try {
+    await client.query("BEGIN");
+    await client.query(
+      `INSERT INTO system_settings (key, value, updated_by, updated_at)
+       VALUES ('default_quote_note', to_jsonb($1::text), $2::uuid, now())
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = $2::uuid, updated_at = now()`,
+      [cleaned, actorId]
+    );
+    await client.query(
+      `INSERT INTO activity_logs (actor_id, actor_role, action, object_type, object_id, new_values)
+       VALUES ($1::uuid, $2, 'settings.default_quote_note_changed', 'system_settings', 'default_quote_note', '{}'::jsonb)`,
+      [actorId, actorRole]
+    );
+    await client.query("COMMIT");
+    return { defaultQuoteNote: cleaned };
+  } catch (err) {
+    await client.query("ROLLBACK");
+    mapPgError(err);
+  } finally {
+    client.release();
+  }
 }
 
 export async function liveUpdateBookingPeriod(
@@ -653,7 +779,15 @@ export async function liveCreateQuoteRequest(input: {
   floorPreference: string;
   notes?: string;
   policyVersion: string;
-}): Promise<{ id: string; bookingNo: string; quoteNo: string; status: BookingStatus; priceSnapshotPesewas: number }> {
+}): Promise<{
+  id: string;
+  bookingNo: string;
+  quoteNo: string;
+  status: BookingStatus;
+  priceSnapshotPesewas: number;
+  quotedAmountPesewas?: number;
+  quoteNote?: string;
+}> {
   const pool = requirePool();
   const client = await pool.connect();
   try {
@@ -669,19 +803,48 @@ export async function liveCreateQuoteRequest(input: {
     `, [semesterId, hostelId, input.categorySlug]);
     if (!catRes.rows[0]) throw new DomainError(400, "category.invalid", "Room category not found.");
 
+    const cfgRes = await client.query<{ key: string; value: unknown }>(
+      `SELECT key, value FROM system_settings WHERE key IN ('auto_send_quote', 'quote_bank_details')`
+    );
+    const cfgMap = new Map<string, unknown>();
+    for (const r of cfgRes.rows) cfgMap.set(r.key, r.value);
+    const autoSendEnabled = cfgMap.get("auto_send_quote") === true;
+    const bankDetails = cfgMap.get("quote_bank_details") as QuoteBankDetails | undefined;
+
     const quoteNo = nextCode("QT");
     const bookingNo = nextCode("BK");
     const price = Number(catRes.rows[0].price_pesewas ?? 0) || null;
     const prefs = { floorPreference: input.floorPreference, notes: input.notes ?? "" };
 
+    const shouldAutoQuote =
+      autoSendEnabled && price !== null && price > 0 && hasCompleteBankDetails(bankDetails);
+    const status: BookingStatus = shouldAutoQuote ? "quoted" : "quote_requested";
+    const autoQuoteNote = shouldAutoQuote
+      ? formatHumanizedQuoteMessage(bankDetails, quoteNo)
+      : null;
+
     const bkRes = await client.query<{ id: string }>(
       `INSERT INTO bookings (
          booking_no, quote_no, flow_type, hostel_id, student_id, semester_id,
-         room_category_id, status, preferences, submitted_at, price_snapshot_pesewas
+         room_category_id, status, preferences, submitted_at, price_snapshot_pesewas,
+         quoted_amount_pesewas, quote_note, quote_sent_at
        )
-       VALUES ($1, $2, 'quote', $3, $4, $5, $6, 'quote_requested', $7::jsonb, now(), $8)
+       VALUES ($1, $2, 'quote', $3, $4, $5, $6, $7, $8::jsonb, now(), $9, $10, $11, CASE WHEN $12 THEN now() ELSE NULL END)
        RETURNING id`,
-      [bookingNo, quoteNo, hostelId, input.studentId, semesterId, catRes.rows[0].id, JSON.stringify(prefs), price]
+      [
+        bookingNo,
+        quoteNo,
+        hostelId,
+        input.studentId,
+        semesterId,
+        catRes.rows[0].id,
+        status,
+        JSON.stringify(prefs),
+        price,
+        shouldAutoQuote ? price : null,
+        autoQuoteNote,
+        shouldAutoQuote,
+      ]
     );
 
     await client.query(
@@ -694,14 +857,22 @@ export async function liveCreateQuoteRequest(input: {
        VALUES ($1, 'student', 'quote.requested', 'booking', $2::text, jsonb_build_object('quoteNo', $3::text, 'category', $4::text))`,
       [input.userId, bkRes.rows[0]!.id, quoteNo, input.categorySlug]
     );
+    if (shouldAutoQuote) {
+      await client.query(
+        `INSERT INTO activity_logs (actor_id, actor_role, action, object_type, object_id, new_values)
+         VALUES (NULL, 'system', 'quote.auto_sent', 'booking', $1::text, jsonb_build_object('quoteNo', $2::text, 'amountPesewas', $3::bigint))`,
+        [bkRes.rows[0]!.id, quoteNo, price]
+      );
+    }
 
     await client.query("COMMIT");
     return {
       id: bkRes.rows[0]!.id,
       bookingNo,
       quoteNo,
-      status: "quote_requested",
+      status,
       priceSnapshotPesewas: price ?? 0,
+      ...(shouldAutoQuote ? { quotedAmountPesewas: price ?? 0, quoteNote: autoQuoteNote ?? undefined } : {}),
     };
   } catch (err) {
     await client.query("ROLLBACK");
@@ -820,6 +991,15 @@ export async function liveSendQuote(
 ) {
   const pool = requirePool();
   try {
+    let fallbackNote = DEFAULT_QUOTE_NOTE;
+    if (!quoteNote?.trim()) {
+      const sRes = await pool.query<{ value: unknown }>(
+        `SELECT value FROM system_settings WHERE key = 'default_quote_note' LIMIT 1`
+      );
+      if (typeof sRes.rows[0]?.value === "string" && sRes.rows[0].value.trim()) {
+        fallbackNote = sRes.rows[0].value.trim();
+      }
+    }
     const res = await pool.query<{ id: string; status: BookingStatus; quoted_amount_pesewas: string }>(
       `UPDATE bookings
        SET status = 'quoted',
@@ -834,7 +1014,7 @@ export async function liveSendQuote(
        WHERE id = $1
          AND status IN ('quote_requested','submitted','needs_info','quoted')
        RETURNING id, status, quoted_amount_pesewas`,
-      [bookingId, quotedAmountPesewas, quoteNote?.trim() || "Transfer or deposit at any branch using your Quote # as reference.", actorId]
+      [bookingId, quotedAmountPesewas, quoteNote?.trim() || fallbackNote, actorId]
     );
     if (!res.rows[0]) throw new DomainError(404, "quote.not_found", "Quote request not found or cannot be quoted.");
     await pool.query(

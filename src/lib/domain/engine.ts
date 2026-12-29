@@ -120,6 +120,16 @@ export class TewuEngine {
       allowMinorsWithGuardian: true,
       policyVersion: "v1.0",
       allocationMode: "manager_assigns",
+      defaultQuoteNote:
+        "Use your Quote # as payment reference on your bank transfer or branch deposit, then upload your payment proof on the student portal.",
+      quoteBankDetails: {
+        bankName: "",
+        accountName: "",
+        accountNumber: "",
+        branch: "",
+        extraNote: "",
+      },
+      autoSendQuote: false,
     };
 
     const live = isLiveMode();
@@ -1197,6 +1207,59 @@ export class TewuEngine {
     return this.settings;
   }
 
+  updateDefaultQuoteNote(
+    defaultQuoteNote: string,
+    actorId: string,
+    actorRole: RoleName
+  ): SystemSettings {
+    const trimmed = defaultQuoteNote.trim();
+    this.settings.defaultQuoteNote = trimmed;
+    this.logAudit(
+      actorId,
+      actorRole,
+      "settings.default_quote_note_changed",
+      "system_settings",
+      "default_quote_note",
+      "Updated default bank payment details template for student quotes"
+    );
+    return this.settings;
+  }
+
+  updateQuoteSettings(
+    input: {
+      autoSendQuote: boolean;
+      bankDetails: {
+        bankName: string;
+        accountName: string;
+        accountNumber: string;
+        branch: string;
+        extraNote?: string;
+      };
+      renderedNote: string;
+    },
+    actorId: string,
+    actorRole: RoleName
+  ): SystemSettings {
+    this.settings.autoSendQuote = input.autoSendQuote;
+    this.settings.quoteBankDetails = {
+      bankName: input.bankDetails.bankName.trim(),
+      accountName: input.bankDetails.accountName.trim(),
+      accountNumber: input.bankDetails.accountNumber.trim(),
+      branch: input.bankDetails.branch.trim(),
+      extraNote: input.bankDetails.extraNote?.trim() ?? "",
+    };
+    this.settings.defaultQuoteNote = input.renderedNote;
+    this.logAudit(
+      actorId,
+      actorRole,
+      "settings.quote_settings_changed",
+      "system_settings",
+      "quote_settings",
+      `Updated quote bank details (auto-send: ${input.autoSendQuote ? "ON" : "OFF"})`
+    );
+    return this.settings;
+  }
+
   // ---- Dynamic Room-Level Gender Lock (Mixed-Floor Safety) ----
   getRoomGender(roomId: string, semesterId = this.settings.activeSemesterId): StudentGender | "open" {
     const activeAllocs = this.allocations.filter(
@@ -1471,18 +1534,46 @@ export class TewuEngine {
 
     const category = getCategoryBySlug(categorySlug);
     const unitPrice = this.categoryPriceOverrides.get(categorySlug) ?? category.pricePesewas;
+    const bank = this.settings.quoteBankDetails;
+    const bankReady = Boolean(
+      bank &&
+        bank.bankName.trim().length >= 2 &&
+        bank.accountName.trim().length >= 2 &&
+        bank.accountNumber.trim().length >= 5 &&
+        bank.branch.trim().length >= 2
+    );
+    const shouldAutoQuote = Boolean(this.settings.autoSendQuote && bankReady && unitPrice > 0);
+    const quoteNo = this.nextSeq("QT");
+    const now = new Date().toISOString();
+    const autoNote = shouldAutoQuote
+      ? [
+          "Thank you for choosing TEWU Hospitality. Please pay your quoted semester fee via bank transfer or branch deposit using the account details below:",
+          "",
+          `Bank: ${bank!.bankName.trim()}`,
+          `Account Name: ${bank!.accountName.trim()}`,
+          `Account Number: ${bank!.accountNumber.trim()}`,
+          `Branch: ${bank!.branch.trim()}`,
+          "",
+          `Please use Quote # (${quoteNo}) as your payment reference, then upload your payment proof on your student portal for manual verification.`,
+          "",
+          "Once management confirms your payment, your room and bed will be assigned manually and posted to your portal.",
+          ...(bank!.extraNote?.trim() ? ["", bank!.extraNote.trim()] : []),
+        ].join("\n")
+      : undefined;
+
     const booking: BookingRecord = {
       id: `bk-${crypto.randomUUID().slice(0, 8)}`,
       bookingNo: this.nextSeq("BK"),
       flowType: "quote",
-      quoteNo: this.nextSeq("QT"),
+      quoteNo,
       studentId,
       semesterId: this.settings.activeSemesterId,
       categorySlug,
-      status: "quote_requested",
+      status: shouldAutoQuote ? "quoted" : "quote_requested",
       preferences,
       priceSnapshotPesewas: unitPrice,
-      submittedAt: new Date().toISOString(),
+      ...(shouldAutoQuote ? { quotedAmountPesewas: unitPrice, quoteNote: autoNote, quoteSentAt: now } : {}),
+      submittedAt: now,
     };
     this.bookings.push(booking);
 
@@ -1492,7 +1583,7 @@ export class TewuEngine {
       documentType: "house_rules",
       version: this.settings.policyVersion,
       accepted: true,
-      acceptedAt: new Date().toISOString(),
+      acceptedAt: now,
     });
 
     this.logAudit(
@@ -1503,6 +1594,16 @@ export class TewuEngine {
       booking.id,
       `Requested quote ${booking.quoteNo} for ${category.name}`
     );
+    if (shouldAutoQuote) {
+      this.logAudit(
+        "system",
+        "system",
+        "quote.auto_sent",
+        "booking",
+        booking.id,
+        `Auto-sent official quote ${booking.quoteNo} (${(unitPrice / 100).toFixed(2)} GHS)`
+      );
+    }
     return booking;
   }
 
@@ -2952,6 +3053,8 @@ export const tewuEngine: TewuEngine =
   typeof existingEngine.changeUserPassword === "function" &&
   typeof existingEngine.getRoleProfileSummary === "function" &&
   typeof existingEngine.updateBookingPeriod === "function" &&
+  typeof existingEngine.updateDefaultQuoteNote === "function" &&
+  typeof existingEngine.updateQuoteSettings === "function" &&
   typeof existingEngine.createQuoteRequest === "function" &&
   typeof existingEngine.markQuotePaid === "function"
     ? existingEngine

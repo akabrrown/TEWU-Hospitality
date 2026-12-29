@@ -122,8 +122,46 @@ export const createQuoteRequestSchema = z.object({
 
 export const sendQuoteSchema = z.object({
   quotedAmountGhs: z.number().positive("Quote amount must be greater than GH₵ 0").max(200000, "Amount exceeds limit"),
-  quoteNote: z.string().trim().max(500).optional(),
+  quoteNote: z.string().trim().max(600, "Bank details note cannot exceed 600 characters").optional(),
 });
+
+export const updateDefaultQuoteNoteSchema = z.object({
+  defaultQuoteNote: z
+    .string()
+    .trim()
+    .min(10, "Enter at least 10 characters with your bank payment instructions")
+    .max(600, "Default bank details note cannot exceed 600 characters"),
+});
+
+export const quoteBankDetailsSchema = z.object({
+  bankName: z.string().trim().max(100, "Bank name is too long"),
+  accountName: z.string().trim().max(120, "Account name is too long"),
+  accountNumber: z.string().trim().max(40, "Account number is too long"),
+  branch: z.string().trim().max(80, "Branch name is too long"),
+  extraNote: z.string().trim().max(240, "Extra note cannot exceed 240 characters").optional(),
+});
+
+export const updateQuoteSettingsSchema = z
+  .object({
+    autoSendQuote: z.boolean(),
+    bankDetails: quoteBankDetailsSchema,
+  })
+  .superRefine((v, ctx) => {
+    if (v.autoSendQuote) {
+      if (v.bankDetails.bankName.length < 2) {
+        ctx.addIssue({ code: "custom", path: ["bankDetails", "bankName"], message: "Enter your bank name before enabling auto-quote" });
+      }
+      if (v.bankDetails.accountName.length < 2) {
+        ctx.addIssue({ code: "custom", path: ["bankDetails", "accountName"], message: "Enter the account name before enabling auto-quote" });
+      }
+      if (v.bankDetails.accountNumber.length < 5) {
+        ctx.addIssue({ code: "custom", path: ["bankDetails", "accountNumber"], message: "Enter a valid account number before enabling auto-quote" });
+      }
+      if (v.bankDetails.branch.length < 2) {
+        ctx.addIssue({ code: "custom", path: ["bankDetails", "branch"], message: "Enter the bank branch before enabling auto-quote" });
+      }
+    }
+  });
 
 export const markQuotePaidSchema = z.object({
   paymentReference: z.string().trim().min(3, "Enter the bank transfer reference or teller slip #").max(120),

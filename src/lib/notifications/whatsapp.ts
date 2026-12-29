@@ -207,6 +207,40 @@ export function buildStudentWhatsAppUpdateMessage(input: {
     .join("\n");
 }
 
+export interface QuoteBankDetailsInput {
+  bankName: string;
+  accountName: string;
+  accountNumber: string;
+  branch: string;
+  extraNote?: string;
+}
+
+export function formatHumanizedQuoteMessage(
+  details: QuoteBankDetailsInput,
+  quoteNo?: string
+): string {
+  const bank = details.bankName.trim();
+  const acctName = details.accountName.trim();
+  const acctNum = details.accountNumber.trim();
+  const branch = details.branch.trim();
+  const extra = details.extraNote?.trim();
+  const refLabel = quoteNo?.trim() ? `Quote # (${quoteNo.trim()})` : "your Quote #";
+
+  return [
+    "Thank you for choosing TEWU Hospitality. Please pay your quoted semester fee via bank transfer or branch deposit using the account details below:",
+    "",
+    `Bank: ${bank}`,
+    `Account Name: ${acctName}`,
+    `Account Number: ${acctNum}`,
+    `Branch: ${branch}`,
+    "",
+    `Please use ${refLabel} as your payment reference, then upload your payment proof on your student portal for manual verification.`,
+    "",
+    "Once management confirms your payment, your room and bed will be assigned manually and posted to your portal.",
+    ...(extra ? ["", extra] : []),
+  ].join("\n");
+}
+
 export function buildWhatsAppUrl(phone: string, message: string): string | null {
   const normalized = formatGhanaWhatsAppPhone(phone);
   if (!normalized) return null;

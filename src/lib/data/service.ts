@@ -24,6 +24,8 @@ import {
   liveSendQuote,
   liveUpdateAllocationMode,
   liveUpdateBookingPeriod,
+  liveUpdateDefaultQuoteNote,
+  liveUpdateQuoteSettings,
   liveUpdateStaffProfile,
   liveUpdateStudentProfile,
   liveUpdateSystemSettings,
@@ -41,7 +43,8 @@ import { mirrorSupabaseAuthPassword } from "@/lib/db/supabase-auth";
 import { verifyPassword } from "@/lib/auth/session";
 import { ROOM_CATEGORIES, getCategoryBySlug, type FloorName, type RoomCategorySlug } from "@/lib/data/tewu-rooms";
 import type { RoleName } from "@/lib/auth/permissions";
-import type { AllocationMode, StudentGender } from "@/lib/domain/types";
+import { formatHumanizedQuoteMessage } from "@/lib/notifications/whatsapp";
+import type { AllocationMode, QuoteBankDetails, StudentGender } from "@/lib/domain/types";
 import { DomainError } from "@/lib/domain/engine";
 
 export async function svcGetSettings(host?: string | null) {
@@ -57,7 +60,60 @@ export async function svcGetSettings(host?: string | null) {
     visitingHoursStart: tewuEngine.settings.visitingHoursStart,
     visitingHoursEnd: tewuEngine.settings.visitingHoursEnd,
     policyVersion: tewuEngine.settings.policyVersion,
+    defaultQuoteNote:
+      tewuEngine.settings.defaultQuoteNote ??
+      "Use your Quote # as payment reference on your bank transfer or branch deposit, then upload your payment proof on the student portal.",
+    quoteBankDetails: tewuEngine.settings.quoteBankDetails ?? {
+      bankName: "",
+      accountName: "",
+      accountNumber: "",
+      branch: "",
+      extraNote: "",
+    },
+    autoSendQuote: Boolean(tewuEngine.settings.autoSendQuote),
   };
+}
+
+export async function svcUpdateQuoteSettings(
+  input: { autoSendQuote: boolean; bankDetails: QuoteBankDetails },
+  actorId: string,
+  actorRole: RoleName,
+  host?: string | null
+) {
+  if (isLiveMode(host)) {
+    return liveUpdateQuoteSettings(input, actorId, actorRole);
+  }
+  const hasBank =
+    input.bankDetails.bankName.trim().length >= 2 &&
+    input.bankDetails.accountName.trim().length >= 2 &&
+    input.bankDetails.accountNumber.trim().length >= 5 &&
+    input.bankDetails.branch.trim().length >= 2;
+  const renderedNote = hasBank
+    ? formatHumanizedQuoteMessage(input.bankDetails)
+    : "Use your Quote # as payment reference on your bank transfer or branch deposit, then upload your payment proof on the student portal.";
+  const s = tewuEngine.updateQuoteSettings(
+    { ...input, renderedNote },
+    actorId,
+    actorRole
+  );
+  return {
+    autoSendQuote: Boolean(s.autoSendQuote),
+    quoteBankDetails: s.quoteBankDetails ?? input.bankDetails,
+    defaultQuoteNote: s.defaultQuoteNote ?? renderedNote,
+  };
+}
+
+export async function svcUpdateDefaultQuoteNote(
+  defaultQuoteNote: string,
+  actorId: string,
+  actorRole: RoleName,
+  host?: string | null
+) {
+  if (isLiveMode(host)) {
+    return liveUpdateDefaultQuoteNote(defaultQuoteNote, actorId, actorRole);
+  }
+  const s = tewuEngine.updateDefaultQuoteNote(defaultQuoteNote, actorId, actorRole);
+  return { defaultQuoteNote: s.defaultQuoteNote ?? defaultQuoteNote.trim() };
 }
 
 export async function svcUpdateBookingPeriod(
@@ -335,6 +391,8 @@ export async function svcCreateQuoteRequest(
     quoteNo: bk.quoteNo ?? bk.bookingNo,
     status: bk.status,
     priceSnapshotPesewas: bk.priceSnapshotPesewas,
+    ...(bk.quotedAmountPesewas ? { quotedAmountPesewas: bk.quotedAmountPesewas } : {}),
+    ...(bk.quoteNote ? { quoteNote: bk.quoteNote } : {}),
   };
 }
 

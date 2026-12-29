@@ -12,7 +12,6 @@ import {
 import { getServerSession } from "@/lib/auth/session";
 import { svcGetFloorMap, svcGetSettings, svcListQuotes } from "@/lib/data/service";
 import { AppShell } from "@/components/shell/app-shell";
-import { QuoteAllocationConsole } from "@/components/manager/quote-allocation-console";
 import { AllocationModeToggle } from "@/components/settings/allocation-mode-toggle";
 import { BookingPeriodCard } from "@/components/settings/booking-period-card";
 
@@ -105,28 +104,28 @@ export default async function ManagerOverviewPage() {
               label: "Needs Quote",
               value: String(needsQuoteCount),
               sub: "Awaiting fee & bank note",
-              href: "#quotes",
+              href: "/manager/quotes",
               tone: needsQuoteCount > 0 ? "text-[#B34E28]" : "text-[#2F7D4F]",
             },
             {
               label: "Awaiting Bank",
               value: String(awaitingBankCount),
               sub: "Quoted, pending deposit",
-              href: "#quotes",
+              href: "/manager/quotes",
               tone: awaitingBankCount > 0 ? "text-[#8F5B0C]" : "text-[#0E4A46]",
             },
             {
               label: "Ready to Allocate",
               value: String(readyToAllocateCount),
               sub: "Paid — assign room & bed",
-              href: "#quotes",
+              href: "/manager/quotes",
               tone: readyToAllocateCount > 0 ? "text-[#2F7D4F]" : "text-[#0E4A46]",
             },
           ].map((stat) => (
             <Link
               key={stat.label}
               href={stat.href}
-              className="group rounded-[16px] border border-[#DFD6C5] bg-white p-4 sm:p-5 transition-all hover:border-[#0E4A46] hover:shadow-sm"
+              className="group rounded-[16px] border border-[#DFD6C5] bg-white p-4 sm:p-5 transition-[border-color,box-shadow] hover:border-[#0E4A46] hover:shadow-sm"
             >
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#4B5955]">
                 {stat.label}
@@ -171,17 +170,24 @@ export default async function ManagerOverviewPage() {
           })}
         </section>
 
-        {/* Active Request for Quote → Mark Paid → Allocate Room Console */}
-        <section id="quotes" className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* Compact Queue Summary Linking to Dedicated /manager/quotes Page */}
+        <section className="rounded-[16px] border border-[#DFD6C5] bg-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="space-y-1">
             <h2 className="font-heading text-lg font-bold text-[#0E4A46]">
               Quote Requests &amp; Room Allocation ({quotes.length})
             </h2>
-            <span className="text-xs text-[#4B5955]">
-              Gender-locked allocation enabled
-            </span>
+            <p className="text-sm text-[#4B5955]">
+              {needsQuoteCount} awaiting quote · {awaitingBankCount} awaiting bank deposit · {readyToAllocateCount} ready for room assignment.
+              {settings.autoSendQuote ? " Auto-quote is ON." : " Auto-quote is OFF."}
+            </p>
           </div>
-          <QuoteAllocationConsole initialQuotes={quotes} />
+          <Link
+            href="/manager/quotes"
+            className="w-full sm:w-auto shrink-0 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#0E4A46] px-6 text-xs font-semibold text-white hover:bg-[#0A3835] transition-colors"
+          >
+            <span>Open Quotes &amp; Allocation</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </section>
 
         {/* Allocation Mode & Booking Period Controls */}

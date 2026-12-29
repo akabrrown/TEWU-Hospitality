@@ -79,6 +79,7 @@ const ROLE_NAV: Record<RoleName, NavItem[]> = {
   ],
   manager: [
     { href: "/manager", label: "Overview", mobileLabel: "Home", group: "Operations", icon: "home" },
+    { href: "/manager/quotes", label: "Quotes & Allocation", mobileLabel: "Quotes", group: "Operations", icon: "apply" },
     { href: "/manager/floor-map", label: "Floor Map", mobileLabel: "Map", group: "Operations", icon: "map" },
     { href: "/manager/payments", label: "Payment Queue", mobileLabel: "Queue", group: "Finance", icon: "pay" },
     { href: "/manager/students", label: "Students & Docs", mobileLabel: "Students", group: "Residents", icon: "users" },
@@ -107,6 +108,7 @@ const ROLE_NAV: Record<RoleName, NavItem[]> = {
   ],
   super_admin: [
     { href: "/admin", label: "System Overview", mobileLabel: "Admin", group: "Admin", icon: "home" },
+    { href: "/manager/quotes", label: "Quotes & Allocation", mobileLabel: "Quotes", group: "Oversight", icon: "apply" },
     { href: "/admin/users", label: "Users & RBAC", mobileLabel: "Users", group: "Admin", icon: "users" },
     { href: "/admin/settings", label: "System Settings", mobileLabel: "Settings", group: "Admin", icon: "settings" },
     { href: "/admin/privacy", label: "Act 843 Privacy", mobileLabel: "Privacy", group: "Compliance", icon: "shield" },

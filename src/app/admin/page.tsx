@@ -100,7 +100,7 @@ export default async function AdminPage() {
             <Link
               key={stat.label}
               href={stat.href}
-              className="group rounded-[16px] border border-[#DFD6C5] bg-white p-4 sm:p-5 transition-all hover:border-[#0E4A46] hover:shadow-sm"
+              className="group rounded-[16px] border border-[#DFD6C5] bg-white p-4 sm:p-5 transition-[border-color,box-shadow] hover:border-[#0E4A46] hover:shadow-sm"
             >
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#4B5955]">
                 {stat.label}
@@ -119,7 +119,7 @@ export default async function AdminPage() {
         {/* Admin Shortcuts */}
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {[
-            { href: "/manager", title: "Quotes & payments", desc: "Review proofs & confirm", icon: FileText },
+            { href: "/manager/quotes", title: "Quotes & Allocation", desc: "Review quotes & assign rooms", icon: FileText },
             { href: "/admin/users", title: "Users & RBAC", desc: "Provision & suspend", icon: Users },
             { href: "/admin/settings", title: "System Policy", desc: "Hold, hours & term", icon: Settings },
             { href: "/admin/privacy", title: "Act 843 Privacy", desc: "DSRs & consents", icon: Shield },

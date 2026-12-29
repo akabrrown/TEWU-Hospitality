@@ -2,8 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth, jsonOk, handleApiError } from "@/lib/api-helpers";
 import { createQuoteRequestSchema } from "@/lib/domain/schemas";
 import { svcCreateQuoteRequest, svcListQuotes } from "@/lib/data/service";
-import { createProblem } from "@/lib/format";
+import { sendPushToUser } from "@/lib/push/web-push";
+import { createProblem, formatGhs } from "@/lib/format";
 import { withInFlightLock } from "@/lib/rate-limit";
+
+export const runtime = "nodejs";
 
 export async function GET(req: NextRequest) {
   const startedAt = performance.now();
@@ -75,6 +78,19 @@ export async function POST(req: NextRequest) {
         host
       )
     );
+
+    if (created.status === "quoted" && created.quotedAmountPesewas) {
+      await sendPushToUser(
+        auth.session.userId,
+        {
+          title: `Quote ${created.quoteNo} is ready`,
+          body: `Official fee: ${formatGhs(created.quotedAmountPesewas)}. Open your portal to view bank payment details.`,
+          url: "/student/apply",
+          tag: `quote-${created.quoteNo}`,
+        },
+        host
+      ).catch(() => undefined);
+    }
 
     return jsonOk(created, "/api/v1/quotes", startedAt, { status: 201 });
   } catch (err) {

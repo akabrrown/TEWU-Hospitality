@@ -197,6 +197,8 @@ export function RequestQuoteForm({
         floorPreference,
         notes: notes.trim() || undefined,
         priceSnapshotPesewas: json.data.priceSnapshotPesewas,
+        quotedAmountPesewas: json.data.quotedAmountPesewas ?? undefined,
+        quoteNote: json.data.quoteNote ?? undefined,
         submittedAt: new Date().toISOString(),
         allocation: null,
       };
@@ -288,8 +290,9 @@ export function RequestQuoteForm({
             </div>
 
             {submittedQuote.quoteNote && (
-              <p className="text-xs text-[#1B2321] leading-relaxed pt-1 border-t border-[#DFD6C5]/70">
-                <strong>Management note:</strong> {submittedQuote.quoteNote}
+              <p className="whitespace-pre-line text-xs text-[#1B2321] leading-relaxed pt-2 border-t border-[#DFD6C5]/70">
+                <strong className="block mb-1 text-[#0E4A46]">Bank payment details</strong>
+                {submittedQuote.quoteNote}
               </p>
             )}
 
@@ -548,7 +551,7 @@ export function RequestQuoteForm({
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedSlug(cat.slug)}
-                className={`overflow-hidden rounded-[14px] border text-left transition-all ${
+                className={`overflow-hidden rounded-[14px] border text-left transition-[border-color,box-shadow] ${
                   selected
                     ? "border-[#0E4A46] ring-2 ring-[#0E4A46]/20 bg-white"
                     : "border-[#DFD6C5] bg-white hover:border-[#0E4A46]/60"
