@@ -40,7 +40,7 @@ import {
   type EnrichedQuoteView,
 } from "@/lib/db/live-repo";
 import { mirrorSupabaseAuthPassword } from "@/lib/db/supabase-auth";
-import { verifyPassword } from "@/lib/auth/session";
+import { verifyPasswordAsync } from "@/lib/auth/session";
 import { ROOM_CATEGORIES, getCategoryBySlug, type FloorName, type RoomCategorySlug } from "@/lib/data/tewu-rooms";
 import type { RoleName } from "@/lib/auth/permissions";
 import { formatHumanizedQuoteMessage } from "@/lib/notifications/whatsapp";
@@ -144,7 +144,7 @@ export async function svcUpdateAllocationMode(
 export async function svcAuthenticate(identifier: string, password: string, host?: string | null) {
   if (isLiveMode(host)) {
     const user = await liveFindUserForLogin(identifier);
-    if (!user || user.status !== "active" || !verifyPassword(password, user.passwordHash)) {
+    if (!user || user.status !== "active" || !(await verifyPasswordAsync(password, user.passwordHash))) {
       return null;
     }
     // Best-effort: keep the Supabase Auth mirror in sync for accounts created
@@ -164,7 +164,7 @@ export async function svcAuthenticate(identifier: string, password: string, host
   const user = tewuEngine.users.find(
     (u) => u.email.toLowerCase() === norm || u.phone === identifier.trim()
   );
-  if (!user || user.status !== "active" || !verifyPassword(password, user.passwordHash)) {
+  if (!user || user.status !== "active" || !(await verifyPasswordAsync(password, user.passwordHash))) {
     return null;
   }
   const student = tewuEngine.students.find((s) => s.userId === user.id);
@@ -308,16 +308,23 @@ export async function svcGetFloorMap(includePrices: boolean, host?: string | nul
   };
 }
 
-export async function svcListQuotes(filterStudentId?: string, host?: string | null): Promise<EnrichedQuoteView[]> {
+export async function svcListQuotes(
+  filterStudentId?: string,
+  host?: string | null,
+  options?: { limit?: number; offset?: number }
+): Promise<EnrichedQuoteView[]> {
   if (isLiveMode(host)) {
-    return liveListQuotes(filterStudentId);
+    return liveListQuotes(filterStudentId, options);
   }
   const source = filterStudentId
     ? tewuEngine.bookings.filter((b) => b.studentId === filterStudentId)
     : tewuEngine.bookings;
+  const limit = options?.limit ? Math.min(250, Math.max(1, Math.trunc(options.limit))) : (filterStudentId ? 50 : 200);
+  const offset = options?.offset ? Math.max(0, Math.trunc(options.offset)) : 0;
 
   return [...source]
     .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))
+    .slice(offset, offset + limit)
     .map((b) => {
       const stu = tewuEngine.students.find((s) => s.id === b.studentId);
       const usr = stu ? tewuEngine.users.find((u) => u.id === stu.userId) : undefined;
@@ -623,11 +630,16 @@ export async function svcReviewBooking(
   return tewuEngine.reviewBooking(bookingId, actorId, actorRole, action, reason, bedId);
 }
 
-export async function svcListManagerStudents(host?: string | null) {
+export async function svcListManagerStudents(
+  host?: string | null,
+  options?: { limit?: number; offset?: number }
+) {
   if (isLiveMode(host)) {
-    return liveListManagerStudents();
+    return liveListManagerStudents(options);
   }
-  const students = tewuEngine.students.map((s) => {
+  const limit = options?.limit ? Math.min(250, Math.max(1, Math.trunc(options.limit))) : 200;
+  const offset = options?.offset ? Math.max(0, Math.trunc(options.offset)) : 0;
+  const students = tewuEngine.students.slice(offset, offset + limit).map((s) => {
     const user = tewuEngine.users.find((u) => u.id === s.userId);
     const alloc = tewuEngine.allocations.find(
       (a) => a.studentId === s.id && (a.status === "active" || a.status === "confirmed" || a.status === "held")

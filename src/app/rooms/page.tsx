@@ -8,7 +8,7 @@ import { RoomShowcase, type RoomPhotoSlide, type ShowcaseCategory } from "@/comp
 import { SiteFooter } from "@/components/ui/footer";
 import { formatGhs } from "@/lib/format";
 
-export const revalidate = 60;
+export const revalidate = 600;
 
 export const metadata: Metadata = {
   title: "Rooms & Rates",

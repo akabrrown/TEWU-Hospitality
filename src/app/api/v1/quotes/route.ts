@@ -15,11 +15,17 @@ export async function GET(req: NextRequest) {
 
   try {
     const host = req.headers.get("host");
+    const limitParam = req.nextUrl.searchParams.get("limit");
+    const offsetParam = req.nextUrl.searchParams.get("offset");
+    const pagination = {
+      limit: limitParam ? Number.parseInt(limitParam, 10) : undefined,
+      offset: offsetParam ? Number.parseInt(offsetParam, 10) : undefined,
+    };
     if (auth.session.role === "student") {
       if (!auth.session.studentId) {
         return jsonOk([], "/api/v1/quotes", startedAt);
       }
-      const own = await svcListQuotes(auth.session.studentId, host);
+      const own = await svcListQuotes(auth.session.studentId, host, pagination);
       return jsonOk(own, "/api/v1/quotes", startedAt);
     }
 
@@ -30,7 +36,7 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const all = await svcListQuotes(undefined, host);
+    const all = await svcListQuotes(undefined, host, pagination);
     return jsonOk(all, "/api/v1/quotes", startedAt);
   } catch (err) {
     return handleApiError(err, "/api/v1/quotes", startedAt);

@@ -20,7 +20,7 @@ import { GallerySlideshow } from "@/components/home/gallery-slideshow";
 import { RoomShowcase, type RoomPhotoSlide, type ShowcaseCategory } from "@/components/home/room-showcase";
 import type { RoomCategorySlug } from "@/lib/data/tewu-rooms";
 
-export const revalidate = 60;
+export const revalidate = 600;
 
 const ENSUITE_SLIDE: RoomPhotoSlide = {
   url: "/images/rooms/room-ensuite.jpg",

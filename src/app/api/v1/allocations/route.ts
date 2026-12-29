@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { requireAuth, jsonOk, handleApiError } from "@/lib/api-helpers";
 import { allocateBedSchema } from "@/lib/domain/schemas";
 import { svcAllocateBed } from "@/lib/data/service";
@@ -47,6 +48,8 @@ export async function POST(req: NextRequest) {
       ).catch(() => undefined);
     }
 
+    revalidatePath("/");
+    revalidatePath("/rooms");
     return jsonOk(allocation, "/api/v1/allocations", startedAt, { status: 201 });
   } catch (err) {
     return handleApiError(err, "/api/v1/allocations", startedAt);

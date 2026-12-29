@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { requireAuth, jsonOk, handleApiError } from "@/lib/api-helpers";
 import { updateSystemSettingsSchema } from "@/lib/domain/schemas";
 import { svcGetSettings, svcUpdateSystemSettings } from "@/lib/data/service";
@@ -44,6 +45,8 @@ export async function PATCH(req: NextRequest) {
       auth.session.role,
       req.headers.get("host")
     );
+    revalidatePath("/");
+    revalidatePath("/rooms");
     return jsonOk(updated, "/api/v1/admin/settings", startedAt);
   } catch (err) {
     return handleApiError(err, "/api/v1/admin/settings", startedAt);

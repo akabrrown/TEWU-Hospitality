@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { getDbPool } from "./pool";
 import { mirrorSupabaseAuthUser } from "./supabase-auth";
-import { hashPassword, verifyPassword } from "@/lib/auth/session";
+import { hashPasswordAsync, verifyPasswordAsync } from "@/lib/auth/session";
 import type { RoleName } from "@/lib/auth/permissions";
 import type { RoomCategorySlug, FloorName } from "@/lib/data/tewu-rooms";
 import type { AllocationMode, BookingStatus, QuoteBankDetails, StudentGender } from "@/lib/domain/types";
@@ -413,7 +413,7 @@ export async function liveRegisterStudent(input: {
       throw new DomainError(409, "auth.account_exists", "An account with this email or phone already exists.");
     }
 
-    const pwdHash = hashPassword(input.password);
+    const pwdHash = await hashPasswordAsync(input.password);
     const uRes = await client.query<{ id: string }>(
       `INSERT INTO users (email, phone, password_hash, status)
        VALUES ($1, $2, $3, 'active')
@@ -521,10 +521,10 @@ export async function liveChangePassword(userId: string, actorRole: RoleName, cu
     [userId]
   );
   if (!res.rows[0]) throw new DomainError(404, "user.not_found", "Account not found.");
-  if (!verifyPassword(currentPassword, res.rows[0].password_hash)) {
+  if (!(await verifyPasswordAsync(currentPassword, res.rows[0].password_hash))) {
     throw new DomainError(400, "auth.invalid_current_password", "Current password is incorrect.");
   }
-  const newHash = hashPassword(newPassword);
+  const newHash = await hashPasswordAsync(newPassword);
   await pool.query(`UPDATE users SET password_hash = $1, updated_at = now() WHERE id = $2`, [newHash, userId]);
   await pool.query(
     `INSERT INTO activity_logs (actor_id, actor_role, action, object_type, object_id, new_values)
@@ -882,11 +882,39 @@ export async function liveCreateQuoteRequest(input: {
   }
 }
 
-export async function liveListQuotes(filterStudentId?: string): Promise<EnrichedQuoteView[]> {
+export interface ListPaginationOptions {
+  limit?: number;
+  offset?: number;
+}
+
+function normalizePagination(
+  options?: ListPaginationOptions,
+  defaultLimit = 200,
+  maxLimit = 250
+): { limit: number; offset: number } {
+  const rawLimit = options?.limit ?? defaultLimit;
+  const rawOffset = options?.offset ?? 0;
+  const limit = Number.isFinite(rawLimit) ? Math.min(maxLimit, Math.max(1, Math.trunc(rawLimit))) : defaultLimit;
+  const offset = Number.isFinite(rawOffset) ? Math.max(0, Math.trunc(rawOffset)) : 0;
+  return { limit, offset };
+}
+
+export async function liveListQuotes(
+  filterStudentId?: string,
+  options?: ListPaginationOptions
+): Promise<EnrichedQuoteView[]> {
   const pool = requirePool();
+  const { limit, offset } = normalizePagination(
+    options,
+    filterStudentId ? 50 : 200,
+    filterStudentId ? 50 : 250
+  );
   const params: unknown[] = [];
   const where = filterStudentId ? `WHERE bk.student_id = $1` : "";
   if (filterStudentId) params.push(filterStudentId);
+  params.push(limit, offset);
+  const limitIdx = params.length - 1;
+  const offsetIdx = params.length;
 
   const res = await pool.query<{
     id: string;
@@ -941,6 +969,7 @@ export async function liveListQuotes(filterStudentId?: string): Promise<Enriched
     LEFT JOIN rooms r ON r.id = b.room_id
     ${where}
     ORDER BY bk.created_at DESC
+    LIMIT $${limitIdx} OFFSET $${offsetIdx}
   `, params);
 
   return res.rows.map((r) => ({
@@ -1492,8 +1521,9 @@ export async function liveReviewBooking(
 // -----------------------------------------------------------------------------
 // Manager Students & Documents
 // -----------------------------------------------------------------------------
-export async function liveListManagerStudents() {
+export async function liveListManagerStudents(options?: ListPaginationOptions) {
   const pool = requirePool();
+  const { limit, offset } = normalizePagination(options, 200, 250);
   const stuRes = await pool.query<{
     id: string;
     full_name: string;
@@ -1534,24 +1564,29 @@ export async function liveListManagerStudents() {
       LIMIT 1
     ) latest_bk ON true
     ORDER BY s.created_at DESC
-  `);
+    LIMIT $1 OFFSET $2
+  `, [limit, offset]);
 
-  const docsRes = await pool.query<{
-    id: string;
-    student_id: string;
-    student_name: string;
-    type: string;
-    storage_path: string;
-    verification_status: string;
-    rejection_reason: string | null;
-    created_at: Date;
-  }>(`
-    SELECT d.id, d.student_id, s.full_name AS student_name, d.type, d.storage_path,
-           d.verification_status, d.rejection_reason, d.created_at
-    FROM student_documents d
-    JOIN students s ON s.id = d.student_id
-    ORDER BY d.created_at DESC
-  `);
+  const studentIds = stuRes.rows.map((s) => s.id);
+  const docsRes = studentIds.length > 0
+    ? await pool.query<{
+        id: string;
+        student_id: string;
+        student_name: string;
+        type: string;
+        storage_path: string;
+        verification_status: string;
+        rejection_reason: string | null;
+        created_at: Date;
+      }>(`
+        SELECT d.id, d.student_id, s.full_name AS student_name, d.type, d.storage_path,
+               d.verification_status, d.rejection_reason, d.created_at
+        FROM student_documents d
+        JOIN students s ON s.id = d.student_id
+        WHERE d.student_id = ANY($1::uuid[])
+        ORDER BY d.created_at DESC
+      `, [studentIds])
+    : { rows: [] };
 
   const docsByStudent = new Map<string, typeof docsRes.rows>();
   for (const d of docsRes.rows) {
@@ -1986,7 +2021,7 @@ export async function liveCreateStaffUser(input: {
     await client.query("BEGIN");
     const { hostelId } = await getHostelAndSemester(client);
     const emailNorm = input.email.trim().toLowerCase();
-    const pwdHash = hashPassword(input.password);
+    const pwdHash = await hashPasswordAsync(input.password);
 
     const uRes = await client.query<{ id: string }>(
       `INSERT INTO users (email, phone, password_hash, status)

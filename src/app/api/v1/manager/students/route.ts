@@ -10,7 +10,12 @@ export async function GET(req: NextRequest) {
   if ("error" in auth) return auth.error;
 
   try {
-    const data = await svcListManagerStudents(req.headers.get("host"));
+    const limitParam = req.nextUrl.searchParams.get("limit");
+    const offsetParam = req.nextUrl.searchParams.get("offset");
+    const data = await svcListManagerStudents(req.headers.get("host"), {
+      limit: limitParam ? Number.parseInt(limitParam, 10) : undefined,
+      offset: offsetParam ? Number.parseInt(offsetParam, 10) : undefined,
+    });
     return jsonOk(data, "/api/v1/manager/students", startedAt);
   } catch (err) {
     return handleApiError(err, "/api/v1/manager/students", startedAt);
