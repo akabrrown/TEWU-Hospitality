@@ -16,6 +16,15 @@ import {
 import { registerStudentSchema } from "@/lib/domain/schemas";
 import { FieldError, fieldInputClass } from "@/components/ui/field-error";
 
+const INSTITUTIONS = [
+  { id: "inst-ug", name: "University of Ghana, Legon", short: "UG Legon" },
+  { id: "inst-upsa", name: "UPSA, Accra", short: "UPSA" },
+  { id: "inst-gimpa", name: "GIMPA", short: "GIMPA" },
+  { id: "inst-gctu", name: "GCTU", short: "GCTU" },
+  { id: "inst-knust-acc", name: "KNUST Accra City", short: "KNUST" },
+  { id: "inst-other", name: "Other university or college", short: "Other" },
+] as const;
+
 const STEPS = [
   { num: 1, title: "Account" },
   { num: 2, title: "University" },
@@ -29,6 +38,7 @@ type RegisterFormState = {
   phone: string;
   password: string;
   institutionId: string;
+  institutionOther: string;
   programme: string;
   level: string;
   studentNumber: string;
@@ -53,6 +63,7 @@ export default function RegisterPage() {
     phone: "",
     password: "",
     institutionId: "inst-upsa",
+    institutionOther: "",
     programme: "",
     level: "Level 100",
     studentNumber: "",
@@ -113,7 +124,14 @@ export default function RegisterPage() {
     if (step === 1) {
       if (validateFields(["fullName", "gender", "email", "phone", "password"])) setStep(2);
     } else if (step === 2) {
-      if (validateFields(["institutionId", "programme", "studentNumber", "level"])) setStep(3);
+      const keys: (keyof RegisterFormState)[] = [
+        "institutionId",
+        ...(form.institutionId === "inst-other" ? (["institutionOther"] as const) : []),
+        "programme",
+        "studentNumber",
+        "level",
+      ];
+      if (validateFields(keys)) setStep(3);
     }
   }
 
@@ -348,7 +366,7 @@ export default function RegisterPage() {
                           aria-checked={active}
                           onClick={() => updateField("gender", opt.value)}
                           onBlur={() => validateFields(["gender"])}
-                          className={`min-h-[44px] rounded-[10px] border px-4 text-sm font-semibold transition-all ${
+                          className={`min-h-[44px] rounded-[10px] border px-4 text-sm font-semibold transition-colors ${
                             active
                               ? "border-[#0E4A46] bg-[#0E4A46] text-white"
                               : fieldErrors.gender
@@ -449,13 +467,79 @@ export default function RegisterPage() {
 
             {step === 2 && (
               <>
-                <div className="space-y-2">
-                  <span className="block text-sm font-medium">Institution</span>
-                  <div className="rounded-[10px] border border-[#0E4A46] bg-[#F3F8F7] px-4 py-3">
-                    <p className="text-sm font-semibold text-[#0E4A46]">UPSA, Accra</p>
-                    <p className="mt-0.5 text-xs text-[#4B5955]">TEWU accommodation is currently available for UPSA students only.</p>
+                <div className="space-y-2.5">
+                  <span className="block text-sm font-medium">University / institution</span>
+                  <div
+                    role="radiogroup"
+                    aria-label="Select your university"
+                    aria-invalid={Boolean(fieldErrors.institutionId)}
+                    className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+                  >
+                    {INSTITUTIONS.map((inst) => {
+                      const active = form.institutionId === inst.id;
+                      return (
+                        <button
+                          key={inst.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => {
+                            const next: RegisterFormState = {
+                              ...form,
+                              institutionId: inst.id,
+                              institutionOther: inst.id === "inst-other" ? form.institutionOther : "",
+                            };
+                            setForm(next);
+                            setFieldErrors((prev) => ({
+                              ...prev,
+                              institutionId: undefined,
+                              institutionOther: inst.id === "inst-other" ? prev.institutionOther : undefined,
+                            }));
+                          }}
+                          className={`flex min-h-[54px] items-center justify-between gap-2.5 rounded-[10px] border px-3.5 py-2.5 text-left transition-colors ${
+                            active
+                              ? "border-[#0E4A46] bg-[#F3F8F7] text-[#0E4A46]"
+                              : "border-[#DFD6C5] bg-white text-[#1B2321] hover:border-[#0E4A46]/60"
+                          }`}
+                        >
+                          <span className="min-w-0">
+                            <span className="block text-sm font-semibold truncate">{inst.short}</span>
+                            <span className="block text-xs text-[#4B5955] truncate">{inst.name}</span>
+                          </span>
+                          <span
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                              active
+                                ? "border-[#0E4A46] bg-[#0E4A46] text-white"
+                                : "border-[#CBBFA8] bg-white"
+                            }`}
+                            aria-hidden="true"
+                          >
+                            {active && <Check className="h-3 w-3" />}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
-                  <input type="hidden" name="institutionId" value={form.institutionId} readOnly />
+                  <FieldError id="institutionId-err" message={fieldErrors.institutionId} />
+
+                  {form.institutionId === "inst-other" && (
+                    <div className="pt-1">
+                      <label htmlFor="institutionOther" className="block text-sm font-medium mb-1.5">
+                        University / institution name
+                      </label>
+                      <input
+                        id="institutionOther"
+                        aria-invalid={Boolean(fieldErrors.institutionOther)}
+                        aria-describedby={fieldErrors.institutionOther ? "institutionOther-err" : undefined}
+                        value={form.institutionOther}
+                        onChange={(e) => updateField("institutionOther", e.target.value)}
+                        onBlur={() => validateFields(["institutionOther"])}
+                        placeholder="Enter your university name (e.g. Central University)"
+                        className={fieldInputClass(Boolean(fieldErrors.institutionOther))}
+                      />
+                      <FieldError id="institutionOther-err" message={fieldErrors.institutionOther} />
+                    </div>
+                  )}
                 </div>
 
                 <div>

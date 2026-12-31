@@ -1091,6 +1091,7 @@ export class TewuEngine {
     phone: string;
     password: string;
     institutionId: string;
+    institutionOther?: string;
     programme: string;
     level: string;
     studentNumber: string;
@@ -1104,10 +1105,20 @@ export class TewuEngine {
     if (this.users.some((u) => u.email.toLowerCase() === emailNorm || u.phone === input.phone)) {
       throw new DomainError(409, "auth.account_exists", "An account with this email or phone already exists");
     }
-    const inst = INSTITUTIONS.find((i) => i.id === input.institutionId);
-    if (!inst) {
+    let resolvedInst: InstitutionOption | undefined;
+    if (input.institutionId === "inst-other") {
+      const customName = input.institutionOther?.trim() ?? "";
+      if (customName.length < 2) {
+        throw new DomainError(400, "institution.other_required", "Enter your university or institution name");
+      }
+      resolvedInst = { id: "inst-other", name: customName, shortName: customName.slice(0, 20) };
+    } else {
+      resolvedInst = INSTITUTIONS.find((i) => i.id === input.institutionId);
+    }
+    if (!resolvedInst) {
       throw new DomainError(400, "institution.invalid", "Selected institution is not recognized");
     }
+    const inst = resolvedInst;
     const isMinor = this.computeIsMinor(input.dateOfBirth);
     if (isMinor && (!input.guardianName || !input.guardianPhone)) {
       throw new DomainError(

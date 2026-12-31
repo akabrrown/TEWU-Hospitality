@@ -7,6 +7,17 @@ export const loginSchema = z.object({
 
 const GH_PHONE = /^0\d{9}$|^\+233\d{9}$/;
 
+export const REGISTRATION_INSTITUTION_IDS = [
+  "inst-ug",
+  "inst-upsa",
+  "inst-gimpa",
+  "inst-gctu",
+  "inst-knust-acc",
+  "inst-other",
+] as const;
+
+const INSTITUTION_OTHER_RE = /^[A-Za-zÀ-ÖØ-öø-ÿ0-9.,()'& -]+$/;
+
 export const registerStudentSchema = z.object({
   fullName: z
     .string()
@@ -26,9 +37,14 @@ export const registerStudentSchema = z.object({
     .string()
     .min(8, "Password must be at least 8 characters")
     .max(72, "Password is too long"),
-  institutionId: z.literal("inst-upsa", {
-    errorMap: () => ({ message: "Only UPSA students can register at this time" }),
+  institutionId: z.enum(REGISTRATION_INSTITUTION_IDS, {
+    errorMap: () => ({ message: "Select your university or choose Other" }),
   }),
+  institutionOther: z
+    .string()
+    .trim()
+    .max(120, "University name is too long")
+    .optional(),
   programme: z
     .string()
     .trim()
@@ -74,6 +90,23 @@ export const registerStudentSchema = z.object({
   acceptPrivacy: z.literal(true, {
     errorMap: () => ({ message: "You must accept the Privacy Notice" }),
   }),
+}).superRefine((data, ctx) => {
+  if (data.institutionId === "inst-other") {
+    const custom = (data.institutionOther ?? "").trim();
+    if (custom.length < 2) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["institutionOther"],
+        message: "Enter your university or institution name",
+      });
+    } else if (!INSTITUTION_OTHER_RE.test(custom)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["institutionOther"],
+        message: "Use letters, numbers, spaces, and basic punctuation only",
+      });
+    }
+  }
 });
 
 export const createBookingSchema = z.object({

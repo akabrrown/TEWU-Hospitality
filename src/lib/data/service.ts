@@ -190,6 +190,7 @@ export async function svcRegisterStudent(
     phone: string;
     password: string;
     institutionId: string;
+    institutionOther?: string;
     programme: string;
     level: string;
     studentNumber: string;

@@ -388,6 +388,7 @@ export async function liveRegisterStudent(input: {
   phone: string;
   password: string;
   institutionIdOrName: string;
+  institutionOther?: string;
   programme: string;
   level: string;
   studentNumber: string;
@@ -428,15 +429,61 @@ export async function liveRegisterStudent(input: {
       [userId, rRes.rows[0]!.id, hostelId]
     );
 
-    // Match institution by short_name/name or fallback to first active partner
-    const instToken = input.institutionIdOrName.replace(/^inst-/, "").toUpperCase();
-    const instRes = await client.query<{ id: string }>(
-      `SELECT id FROM institutions
-       WHERE upper(short_name) = $1 OR lower(name) = lower($2) OR id::text = $2
-       LIMIT 1`,
-      [instToken, input.institutionIdOrName]
-    );
-    const fallbackInst = instRes.rows[0] ?? (await client.query<{ id: string }>(`SELECT id FROM institutions ORDER BY created_at LIMIT 1`)).rows[0];
+    // Match known partner institutions explicitly, or reuse/create row when "Other" is chosen
+    const INSTITUTION_SHORT_MAP: Record<string, string> = {
+      "inst-ug": "UG Legon",
+      "inst-upsa": "UPSA",
+      "inst-gimpa": "GIMPA",
+      "inst-gctu": "GCTU",
+      "inst-knust-acc": "KNUST-ACC",
+    };
+
+    let targetInst: { id: string } | undefined;
+    if (input.institutionIdOrName === "inst-other") {
+      const customName = input.institutionOther?.trim() ?? "";
+      if (customName.length < 2) {
+        throw new DomainError(400, "institution.other_required", "Enter your university or institution name.");
+      }
+      const existingCustom = await client.query<{ id: string }>(
+        `SELECT id FROM institutions WHERE lower(name) = lower($1) LIMIT 1`,
+        [customName]
+      );
+      if (existingCustom.rows[0]) {
+        targetInst = existingCustom.rows[0];
+      } else {
+        const baseShort = customName
+          .replace(/[^A-Za-z0-9 ]+/g, " ")
+          .trim()
+          .split(/\s+/)
+          .map((w) => w.slice(0, 4).toUpperCase())
+          .join("-")
+          .slice(0, 16) || "OTHER";
+        const uniqueShort = `${baseShort}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
+        const createdCustom = await client.query<{ id: string }>(
+          `INSERT INTO institutions (name, short_name, status)
+           VALUES ($1, $2, 'active')
+           ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
+           RETURNING id`,
+          [customName, uniqueShort]
+        );
+        targetInst = createdCustom.rows[0];
+      }
+    } else {
+      const mappedShort =
+        INSTITUTION_SHORT_MAP[input.institutionIdOrName] ??
+        input.institutionIdOrName.replace(/^inst-/, "").toUpperCase();
+      const instRes = await client.query<{ id: string }>(
+        `SELECT id FROM institutions
+         WHERE lower(short_name) = lower($1) OR lower(name) = lower($2) OR id::text = $2
+         LIMIT 1`,
+        [mappedShort, input.institutionIdOrName]
+      );
+      targetInst = instRes.rows[0];
+    }
+
+    const fallbackInst =
+      targetInst ??
+      (await client.query<{ id: string }>(`SELECT id FROM institutions ORDER BY created_at LIMIT 1`)).rows[0];
     if (!fallbackInst) throw new DomainError(503, "db.not_seeded", "Institutions catalog missing.");
 
     // Ensure programme & level rows exist cleanly
